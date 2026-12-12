@@ -25,7 +25,7 @@ help:
 	@echo "make test                    Toàn bộ pytest (test cần dữ liệu tự skip nếu thiếu)"
 	@echo "make test-unit               pytest -m \"not data and not oracle\" (đúng phần CI chạy)"
 	@echo "make oracle                  pytest -m oracle -q"
-	@echo "make pipeline                Chạy 2.400 đơn, ghi reports/run_summary.json"
+	@echo "make pipeline                Chạy 2.400 đơn: reports/run_summary.json, order_results.csv, bảng cases"
 	@echo "make demo-slice              In 3 ca demo: ORD-00047, ORD-02186 (MCH-018), ORD-00373 (MCH-011)"
 	@echo "make run                     Mở app Streamlit (AI_MODE=cache)"
 	@echo "make check-cache             Kiểm ai_cache/ khớp hash prompt + schema"
@@ -49,7 +49,7 @@ oracle:
 	AI_MODE=off $(PY) -m pytest -m oracle -q
 
 pipeline:
-	@echo "TODO DEV-12: python -m mra.cli run --all --report reports/run_summary.json"
+	AI_MODE=off $(PY) -m mra.cli run --all --report reports/run_summary.json
 
 demo-slice:
 	$(PY) -m mra.cli case ORD-00047 --merchant MCH-018

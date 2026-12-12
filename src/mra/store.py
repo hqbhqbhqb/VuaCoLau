@@ -7,6 +7,8 @@ Bảng: ``cases``, ``actions``, ``approvals``, ``audit_events``. File nằm tron
 - Nếu nội dung đề xuất đổi (số tiền, người nhận, bút toán, số người duyệt) thì trạng thái quay
   về ``proposed`` và ghi một audit_event: phiếu duyệt cũ không còn áp dụng cho số mới.
 - Mỗi lần đổi trạng thái ghi đúng một ``audit_event``.
+- ``make pipeline`` ghi mọi ca trong một giao dịch (``sync_cases``) rồi xóa ca/đề xuất không còn;
+  đề xuất đã có phiếu duyệt mà bị rút thì ghi ``action_withdrawn`` trước khi xóa.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date, datetime
@@ -145,48 +147,113 @@ class Store:
         """
         ts = now_iso()
         with self.connect() as conn:
-            conn.execute(
-                """INSERT INTO cases VALUES (:case_id, :merchant_id, :order_ids, :primary_code,
-                    :secondary_codes, :is_exception, :loss_stage, :exposure_vnd, :owner_team,
-                    :priority, :days_overdue, :aging_bucket, :next_check_date, :evidence_ids,
-                    :needs_review, :missing_evidence, :updated_at)
-                   ON CONFLICT(case_id) DO UPDATE SET
-                    merchant_id=excluded.merchant_id, order_ids=excluded.order_ids,
-                    primary_code=excluded.primary_code, secondary_codes=excluded.secondary_codes,
-                    is_exception=excluded.is_exception, loss_stage=excluded.loss_stage,
-                    exposure_vnd=excluded.exposure_vnd, owner_team=excluded.owner_team,
-                    priority=excluded.priority, days_overdue=excluded.days_overdue,
-                    aging_bucket=excluded.aging_bucket, next_check_date=excluded.next_check_date,
-                    evidence_ids=excluded.evidence_ids, needs_review=excluded.needs_review,
-                    missing_evidence=excluded.missing_evidence, updated_at=excluded.updated_at""",
-                {
-                    "case_id": case.case_id,
-                    "merchant_id": case.merchant_id,
-                    "order_ids": _json(list(case.order_ids)),
-                    "primary_code": case.primary_code,
-                    "secondary_codes": _json(list(case.secondary_codes)),
-                    "is_exception": int(case.is_exception),
-                    "loss_stage": case.loss_stage,
-                    "exposure_vnd": case.exposure_vnd,
-                    "owner_team": case.owner_team,
-                    "priority": case.priority,
-                    "days_overdue": case.days_overdue,
-                    "aging_bucket": case.aging_bucket,
-                    "next_check_date": case.next_check_date.isoformat()
-                    if case.next_check_date
-                    else None,
-                    "evidence_ids": _json(list(case.evidence_ids)),
-                    "needs_review": int(case.needs_review),
-                    "missing_evidence": _json(list(case.missing_evidence)),
-                    "updated_at": ts,
-                },
-            )
+            self._write_case(conn, case, ts)
             for action in case.actions:
                 self._sync_action(conn, case, action, ts)
             rows = conn.execute(
                 "SELECT * FROM actions WHERE case_id = ? ORDER BY action_id", (case.case_id,)
             ).fetchall()
         return {row["action_id"]: dict(row) for row in rows}
+
+    def sync_cases(self, cases: Iterable[CaseResult], prune: bool = False) -> dict[str, int]:
+        """Ghi nhiều ca trong một giao dịch (pipeline DEV-12), cùng quy tắc với ``sync_case``.
+
+        ``prune=True`` chỉ dùng khi vừa chạy TOÀN BỘ đơn: xóa ca và đề xuất không còn trong lần
+        chạy này. Đề xuất bị rút mà đã có người duyệt/từ chối thì ghi một audit_event
+        ``action_withdrawn`` trước khi xóa; phiếu duyệt và audit cũ vẫn giữ để tra lịch sử.
+        """
+        ts = now_iso()
+        case_ids: set[str] = set()
+        action_ids: set[str] = set()
+        removed_cases = removed_actions = 0
+        with self.connect() as conn:
+            for case in cases:
+                self._write_case(conn, case, ts)
+                case_ids.add(case.case_id)
+                for action in case.actions:
+                    self._sync_action(conn, case, action, ts)
+                    action_ids.add(action.action_id)
+            if prune:
+                removed_actions = self._prune_actions(conn, action_ids, ts)
+                stale = [
+                    row["case_id"]
+                    for row in conn.execute("SELECT case_id FROM cases ORDER BY case_id")
+                    if row["case_id"] not in case_ids
+                ]
+                conn.executemany("DELETE FROM cases WHERE case_id = ?", [(c,) for c in stale])
+                removed_cases = len(stale)
+        return {
+            "cases": len(case_ids),
+            "actions": len(action_ids),
+            "removed_cases": removed_cases,
+            "removed_actions": removed_actions,
+        }
+
+    def _prune_actions(self, conn: sqlite3.Connection, keep: set[str], ts: str) -> int:
+        stale = [
+            row
+            for row in conn.execute("SELECT * FROM actions ORDER BY action_id").fetchall()
+            if row["action_id"] not in keep
+        ]
+        for row in stale:
+            if row["status"] != "proposed":
+                case = conn.execute(
+                    "SELECT evidence_ids FROM cases WHERE case_id = ?", (row["case_id"],)
+                ).fetchone()
+                self._audit(
+                    conn,
+                    merchant_id=row["merchant_id"],
+                    actor=SYSTEM_ACTOR,
+                    role="engine",
+                    event="action_withdrawn",
+                    case_id=row["case_id"],
+                    action_id=row["action_id"],
+                    source_ids=json.loads(case["evidence_ids"]) if case else [],
+                    before={"status": row["status"]},
+                    after=None,
+                    comment="Lần tính lại không còn đề xuất này; phiếu cũ chỉ để tra lịch sử.",
+                    ts=ts,
+                )
+            conn.execute("DELETE FROM actions WHERE action_id = ?", (row["action_id"],))
+        return len(stale)
+
+    def _write_case(self, conn: sqlite3.Connection, case: CaseResult, ts: str) -> None:
+        conn.execute(
+            """INSERT INTO cases VALUES (:case_id, :merchant_id, :order_ids, :primary_code,
+                :secondary_codes, :is_exception, :loss_stage, :exposure_vnd, :owner_team,
+                :priority, :days_overdue, :aging_bucket, :next_check_date, :evidence_ids,
+                :needs_review, :missing_evidence, :updated_at)
+               ON CONFLICT(case_id) DO UPDATE SET
+                merchant_id=excluded.merchant_id, order_ids=excluded.order_ids,
+                primary_code=excluded.primary_code, secondary_codes=excluded.secondary_codes,
+                is_exception=excluded.is_exception, loss_stage=excluded.loss_stage,
+                exposure_vnd=excluded.exposure_vnd, owner_team=excluded.owner_team,
+                priority=excluded.priority, days_overdue=excluded.days_overdue,
+                aging_bucket=excluded.aging_bucket, next_check_date=excluded.next_check_date,
+                evidence_ids=excluded.evidence_ids, needs_review=excluded.needs_review,
+                missing_evidence=excluded.missing_evidence, updated_at=excluded.updated_at""",
+            {
+                "case_id": case.case_id,
+                "merchant_id": case.merchant_id,
+                "order_ids": _json(list(case.order_ids)),
+                "primary_code": case.primary_code,
+                "secondary_codes": _json(list(case.secondary_codes)),
+                "is_exception": int(case.is_exception),
+                "loss_stage": case.loss_stage,
+                "exposure_vnd": case.exposure_vnd,
+                "owner_team": case.owner_team,
+                "priority": case.priority,
+                "days_overdue": case.days_overdue,
+                "aging_bucket": case.aging_bucket,
+                "next_check_date": case.next_check_date.isoformat()
+                if case.next_check_date
+                else None,
+                "evidence_ids": _json(list(case.evidence_ids)),
+                "needs_review": int(case.needs_review),
+                "missing_evidence": _json(list(case.missing_evidence)),
+                "updated_at": ts,
+            },
+        )
 
     def _sync_action(
         self, conn: sqlite3.Connection, case: CaseResult, action: ProposedAction, ts: str
