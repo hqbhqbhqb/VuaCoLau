@@ -2,7 +2,8 @@
 
 - Merchant lấy từ ``st.session_state["merchant_id"]`` (UI-01 sẽ khóa phạm vi); chưa có thì chọn tạm.
 - Dải "đường đi của tiền": Đơn → Thu tiền/COD → Settlement → Sao kê → Sổ.
-- Đề xuất + nháp; duyệt bằng tên → trạng thái + nhật ký audit. Không có nút "thực hiện".
+- Đề xuất + nháp; chọn người duyệt theo luật 03 §5.5 (``api.eligible_approvers``) → trạng thái +
+  nhật ký audit. Không có nút "thực hiện".
 - Mọi dữ liệu lấy qua ``mra.api`` kèm ``merchant_id``; trang không đọc SQLite trực tiếp.
 """
 
@@ -168,11 +169,23 @@ for action in case["actions"]:
                 "Nháp (chưa gửi)", action["draft_text"], height=260, disabled=True,
                 key=f"draft-{action['action_id']}",
             )
+        if action["draft_edited"]:
+            st.caption(f"Nháp đã sửa bởi {', '.join(action['makers'])} (maker, không được duyệt)")
         for a in action["approvals"]:
-            st.caption(f"{a['decision']} bởi {a['approver']} lúc {a['created_at']}")
+            st.caption(f"{a['decision']} bởi {a['approver']} ({a['role']}) lúc {a['created_at']}")
         if action["status"] in ("proposed", "approved_1"):
+            step = 1 + sum(a["decision"] == "approve" for a in action["approvals"])
+            names = api.eligible_approvers(action["action_id"], merchant_id)
+            rule = (
+                f"đội {action['owner_team']}"
+                if step == 1
+                else "chủ shop, kế toán trưởng hoặc kế toán dịch vụ (khác người 1, người sửa nháp)"
+            )
             with st.form(key=f"approve-{action['action_id']}"):
-                name = st.text_input("Tên người duyệt")
+                name = st.selectbox(
+                    f"Người duyệt {step}/{action['required_approvals']} — {rule}",
+                    names, index=None, placeholder="Chọn tên người duyệt",
+                )
                 comment = st.text_input("Ghi chú (không bắt buộc)")
                 ok, no = st.columns(2)
                 approve = ok.form_submit_button("Duyệt")
@@ -180,7 +193,7 @@ for action in case["actions"]:
             if approve or reject:
                 try:
                     api.approve(
-                        action["action_id"], name, merchant_id,
+                        action["action_id"], name or "", merchant_id,
                         decision="approve" if approve else "reject", comment=comment,
                     )
                 except ValueError as exc:

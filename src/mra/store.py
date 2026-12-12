@@ -1,7 +1,7 @@
 """Kho kết quả + trạng thái app: ``results.sqlite`` (DEV-07).
 
-Bảng: ``cases``, ``actions``, ``approvals``, ``audit_events``. File nằm trong ``data/work/``
-(bị ignore). SQLite gốc của BTC không bao giờ bị ghi: kho này là file riêng.
+Bảng: ``cases``, ``actions``, ``approvals``, ``audit_events``, ``consents``. File nằm trong
+``data/work/`` (bị ignore). SQLite gốc của BTC không bao giờ bị ghi: kho này là file riêng.
 
 - Ca và đề xuất do engine tính lại mỗi lần; trạng thái duyệt được giữ nguyên.
 - Nếu nội dung đề xuất đổi (số tiền, người nhận, bút toán, số người duyệt) thì trạng thái quay
@@ -9,6 +9,9 @@ Bảng: ``cases``, ``actions``, ``approvals``, ``audit_events``. File nằm tron
 - Mỗi lần đổi trạng thái ghi đúng một ``audit_event``.
 - ``make pipeline`` ghi mọi ca trong một giao dịch (``sync_cases``) rồi xóa ca/đề xuất không còn;
   đề xuất đã có phiếu duyệt mà bị rút thì ghi ``action_withdrawn`` trước khi xóa.
+- Nháp người sửa nằm ở ``draft_override``, người sửa ở ``makers`` (DEV-13). Engine soạn lại y hệt
+  thì giữ nguyên; engine đổi nội dung thì bỏ nháp đã sửa và quay về ``proposed``.
+- ``consents``: đồng ý của merchant (ai, lúc nào, mục đích, thu hồi lúc nào).
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date, datetime
@@ -60,7 +63,10 @@ CREATE TABLE IF NOT EXISTS actions (
     draft_text TEXT NOT NULL,
     content_hash TEXT NOT NULL,
     status TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    draft_override TEXT,
+    makers TEXT NOT NULL DEFAULT '[]',
+    engine_hash TEXT
 );
 CREATE TABLE IF NOT EXISTS approvals (
     approval_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -87,10 +93,27 @@ CREATE TABLE IF NOT EXISTS audit_events (
     after TEXT,
     comment TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS consents (
+    consent_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    merchant_id TEXT NOT NULL,
+    granted_by TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    granted_at TEXT NOT NULL,
+    revoked_by TEXT,
+    revoked_at TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_actions_case ON actions(case_id);
+CREATE INDEX IF NOT EXISTS idx_consents_merchant ON consents(merchant_id, purpose);
 CREATE INDEX IF NOT EXISTS idx_approvals_action ON approvals(action_id);
 CREATE INDEX IF NOT EXISTS idx_audit_merchant ON audit_events(merchant_id, case_id);
 """
+
+# Cột thêm từ DEV-13 (nháp đã sửa + maker): file results.sqlite cũ được bổ sung khi mở.
+ACTION_COLUMNS_V2 = {
+    "draft_override": "TEXT",
+    "makers": "TEXT NOT NULL DEFAULT '[]'",
+    "engine_hash": "TEXT",
+}
 
 SYSTEM_ACTOR = "hệ thống"
 
@@ -108,18 +131,57 @@ def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, default=default, sort_keys=True)
 
 
-def content_hash(action: ProposedAction) -> str:
-    """Băm phần nội dung cần duyệt (không gồm trạng thái)."""
+def _digest(
+    type_: str,
+    recipient: str,
+    amount_vnd: int,
+    changes_books: bool,
+    required_approvals: int,
+    journal_lines: Sequence[Sequence[Any]],
+    draft_text: str,
+) -> str:
     payload = {
-        "type": action.type,
-        "recipient": action.recipient,
-        "amount_vnd": action.amount_vnd,
-        "changes_books": action.changes_books,
-        "required_approvals": action.required_approvals,
-        "journal_lines": [list(line) for line in action.journal_lines],
-        "draft_text": action.draft_text,
+        "type": type_,
+        "recipient": recipient,
+        "amount_vnd": int(amount_vnd),
+        "changes_books": bool(changes_books),
+        "required_approvals": int(required_approvals),
+        "journal_lines": [list(line) for line in journal_lines],
+        "draft_text": draft_text,
     }
     return hashlib.sha256(_json(payload).encode("utf-8")).hexdigest()[:16]
+
+
+def content_hash(action: ProposedAction, draft_text: str | None = None) -> str:
+    """Băm phần nội dung cần duyệt (không gồm trạng thái); ``draft_text`` = nháp đã sửa nếu có."""
+    return _digest(
+        action.type,
+        action.recipient,
+        action.amount_vnd,
+        action.changes_books,
+        action.required_approvals,
+        action.journal_lines,
+        action.draft_text if draft_text is None else draft_text,
+    )
+
+
+def row_content_hash(row: Mapping[str, Any], draft_text: str) -> str:
+    """Như ``content_hash`` nhưng từ một dòng ``actions`` (dùng khi sửa nháp)."""
+    return _digest(
+        row["type"],
+        row["recipient"],
+        row["amount_vnd"],
+        bool(row["changes_books"]),
+        row["required_approvals"],
+        json.loads(row["journal_lines"]),
+        draft_text,
+    )
+
+
+def effective_draft(row: Mapping[str, Any]) -> str:
+    """Nháp đang có hiệu lực: bản người sửa nếu có, không thì bản engine soạn."""
+    override = row["draft_override"]
+    return row["draft_text"] if override is None else override
 
 
 class Store:
@@ -128,6 +190,16 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as conn:
             conn.executescript(SCHEMA)
+            self._migrate(conn)
+
+    @staticmethod
+    def _migrate(conn: sqlite3.Connection) -> None:
+        have = {row["name"] for row in conn.execute("PRAGMA table_info(actions)")}
+        for column, ddl in ACTION_COLUMNS_V2.items():
+            if column not in have:
+                conn.execute(f"ALTER TABLE actions ADD COLUMN {column} {ddl}")
+        # Trước DEV-13 content_hash chính là băm nội dung engine.
+        conn.execute("UPDATE actions SET engine_hash = content_hash WHERE engine_hash IS NULL")
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -258,13 +330,14 @@ class Store:
     def _sync_action(
         self, conn: sqlite3.Connection, case: CaseResult, action: ProposedAction, ts: str
     ) -> None:
-        digest = content_hash(action)
+        engine_digest = content_hash(action)
         old = conn.execute(
-            "SELECT content_hash, status FROM actions WHERE action_id = ?", (action.action_id,)
+            """SELECT content_hash, engine_hash, status, draft_override, makers
+               FROM actions WHERE action_id = ?""",
+            (action.action_id,),
         ).fetchone()
-        status = action.status
-        if old is not None and old["content_hash"] == digest:
-            status = old["status"]
+        # Engine soạn lại y hệt → giữ trạng thái duyệt, nháp đã sửa và maker.
+        keep = old is not None and old["engine_hash"] == engine_digest
         values = {
             "action_id": action.action_id,
             "case_id": case.case_id,
@@ -277,14 +350,20 @@ class Store:
             "required_approvals": action.required_approvals,
             "journal_lines": _json([list(line) for line in action.journal_lines]),
             "draft_text": action.draft_text,
-            "content_hash": digest,
-            "status": status,
+            "content_hash": old["content_hash"] if keep else engine_digest,
+            "status": old["status"] if keep else action.status,
             "updated_at": ts,
+            "draft_override": old["draft_override"] if keep else None,
+            "makers": old["makers"] if keep else "[]",
+            "engine_hash": engine_digest,
         }
         conn.execute(
-            """INSERT INTO actions VALUES (:action_id, :case_id, :merchant_id, :type, :owner_team,
-                :recipient, :amount_vnd, :changes_books, :required_approvals, :journal_lines,
-                :draft_text, :content_hash, :status, :updated_at)
+            """INSERT INTO actions (action_id, case_id, merchant_id, type, owner_team, recipient,
+                amount_vnd, changes_books, required_approvals, journal_lines, draft_text,
+                content_hash, status, updated_at, draft_override, makers, engine_hash)
+               VALUES (:action_id, :case_id, :merchant_id, :type, :owner_team, :recipient,
+                :amount_vnd, :changes_books, :required_approvals, :journal_lines, :draft_text,
+                :content_hash, :status, :updated_at, :draft_override, :makers, :engine_hash)
                ON CONFLICT(action_id) DO UPDATE SET
                 case_id=excluded.case_id, merchant_id=excluded.merchant_id, type=excluded.type,
                 owner_team=excluded.owner_team, recipient=excluded.recipient,
@@ -292,10 +371,14 @@ class Store:
                 required_approvals=excluded.required_approvals,
                 journal_lines=excluded.journal_lines, draft_text=excluded.draft_text,
                 content_hash=excluded.content_hash, status=excluded.status,
-                updated_at=excluded.updated_at""",
+                updated_at=excluded.updated_at, draft_override=excluded.draft_override,
+                makers=excluded.makers, engine_hash=excluded.engine_hash""",
             values,
         )
-        if old is not None and old["content_hash"] != digest and old["status"] != "proposed":
+        touched = old is not None and (
+            old["status"] != "proposed" or old["draft_override"] is not None
+        )
+        if old is not None and not keep and touched:
             self._audit(
                 conn,
                 merchant_id=case.merchant_id,
@@ -307,8 +390,57 @@ class Store:
                 source_ids=case.evidence_ids,
                 before={"status": old["status"]},
                 after={"status": "proposed"},
-                comment="Nội dung đề xuất đổi sau khi tính lại; phiếu duyệt cũ không còn áp dụng.",
+                comment="Nội dung đề xuất đổi sau khi tính lại; phiếu duyệt cũ và nháp đã sửa "
+                "không còn áp dụng.",
             )
+
+    def edit_draft(
+        self,
+        *,
+        action: Mapping[str, Any],
+        editor: str,
+        role: str,
+        draft_text: str,
+        source_ids: Sequence[str],
+    ) -> dict[str, Any]:
+        """Lưu nháp người sửa: người sửa thành maker, phiếu duyệt cũ hết hiệu lực (→ proposed)."""
+        ts = now_iso()
+        with self.connect() as conn:
+            current = conn.execute(
+                "SELECT * FROM actions WHERE action_id = ?", (action["action_id"],)
+            ).fetchone()
+            if current is None or current["content_hash"] != action["content_hash"]:
+                raise RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi sửa nháp")
+            makers = json.loads(current["makers"])
+            if not any(m.casefold() == editor.casefold() for m in makers):
+                makers.append(editor)
+            conn.execute(
+                """UPDATE actions SET draft_override = ?, makers = ?, content_hash = ?,
+                    status = 'proposed', updated_at = ? WHERE action_id = ?""",
+                (
+                    draft_text,
+                    _json(makers),
+                    row_content_hash(current, draft_text),
+                    ts,
+                    current["action_id"],
+                ),
+            )
+            event_id = self._audit(
+                conn,
+                merchant_id=current["merchant_id"],
+                actor=editor,
+                role=role,
+                event="draft_edited",
+                case_id=current["case_id"],
+                action_id=current["action_id"],
+                source_ids=source_ids,
+                before={"status": current["status"]},
+                after={"status": "proposed"},
+                comment="Sửa nháp: người sửa là maker, không được duyệt đề xuất này; phiếu duyệt "
+                "trước đó (nếu có) không còn áp dụng.",
+                ts=ts,
+            )
+        return {"event_id": event_id, "status": "proposed", "ts": ts, "makers": makers}
 
     def action(self, action_id: str) -> dict[str, Any] | None:
         with self.connect() as conn:
@@ -422,21 +554,151 @@ class Store:
         )
         return int(cursor.lastrowid)
 
-    def audit_events(self, merchant_id: str, case_id: str | None = None) -> list[dict[str, Any]]:
+    def log_event(
+        self,
+        *,
+        merchant_id: str,
+        actor: str,
+        role: str,
+        event: str,
+        source_ids: Sequence[str],
+        before: Any = None,
+        after: Any = None,
+        comment: str = "",
+        case_id: str | None = None,
+        action_id: str | None = None,
+    ) -> int:
+        """Ghi một audit_event riêng lẻ (vd. xem gói doanh thu đã xác minh)."""
+        with self.connect() as conn:
+            return self._audit(
+                conn,
+                merchant_id=merchant_id,
+                actor=actor,
+                role=role,
+                event=event,
+                case_id=case_id,
+                action_id=action_id,
+                source_ids=source_ids,
+                before=before,
+                after=after,
+                comment=comment,
+            )
+
+    def audit_events(
+        self,
+        merchant_id: str,
+        case_id: str | None = None,
+        *,
+        actor: str | None = None,
+        event: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Audit của merchant; lọc theo ca, người, loại việc, ngày (``YYYY-MM-DD``, gồm hai đầu)."""
         sql = "SELECT * FROM audit_events WHERE merchant_id = ?"
         params: list[Any] = [merchant_id]
-        if case_id is not None:
-            sql += " AND case_id = ?"
-            params.append(case_id)
+        for clause, value in (
+            ("case_id = ?", case_id),
+            ("actor = ? COLLATE NOCASE", actor),
+            ("event = ?", event),
+            ("substr(ts, 1, 10) >= ?", date_from),
+            ("substr(ts, 1, 10) <= ?", date_to),
+        ):
+            if value is not None:
+                sql += f" AND {clause}"
+                params.append(value)
         with self.connect() as conn:
             rows = conn.execute(sql + " ORDER BY event_id", params).fetchall()
         out = []
         for row in rows:
-            event = dict(row)
+            item = dict(row)
             for key in ("source_ids", "before", "after"):
-                event[key] = json.loads(event[key]) if event[key] else None
-            out.append(event)
+                item[key] = json.loads(item[key]) if item[key] else None
+            out.append(item)
         return out
+
+    # ------------------------------------------------------------------ đồng ý (consent)
+    def add_consent(self, *, merchant_id: str, by: str, role: str, purpose: str) -> dict[str, Any]:
+        """Ghi đồng ý + 1 audit_event trong cùng giao dịch."""
+        ts = now_iso()
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """INSERT INTO consents (merchant_id, granted_by, purpose, granted_at)
+                   VALUES (?, ?, ?, ?)""",
+                (merchant_id, by, purpose, ts),
+            )
+            consent_id = int(cursor.lastrowid)
+            self._audit(
+                conn,
+                merchant_id=merchant_id,
+                actor=by,
+                role=role,
+                event="consent_granted",
+                case_id=None,
+                action_id=None,
+                source_ids=[f"consent:{consent_id}"],
+                before=None,
+                after={"consent_id": consent_id, "purpose": purpose, "active": True},
+                comment="Merchant đồng ý cho mục đích đã nêu; có thể thu hồi bất kỳ lúc nào.",
+                ts=ts,
+            )
+            row = conn.execute(
+                "SELECT * FROM consents WHERE consent_id = ?", (consent_id,)
+            ).fetchone()
+        return dict(row)
+
+    def revoke_consent(
+        self, *, merchant_id: str, consent_id: int, by: str, role: str
+    ) -> dict[str, Any]:
+        ts = now_iso()
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM consents WHERE consent_id = ? AND merchant_id = ?",
+                (consent_id, merchant_id),
+            ).fetchone()
+            if row is None:
+                raise LookupError(f"Không có đồng ý {consent_id} của {merchant_id}")
+            if row["revoked_at"] is not None:
+                raise ValueError(f"Đồng ý {consent_id} đã bị thu hồi lúc {row['revoked_at']}")
+            conn.execute(
+                "UPDATE consents SET revoked_by = ?, revoked_at = ? WHERE consent_id = ?",
+                (by, ts, consent_id),
+            )
+            self._audit(
+                conn,
+                merchant_id=merchant_id,
+                actor=by,
+                role=role,
+                event="consent_revoked",
+                case_id=None,
+                action_id=None,
+                source_ids=[f"consent:{consent_id}"],
+                before={"consent_id": consent_id, "purpose": row["purpose"], "active": True},
+                after={"consent_id": consent_id, "purpose": row["purpose"], "active": False},
+                comment="Merchant thu hồi đồng ý; từ nay không dùng doanh thu đã xác minh nữa.",
+                ts=ts,
+            )
+            updated = conn.execute(
+                "SELECT * FROM consents WHERE consent_id = ?", (consent_id,)
+            ).fetchone()
+        return dict(updated)
+
+    def consents(self, merchant_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM consents WHERE merchant_id = ? ORDER BY consent_id", (merchant_id,)
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def active_consent(self, merchant_id: str, purpose: str) -> dict[str, Any] | None:
+        """Đồng ý còn hiệu lực mới nhất cho mục đích (``None`` nếu chưa có hoặc đã thu hồi)."""
+        with self.connect() as conn:
+            row = conn.execute(
+                """SELECT * FROM consents WHERE merchant_id = ? AND purpose = ?
+                   AND revoked_at IS NULL ORDER BY consent_id DESC LIMIT 1""",
+                (merchant_id, purpose),
+            ).fetchone()
+        return dict(row) if row else None
 
 
 def action_to_dict(action: ProposedAction) -> dict[str, Any]:

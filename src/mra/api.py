@@ -4,6 +4,9 @@
 - Mọi hàm nhận ``merchant_id`` và ``raise ScopeError`` khi bản ghi hỏi tới không thuộc merchant đó
   (kể cả mã không tồn tại: cùng một lỗi, không tiết lộ bản ghi thuộc shop nào).
 - Hàm của task chưa làm ``raise NotImplementedError`` để harness QA đánh dấu xfail.
+- Quản trị (DEV-13): ``approve``, ``eligible_approvers``, ``edit_draft`` theo 03 §5.5;
+  ``record_consent``, ``revoke_consent``, ``consents``, ``verified_revenue_share`` (cần đồng ý);
+  ``audit_log`` lọc theo ca, người, việc, ngày. Không có hàm thực hiện.
 """
 
 from __future__ import annotations
@@ -18,27 +21,39 @@ from mra import config, loader
 from mra.evaluate.classifier import case_for_order, merchant_cases, unclassified_orders
 from mra.evaluate.context import context_for
 from mra.forecast import forecasts_for
+from mra.governance import approvals as governance
+from mra.governance import consent as consent_rules
+from mra.governance.approvals import ApprovalError
+from mra.governance.consent import PURPOSE_FINANCING, ConsentError
 from mra.linking import Links, classify_bank_lines, links_for
 from mra.loader import Dataset
-from mra.store import Store
+from mra.store import Store, effective_draft
 from mra.types import CaseResult, Forecast, ScopeError
 
 __all__ = [
+    "ApprovalError",
+    "ConsentError",
     "ScopeError",
     "approve",
     "audit_log",
     "bank_lines",
     "case",
+    "consents",
+    "edit_draft",
+    "eligible_approvers",
     "exception_queue",
     "forecast",
     "merchant_ids",
     "merchant_overview",
     "money_path",
+    "record_consent",
     "reset",
+    "revoke_consent",
+    "verified_revenue_share",
 ]
 
-DECISIONS = ("approve", "reject")
-OPEN_STATUSES = ("proposed", "approved_1")
+DECISIONS = governance.DECISIONS
+OPEN_STATUSES = governance.OPEN_STATUSES
 
 
 @lru_cache(maxsize=1)
@@ -133,7 +148,9 @@ def _action_view(row: dict[str, Any], approvals: list[dict[str, Any]]) -> dict[s
         "changes_books": bool(row["changes_books"]),
         "required_approvals": row["required_approvals"],
         "journal_lines": [list(line) for line in _loads(row["journal_lines"])],
-        "draft_text": row["draft_text"],
+        "draft_text": effective_draft(row),
+        "draft_edited": row["draft_override"] is not None,
+        "makers": _loads(row["makers"]),
         "status": row["status"],
         "approvals": [
             {k: a[k] for k in ("approver", "role", "decision", "comment", "created_at")}
@@ -307,6 +324,11 @@ def _require_action(action_id: str, merchant_id: str) -> dict[str, Any]:
     return row
 
 
+def _source_ids(case_id: str) -> list[str]:
+    case_row = store().case_row(case_id)
+    return _loads(case_row["evidence_ids"]) if case_row else []
+
+
 def approve(
     action_id: str,
     approver: str,
@@ -316,52 +338,147 @@ def approve(
 ) -> dict[str, Any]:
     """Ghi quyết định duyệt/từ chối cho một đề xuất (không thực hiện gì ngoài hệ thống).
 
-    Đủ số người duyệt → ``ready_manual`` ("sẵn sàng thực hiện thủ công ngoài hệ thống").
-    Một người không duyệt hai lần cùng một đề xuất. Mỗi quyết định ghi đúng một audit_event.
+    Luật 03 §5.5 (``governance.approvals``): người duyệt 1 thuộc ``owner_team``; người duyệt 2 là
+    chủ shop, kế toán trưởng hoặc kế toán dịch vụ, khác người 1 và khác người sửa nháp. Sai luật →
+    ``ApprovalError`` (một ``ValueError``) kèm lý do. Đủ người duyệt → ``ready_manual``
+    ("sẵn sàng thực hiện thủ công ngoài hệ thống"). Mỗi quyết định ghi đúng một audit_event.
     """
     row = _require_action(action_id, merchant_id)
-    name = (approver or "").strip()
-    if not name:
-        raise ValueError("Cần ghi tên người duyệt")
-    if decision not in DECISIONS:
-        raise ValueError(f"decision phải là một trong {DECISIONS}")
-    if row["status"] not in OPEN_STATUSES:
-        raise ValueError(f"Đề xuất đã ở trạng thái {row['status']}, không duyệt thêm")
     kb = store()
-    previous = kb.approvals(action_id)
-    if any(a["approver"].casefold() == name.casefold() for a in previous):
-        raise ValueError(f"{name} đã duyệt đề xuất này; người duyệt tiếp theo phải là người khác")
-    if decision == "reject":
-        new_status = "rejected"
-    else:
-        approved = 1 + sum(a["decision"] == "approve" for a in previous)
-        new_status = "ready_manual" if approved >= row["required_approvals"] else "approved_1"
-    case_row = kb.case_row(row["case_id"])
-    source_ids = _loads(case_row["evidence_ids"]) if case_row else []
+    result = governance.check_decision(
+        row, approver, merchant_id, decision, kb.approvals(action_id), _loads(row["makers"])
+    )
     event = kb.record_decision(
         action=row,
-        approver=name,
-        role="approver",
+        approver=result.user.name,
+        role=result.user.team,
         decision=decision,
         comment=comment,
-        new_status=new_status,
-        source_ids=source_ids,
+        new_status=result.new_status,
+        source_ids=_source_ids(row["case_id"]),
     )
     updated = kb.action(action_id)
     return {
         "action": _action_view(updated, kb.approvals(action_id)),
-        "status": new_status,
+        "status": result.new_status,
+        "step": result.step,
         "audit_event_id": event["event_id"],
     }
 
 
-def audit_log(merchant_id: str, case_id: str | None = None) -> list[dict[str, Any]]:
-    """Nhật ký audit của merchant (lọc theo ca nếu có)."""
+def eligible_approvers(action_id: str, merchant_id: str) -> list[str]:
+    """Tên người được duyệt ở bước tiếp theo của đề xuất (rỗng nếu đề xuất đã chốt)."""
+    row = _require_action(action_id, merchant_id)
+    return governance.eligible_approvers(
+        row, merchant_id, store().approvals(action_id), _loads(row["makers"])
+    )
+
+
+def edit_draft(action_id: str, editor: str, merchant_id: str, draft_text: str) -> dict[str, Any]:
+    """Lưu nháp đã sửa; người sửa thành maker (không được duyệt đề xuất này).
+
+    Phiếu duyệt trước đó hết hiệu lực, đề xuất quay về ``proposed``; ghi một audit_event
+    ``draft_edited``. Người sửa phải có trong ``config/users.yaml`` của merchant.
+    """
+    row = _require_action(action_id, merchant_id)
+    if row["status"] not in OPEN_STATUSES:
+        raise ApprovalError(f"Đề xuất đã ở trạng thái {row['status']}, không sửa nháp được")
+    text = (draft_text or "").strip()
+    if not text:
+        raise ApprovalError("Nháp không được để trống")
+    user = governance.require_user(editor, merchant_id)
+    kb = store()
+    event = kb.edit_draft(
+        action=row,
+        editor=user.name,
+        role=user.team,
+        draft_text=text,
+        source_ids=_source_ids(row["case_id"]),
+    )
+    updated = kb.action(action_id)
+    return {
+        "action": _action_view(updated, kb.approvals(action_id)),
+        "status": event["status"],
+        "audit_event_id": event["event_id"],
+    }
+
+
+def audit_log(
+    merchant_id: str,
+    case_id: str | None = None,
+    actor: str | None = None,
+    event: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict[str, Any]]:
+    """Nhật ký audit của merchant; lọc theo ca, người, việc, ngày (``YYYY-MM-DD``)."""
+    require_merchant(merchant_id)
     if case_id is not None:
         row = store().case_row(case_id)
         if row is None or row["merchant_id"] != merchant_id:
             raise ScopeError(f"Ca {case_id} không thuộc merchant {merchant_id}")
-    return store().audit_events(merchant_id, case_id)
+    return store().audit_events(
+        merchant_id, case_id, actor=actor, event=event, date_from=date_from, date_to=date_to
+    )
+
+
+# ---------------------------------------------------------------------------
+# Đồng ý của merchant + doanh thu đã xác minh (ĐỀ tr.4 §6.4, tr.11)
+# ---------------------------------------------------------------------------
+def record_consent(merchant_id: str, by: str, purpose: str = PURPOSE_FINANCING) -> dict[str, Any]:
+    """Ghi đồng ý của merchant (chủ shop) cho một mục đích; kèm 1 audit_event."""
+    require_merchant(merchant_id)
+    return _plain(consent_rules.record(store(), merchant_id, by, purpose))
+
+
+def revoke_consent(merchant_id: str, consent_id: int, by: str) -> dict[str, Any]:
+    """Thu hồi đồng ý; kèm 1 audit_event. Đồng ý của merchant khác → ``ScopeError``."""
+    require_merchant(merchant_id)
+    try:
+        return _plain(consent_rules.revoke(store(), merchant_id, consent_id, by))
+    except LookupError as exc:
+        raise ScopeError(str(exc)) from None
+
+
+def consents(merchant_id: str) -> list[dict[str, Any]]:
+    """Lịch sử đồng ý của merchant (cả bản đã thu hồi)."""
+    require_merchant(merchant_id)
+    return [
+        {**row, "active": row["revoked_at"] is None} for row in store().consents(merchant_id)
+    ]
+
+
+def verified_revenue_share(
+    merchant_id: str,
+    requested_by: str = "RM ngân hàng (mô phỏng)",
+    purpose: str = PURPOSE_FINANCING,
+) -> dict[str, Any]:
+    """Bản tóm tắt doanh thu đã xác minh, CHỈ khi merchant đã đồng ý cho đúng mục đích.
+
+    Chưa đồng ý hoặc đã thu hồi → ``ConsentError``. Không gửi đi đâu; mỗi lần lấy ghi 1 audit_event.
+    """
+    require_merchant(merchant_id)
+    who = (requested_by or "").strip()
+    if not who:
+        raise ValueError("Cần ghi người yêu cầu")
+    kb = store()
+    grant = consent_rules.require(kb, merchant_id, purpose)
+    summary = consent_rules.verified_revenue(context_for(dataset()), merchant_id)
+    event_id = kb.log_event(
+        merchant_id=merchant_id,
+        actor=who,
+        role="bank_rm",
+        event="verified_revenue_shared",
+        source_ids=[f"consent:{grant['consent_id']}"],
+        after={"verified_net_vnd": summary["verified_net_vnd"], "purpose": purpose},
+        comment="Chỉ tạo bản tóm tắt cục bộ, không gửi đi đâu.",
+    )
+    return {
+        **summary,
+        "purpose": purpose,
+        "consent_id": grant["consent_id"],
+        "audit_event_id": event_id,
+    }
 
 
 # ---------------------------------------------------------------------------
