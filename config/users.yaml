@@ -1,0 +1,27 @@
+# Người dùng MÔ PHỎNG cho luồng duyệt (03 §5.5). Tên chung chung, không phải người thật.
+#
+# team:
+#   - đội chịu trách nhiệm của mã nguyên nhân (cột default_owner trong reference/root_causes.csv):
+#     payment_ops, carrier_ops, merchant_finance, bank_recon, store_ops, marketplace_ops
+#     → được làm NGƯỜI DUYỆT 1 cho đề xuất của đội mình;
+#   - chu_shop | ke_toan_truong | ke_toan_dich_vu → được làm NGƯỜI DUYỆT 2.
+# merchants: danh sách merchant_id được phép, hoặc ["*"] = mọi merchant trong sandbox.
+# per_merchant: mỗi merchant có thêm các người dùng này; {merchant_id} được thay bằng mã merchant
+#   (chủ shop và kế toán trưởng chỉ thấy đúng shop của mình).
+version: 1
+
+users:
+  - {name: "Ops thanh toán 1", team: payment_ops, merchants: ["*"]}
+  - {name: "Ops thanh toán 2", team: payment_ops, merchants: ["*"]}
+  - {name: "Ops vận chuyển 1", team: carrier_ops, merchants: ["*"]}
+  - {name: "Ops vận chuyển 2", team: carrier_ops, merchants: ["*"]}
+  - {name: "Tài chính shop 1", team: merchant_finance, merchants: ["*"]}
+  - {name: "Tài chính shop 2", team: merchant_finance, merchants: ["*"]}
+  - {name: "Đối soát ngân hàng 1", team: bank_recon, merchants: ["*"]}
+  - {name: "Quản lý cửa hàng 1", team: store_ops, merchants: ["*"]}
+  - {name: "Ops sàn 1", team: marketplace_ops, merchants: ["*"]}
+  - {name: "Kế toán dịch vụ 1", team: ke_toan_dich_vu, merchants: ["*"]}
+
+per_merchant:
+  - {name: "Chủ shop {merchant_id}", team: chu_shop}
+  - {name: "Kế toán trưởng {merchant_id}", team: ke_toan_truong}

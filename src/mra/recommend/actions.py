@@ -44,6 +44,7 @@ from datetime import date, datetime
 from mra import config
 from mra.evaluate.context import EvalContext
 from mra.fmt import dmy, vnd
+from mra.governance.approvals import required_approvals
 from mra.types import ProposedAction, Signal
 
 REVENUE = "511"
@@ -51,11 +52,6 @@ REVENUE = "511"
 PROPOSAL_NOTICE = (
     "Lưu ý: đây là đề xuất, chưa gửi. Người duyệt kiểm tra số liệu rồi tự gửi thủ công."
 )
-
-
-def required_approvals(amount_vnd: int, changes_books: bool) -> int:
-    """Số người duyệt (03 §5.5)."""
-    return 2 if changes_books or amount_vnd > config.APPROVAL_THRESHOLD_VND else 1
 
 
 def action_id(case_id: str, index: int) -> str:
