@@ -26,7 +26,7 @@ help:
 	@echo "make test-unit               pytest -m \"not data and not oracle\" (đúng phần CI chạy)"
 	@echo "make oracle                  pytest -m oracle -q"
 	@echo "make pipeline                Chạy 2.400 đơn, ghi reports/run_summary.json"
-	@echo "make demo-slice              In kết quả ORD-00047 và ORD-02186 (MCH-018)"
+	@echo "make demo-slice              In 3 ca demo: ORD-00047, ORD-02186 (MCH-018), ORD-00373 (MCH-011)"
 	@echo "make run                     Mở app Streamlit (AI_MODE=cache)"
 	@echo "make check-cache             Kiểm ai_cache/ khớp hash prompt + schema"
 	@echo "make export-prompts          Sinh Prompt Engineering Document từ code"
@@ -55,6 +55,8 @@ demo-slice:
 	$(PY) -m mra.cli case ORD-00047 --merchant MCH-018
 	@echo
 	$(PY) -m mra.cli case ORD-02186 --merchant MCH-018
+	@echo
+	$(PY) -m mra.cli case ORD-00373 --merchant MCH-011
 
 run:
 	AI_MODE=$(AI_MODE) $(PY) -m streamlit run app/Home.py

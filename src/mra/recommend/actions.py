@@ -4,12 +4,27 @@
   ngược lại 1.
 - Nháp không chứa tên người mua, tên người trả hay số tài khoản; luôn ghi
   "đây là đề xuất, chưa gửi".
+- Bút toán (``journal_lines``) chỉ là đề xuất, luôn cân Nợ = Có, theo
+  ``reference/chart_of_accounts.csv``; hệ thống không ghi sổ.
+
+Mẫu theo mã (03 §5.2):
+
+- COD_NOT_REMITTED: claim hãng vận chuyển.
+- DUPLICATE_CAPTURE, mỗi lần thu thừa: refund (hoàn đúng giao dịch); book_correction
+  Nợ 112 + Nợ 138 / Có 3387; claim phí cổng (nếu > 0).
+- CANCEL_NOT_REFUNDED: refund ``customer_payable``; book_correction Nợ 511 + Nợ 3331 / Có 3387.
+- PARTIAL_PAYMENT: collect phần thiếu; hoặc book_correction điều chỉnh giảm
+  Nợ 511 + Nợ 3331 / Có 131.
+- FALSE_PAYMENT_SUCCESS: investigate (log POS ↔ cổng); book_correction mở lại công nợ
+  Nợ 131 / Có 112.
+- PROVIDER_HOLD: investigate (lý do giữ tiền, chứng từ cần bổ sung, ngày nhả tiền).
+- SETTLEMENT_LATE: investigate (mở tra soát với nhà cung cấp).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from datetime import date
+from datetime import date, datetime
 
 from mra import config
 from mra.evaluate.context import EvalContext
@@ -28,6 +43,53 @@ def required_approvals(amount_vnd: int, changes_books: bool) -> int:
 
 def action_id(case_id: str, index: int) -> str:
     return f"{case_id}-A{index}"
+
+
+JournalLines = list[tuple[str, int, int]]
+
+
+def balanced(lines: Sequence[tuple[str, int, int]]) -> JournalLines:
+    """Bỏ dòng 0 và kiểm Nợ = Có (đề xuất sai cân thì không bao giờ được đưa ra)."""
+    kept = [(acct, debit, credit) for acct, debit, credit in lines if debit or credit]
+    if sum(d for _, d, _ in kept) != sum(c for _, _, c in kept):
+        raise ValueError(f"Bút toán không cân: {kept}")
+    return kept
+
+
+def make_action(
+    case_id: str,
+    index: int,
+    type_: str,
+    owner: str,
+    recipient: str,
+    amount_vnd: int,
+    draft_lines: Sequence[str],
+    journal_lines: Sequence[tuple[str, int, int]] = (),
+) -> ProposedAction:
+    changes_books = bool(journal_lines)
+    return ProposedAction(
+        action_id=action_id(case_id, index),
+        case_id=case_id,
+        type=type_,  # type: ignore[arg-type]
+        owner_team=owner,
+        recipient=recipient,
+        amount_vnd=amount_vnd,
+        changes_books=changes_books,
+        required_approvals=required_approvals(amount_vnd, changes_books),
+        journal_lines=balanced(journal_lines),
+        draft_text="\n".join([*draft_lines, "", PROPOSAL_NOTICE]),
+    )
+
+
+def _time(value: datetime | None) -> str:
+    return value.astimezone(config.TZINFO).strftime("%H:%M:%S %d/%m/%Y") if value else "—"
+
+
+def _journal_text(lines: Sequence[tuple[str, int, int]]) -> list[str]:
+    out = []
+    for acct, debit, credit in lines:
+        out.append(f"  Nợ {acct}: {vnd(debit)}" if debit else f"      Có {acct}: {vnd(credit)}")
+    return out
 
 
 def _cod_claim(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
@@ -69,10 +131,302 @@ def _cod_claim(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> l
     ]
 
 
+# ---------------------------------------------------------------------------
+# Nhóm A (DEV-08): tiền của khách & trạng thái thanh toán
+# ---------------------------------------------------------------------------
+def _customer(order_id: str, provider_code: str | None = None) -> str:
+    """Người nhận là khách của đơn — chỉ ghi mã đơn, không ghi tên."""
+    via = f" (hoàn qua {config.provider_name(provider_code)})" if provider_code else ""
+    return f"Khách hàng của đơn {order_id}{via}"
+
+
+def _duplicate(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
+    f = primary.facts
+    order_id, merchant = primary.order_id, primary.merchant_id
+    actions: list[ProposedAction] = []
+    for s in f["surplus"]:
+        provider = config.provider_name(s["provider_code"])
+        txn, amount, net, fee = s["provider_txn_id"], s["amount_vnd"], s["net_vnd"], s["fee_vnd"]
+        where = ", ".join([*s["settlement_ids"], *s["bank_line_ids"]]) or "chưa có quyết toán"
+        n = len(actions)
+        actions.append(
+            make_action(
+                case_id,
+                n + 1,
+                "refund",
+                owner,
+                _customer(order_id, s["provider_code"]),
+                amount,
+                [
+                    f"Đề xuất hoàn tiền thu trùng — đơn {order_id} (shop mã {merchant}).",
+                    f"- Đơn có {f['capture_count']} lần thu thành công cho cùng một khoản phải "
+                    f"trả {vnd(f['customer_payable_vnd'])}.",
+                    f"- Giữ lần sớm nhất: {f['kept_txn_id']} "
+                    f"(hoàn tất {_time(f['kept_completed_at'])}).",
+                    f"- Lần thu thừa cần hoàn/hủy: {txn} (hoàn tất {_time(s['completed_at'])}), "
+                    f"số tiền {vnd(amount)}.",
+                    f"- Hoàn theo giao dịch {txn} qua {provider} (về đúng nguồn khách đã trả); "
+                    "không hoàn bằng tiền mặt hay tài khoản khác.",
+                ],
+            )
+        )
+        if s["credited"]:
+            journal = [("112", net, 0), ("138", fee, 0), ("3387", 0, amount)]
+            basis = f"Căn cứ: {txn} đã nằm trong {where}; sổ chưa ghi lần thu này."
+        else:
+            journal = [("138", amount, 0), ("3387", 0, amount)]
+            basis = f"Căn cứ: {txn} thành công nhưng chưa có báo có; ghi phải thu {provider}."
+        actions.append(
+            make_action(
+                case_id,
+                n + 2,
+                "book_correction",
+                owner,
+                "Kế toán shop",
+                amount,
+                [
+                    f"Đề xuất bút toán treo tiền thu trùng — đơn {order_id}, giao dịch {txn}:",
+                    *_journal_text(balanced(journal)),
+                    basis,
+                    "Khi đã hoàn cho khách (thực hiện ngoài hệ thống): Nợ 3387 / Có 112.",
+                ],
+                journal,
+            )
+        )
+        if fee > 0:
+            actions.append(
+                make_action(
+                    case_id,
+                    n + 3,
+                    "claim",
+                    owner,
+                    provider,
+                    fee,
+                    [
+                        f"Kính gửi {provider},",
+                        "",
+                        f"Shop mã {merchant} đề nghị hoàn phí {vnd(fee)} đã trừ trên giao dịch "
+                        f"{txn} (đơn {order_id}). Giao dịch này là lần thu trùng của "
+                        f"{f['kept_txn_id']} và đang được hoàn toàn bộ {vnd(amount)} cho khách, "
+                        "nên phí xử lý của nó không còn căn cứ.",
+                    ],
+                )
+            )
+    return actions
+
+
+def _cancel(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
+    f = primary.facts
+    order_id = primary.order_id
+    payable = f["customer_payable_vnd"]
+    provider = config.provider_name(f["provider_code"])
+    arrived = (
+        f"Tiền đã về tài khoản shop {vnd(f['received_vnd'])}."
+        if f["money_arrived"]
+        else "Tiền chưa về tài khoản shop (theo dõi để hoàn ngay khi về)."
+    )
+    kept_fees = f["deductions_vnd"]
+    actions = [
+        make_action(
+            case_id,
+            1,
+            "refund",
+            owner,
+            _customer(order_id, f["provider_code"]),
+            payable,
+            [
+                f"Đề xuất hoàn tiền đơn đã hủy — đơn {order_id} (shop mã {primary.merchant_id}).",
+                f"- Đơn hủy ngày {dmy(f['cancelled_date'])}; khách đã trả {vnd(payable)} qua "
+                f"{provider} (giao dịch {f['provider_txn_id']}); chưa có giao dịch hoàn nào.",
+                f"- {arrived}",
+                f"- Hoàn {vnd(payable)} cho khách qua {provider}, đúng giao dịch gốc.",
+                *(
+                    [
+                        f"- Phí/hoa hồng/khấu trừ {vnd(kept_fees)} đã bị trừ trên payout có thể "
+                        "không được trả lại: theo dõi riêng với nhà cung cấp."
+                    ]
+                    if kept_fees
+                    else []
+                ),
+            ],
+        )
+    ]
+    revenue, vat = f["revenue_511_vnd"], f["vat_amount_vnd"]
+    if revenue + vat > 0:
+        journal = [("511", revenue, 0), ("3331", vat, 0), ("3387", 0, revenue + vat)]
+        platform_part = revenue + vat - payable
+        owed = f"phải trả khách {vnd(payable)}" + (
+            f" + phần sàn đã trả thay {vnd(platform_part)}" if platform_part > 0 else ""
+        )
+        actions.append(
+            make_action(
+                case_id,
+                2,
+                "book_correction",
+                owner,
+                "Kế toán shop",
+                revenue + vat,
+                [
+                    f"Đề xuất đảo doanh thu và thuế GTGT của đơn đã hủy {order_id}:",
+                    *_journal_text(balanced(journal)),
+                    f"Có 3387 = {owed}; giữ đến khi hoàn xong (Nợ 3387 / Có 112 khi hoàn).",
+                ],
+                journal,
+            )
+        )
+    return actions
+
+
+def _partial(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
+    f = primary.facts
+    order_id = primary.order_id
+    shortfall, vat = f["shortfall_vnd"], f["shortfall_vat_vnd"]
+    provider = config.provider_name(f["provider_code"])
+    journal = [("511", shortfall - vat, 0), ("3331", vat, 0), ("131", 0, shortfall)]
+    return [
+        make_action(
+            case_id,
+            1,
+            "collect",
+            owner,
+            f"Khách hàng của đơn {order_id}",
+            shortfall,
+            [
+                f"Đề xuất thu nốt phần còn thiếu — đơn {order_id} (shop mã {primary.merchant_id}).",
+                f"- Khách phải trả {vnd(f['customer_payable_vnd'])}, mới trả {vnd(f['paid_vnd'])} "
+                f"qua {provider} ({', '.join(f['payment_ids'])}, trạng thái partial).",
+                f"- Còn thiếu {vnd(shortfall)}. Đơn đã giao.",
+                "- Liên hệ khách qua kênh shop đang dùng để thu nốt; không thu trùng phần đã trả.",
+            ],
+        ),
+        make_action(
+            case_id,
+            2,
+            "book_correction",
+            owner,
+            "Kế toán shop",
+            shortfall,
+            [
+                f"Chỉ dùng nếu shop đồng ý giảm phần thiếu {vnd(shortfall)} cho đơn {order_id} "
+                "(thay cho việc thu nốt): xuất hóa đơn điều chỉnh giảm và ghi",
+                *_journal_text(balanced(journal)),
+            ],
+            journal,
+        ),
+    ]
+
+
+def _false_success(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = primary.facts
+    order_id = primary.order_id
+    provider = config.provider_name(f["provider_code"]) if f["provider_code"] else None
+    attempts = ", ".join(f"{pid} ({status})" for pid, status in f["payment_statuses"])
+    booked = f["bank_booked_vnd"]
+    journal = [("131", booked, 0), ("112", 0, booked)]
+    return [
+        make_action(
+            case_id,
+            1,
+            "investigate",
+            owner,
+            provider or "Quản lý cửa hàng (máy POS)",
+            f["customer_payable_vnd"],
+            [
+                f"Đề xuất đối chiếu giao dịch — đơn {order_id} (shop mã {primary.merchant_id}).",
+                f"- OMS ghi đã thanh toán {vnd(f['customer_payable_vnd'])}; sổ đã ghi tiền vào "
+                f"ngân hàng {vnd(booked)}.",
+                "- Phía cổng không có giao dịch thành công nào cho đơn"
+                + (f" (chỉ có: {attempts})." if attempts else "."),
+                "- Không có dòng quyết toán hay báo có nào quy về đơn.",
+                "- Đối chiếu log máy POS/biên lai với cổng"
+                + (f" {provider}" if provider else "")
+                + " trước khi liên hệ khách.",
+            ],
+        ),
+        make_action(
+            case_id,
+            2,
+            "book_correction",
+            owner,
+            "Kế toán shop",
+            booked,
+            [
+                f"Đề xuất mở lại công nợ đơn {order_id} (tiền ghi vào ngân hàng chưa có thật):",
+                *_journal_text(balanced(journal)),
+                "Sau khi xác minh: thu lại khách hoặc ghi nhận thất thoát (quyết định của shop).",
+            ],
+            journal,
+        ),
+    ]
+
+
+def _hold(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
+    f = primary.facts
+    provider = config.provider_name(f["provider_code"])
+    return [
+        make_action(
+            case_id,
+            1,
+            "investigate",
+            owner,
+            provider,
+            primary.exposure_vnd,
+            [
+                f"Kính gửi {provider},",
+                "",
+                f"Giao dịch {f['provider_txn_id']} của shop mã {primary.merchant_id} "
+                f"(đơn {primary.order_id}, {vnd(f['held_amount_vnd'])}) "
+                "đang ở trạng thái giữ tiền.",
+                f"Theo lịch dự kiến nội bộ của shop, khoản net {vnd(f['reference_net_vnd'])} lẽ ra "
+                f"về ngày {dmy(f['reference_payout_date'])} (hết ân hạn "
+                f"{dmy(f['grace_end_date'])}); đến hết ngày {dmy(ctx.as_of)} chưa được nhả.",
+                "Đề nghị cho biết lý do giữ tiền, chứng từ shop cần bổ sung và ngày nhả tiền "
+                "dự kiến.",
+                "(Ngày dự kiến là lịch nội bộ — giả định, không phải cam kết của cổng.)",
+            ],
+        )
+    ]
+
+
+def _late(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
+    f = primary.facts
+    provider = config.provider_name(f["provider_code"])
+    return [
+        make_action(
+            case_id,
+            1,
+            "investigate",
+            owner,
+            provider,
+            primary.exposure_vnd,
+            [
+                f"Kính gửi {provider},",
+                "",
+                f"Shop mã {primary.merchant_id} đề nghị tra soát giao dịch {f['provider_txn_id']} "
+                f"(đơn {primary.order_id}) đã thành công, số tiền {vnd(f['paid_vnd'])}.",
+                f"- Theo hợp đồng, tiền phải về ngày {dmy(f['expected_payout_date'])} "
+                f"(hết ân hạn {dmy(f['grace_end_date'])}).",
+                f"- Đến hết ngày {dmy(ctx.as_of)}: chưa có dòng quyết toán nào đã báo có cho "
+                "giao dịch này.",
+                f"- Số cần chuyển về theo hợp đồng: {vnd(primary.exposure_vnd)}.",
+                "Đề nghị cổng kiểm tra và chuyển khoản này, hoặc gửi bảng quyết toán có giao dịch.",
+            ],
+        )
+    ]
+
+
 Builder = Callable[[EvalContext, str, str, Signal], list[ProposedAction]]
 
 BUILDERS: dict[str, Builder] = {
     "COD_NOT_REMITTED": _cod_claim,
+    "DUPLICATE_CAPTURE": _duplicate,
+    "CANCEL_NOT_REFUNDED": _cancel,
+    "PARTIAL_PAYMENT": _partial,
+    "FALSE_PAYMENT_SUCCESS": _false_success,
+    "PROVIDER_HOLD": _hold,
+    "SETTLEMENT_LATE": _late,
 }
 
 

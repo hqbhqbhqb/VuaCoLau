@@ -97,3 +97,5 @@ class CaseResult:
     # v2: cờ báo cần người xem lại; vẫn giữ đúng 1 mã chính, không ép về NONE
     needs_review: bool = False
     missing_evidence: tuple[str, ...] = ()
+    # IN_TRANSIT: số tiền đang về (exposure vẫn 0); mã khác: 0
+    in_transit_vnd: int = 0
