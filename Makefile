@@ -37,7 +37,7 @@ install:
 	$(VENV_BIN)/python -m pip install -e ".[dev]"
 
 setup:
-	@echo "TODO DEV-02: giải nén ZIP vào data/raw/, kiểm md5 + số dòng, chuẩn bị data/work/"
+	$(PY) scripts/setup_data.py $(if $(ZIP),--zip "$(ZIP)",)
 
 test:
 	AI_MODE=off $(PY) -m pytest
