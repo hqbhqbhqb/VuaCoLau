@@ -1,0 +1,37 @@
+name: CI
+
+# CI không có dataset (dữ liệu mật của cuộc thi): chỉ chạy test không cần dữ liệu.
+# Reviewer chạy `make test` trên máy có dữ liệu trước khi approve (03 §3.1).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Unit tests (no dataset)
+        run: make test-unit PY=python
+      - name: Guard - no dataset or secrets committed
+        run: |
+          if git ls-files | grep -E '^data/(raw|work)/|\.sqlite$|\.zip$|(^|/)\.env$'; then
+            echo "::error::Dataset, SQLite, ZIP hoặc .env bị commit"; exit 1
+          fi

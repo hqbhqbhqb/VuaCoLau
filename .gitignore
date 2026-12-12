@@ -221,3 +221,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# merchant-revenue-assurance-agent (DEV-01)
+# Bộ dữ liệu là tài liệu mật của cuộc thi: KHÔNG BAO GIỜ commit [BK tr.22, tr.24].
+# ---------------------------------------------------------------------------
+data/raw/
+data/work/
+*.zip
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+.venv/
+reports/*.csv
