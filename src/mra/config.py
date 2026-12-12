@@ -66,6 +66,9 @@ TRANSFER_MATCH_WINDOW_BD = 3  # [ĐX] báo có từ ngày đặt đơn đến +3
 # [GIẢ ĐỊNH GĐ-8] Số ngày lịch để chuẩn bị hồ sơ phản hồi chargeback, tính từ ngày bị ghi nợ.
 # Chọn mức thận trọng; chờ Minh xác minh nguồn quy định của tổ chức thẻ.
 CHARGEBACK_RESPONSE_DAYS = 7
+# [DATA] Ghi nợ tranh chấp = số tiền giao dịch thẻ + 100.000 (SAMPLE-16: 50.000 + 100.000;
+# 15 dòng ghi nợ không e2e trong bộ dữ liệu đều khớp đúng 1 payment thẻ theo quy tắc này).
+CHARGEBACK_FEE_VND = 100_000
 
 # ---------------------------------------------------------------------------
 # Duyệt [ĐỀ tr.4 §6.4]

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from mra import config, loader
-from mra.evaluate.classifier import case_for_order
+from mra.evaluate.classifier import case_for_order, merchant_cases, unclassified_orders
 from mra.evaluate.context import context_for
 from mra.forecast import forecasts_for
 from mra.linking import Links, links_for
@@ -28,8 +28,10 @@ __all__ = [
     "approve",
     "audit_log",
     "case",
+    "exception_queue",
     "forecast",
     "merchant_ids",
+    "merchant_overview",
     "money_path",
     "reset",
 ]
@@ -71,6 +73,13 @@ def _links() -> Links:
 def merchant_ids() -> list[str]:
     """Mã các merchant (chỉ mã, không tên) để chọn phiên."""
     return sorted(r["merchant_id"] for r in dataset().records("merchants"))
+
+
+def require_merchant(merchant_id: str) -> str:
+    """``merchant_id`` nếu là merchant có thật; ngược lại ``ScopeError``."""
+    if merchant_id not in merchant_ids():
+        raise ScopeError(f"Không có merchant {merchant_id} trong phiên")
+    return merchant_id
 
 
 def require_order(order_id: str, merchant_id: str) -> dict[str, Any]:
@@ -151,6 +160,104 @@ def case(order_id: str, merchant_id: str) -> dict[str, Any]:
         _action_view(rows[a.action_id], kb.approvals(a.action_id)) for a in result.actions
     ]
     return data
+
+
+# ---------------------------------------------------------------------------
+# Hàng đợi ngoại lệ + 4 ô tiền (03 §5.3.4; UI-03, UI-04)
+# ---------------------------------------------------------------------------
+QUEUE_FILTERS = {
+    "code": "primary_code",
+    "owner_team": "owner_team",
+    "priority": "priority",
+    "aging_bucket": "aging_bucket",
+}
+
+
+def _queue_row(result: CaseResult, names: dict[str, str]) -> dict[str, Any]:
+    return {
+        "case_id": result.case_id,
+        "merchant_id": result.merchant_id,
+        "order_id": result.order_ids[0],
+        "order_ids": list(result.order_ids),
+        "primary_code": result.primary_code,
+        "primary_name": names.get(result.primary_code, result.primary_code),
+        "secondary_codes": list(result.secondary_codes),
+        "priority": result.priority,
+        "loss_stage": result.loss_stage,
+        "is_exception": result.is_exception,
+        "exposure_vnd": result.exposure_vnd,
+        "in_transit_vnd": result.in_transit_vnd,
+        "owner_team": result.owner_team,
+        "days_overdue": result.days_overdue,
+        "aging_bucket": result.aging_bucket,
+        "next_check_date": _plain(result.next_check_date),
+        "action_count": len(result.actions),
+        "max_required_approvals": max((a.required_approvals for a in result.actions), default=0),
+        "needs_review": result.needs_review,
+    }
+
+
+def _wanted(value: Any) -> set[str]:
+    return {value} if isinstance(value, str) else set(value)
+
+
+def exception_queue(
+    merchant_id: str, include_in_transit: bool = False, **filters: Any
+) -> list[dict[str, Any]]:
+    """Ca ngoại lệ của merchant theo thứ tự §5.3.4 (P1 trước, |exposure| lớn trước…).
+
+    Mặc định ẩn IN_TRANSIT; NONE không bao giờ vào hàng đợi. Lọc theo ``code``, ``owner_team``,
+    ``priority``, ``aging_bucket`` (một giá trị hoặc danh sách).
+    """
+    require_merchant(merchant_id)
+    unknown = set(filters) - set(QUEUE_FILTERS)
+    if unknown:
+        raise ValueError(f"Bộ lọc không hỗ trợ: {sorted(unknown)}; dùng {sorted(QUEUE_FILTERS)}")
+    ctx = context_for(dataset())
+    names = {code: row["name_vi"] for code, row in ctx.root_causes.items()}
+    rows = []
+    for result in merchant_cases(ctx, merchant_id):
+        in_transit = result.primary_code == "IN_TRANSIT"
+        if not (result.is_exception or (include_in_transit and in_transit)):
+            continue
+        row = _queue_row(result, names)
+        if all(row[QUEUE_FILTERS[k]] in _wanted(v) for k, v in filters.items()):
+            rows.append(row)
+    return rows
+
+
+def merchant_overview(merchant_id: str) -> dict[str, Any]:
+    """4 ô tiền của merchant + 3 việc cần làm (từ hàng đợi). KPI theo kênh thuộc UI-02.
+
+    - Đang về: IN_TRANSIT (số ca, tổng tiền đang về).
+    - Có rủi ro: tổng exposure dương của ca P2.
+    - Tiền của khách: tổng |exposure| âm của ca P1 (shop đang giữ thừa).
+    - Sổ cần sửa: số ca P4 (exposure 0).
+    """
+    require_merchant(merchant_id)
+    ctx = context_for(dataset())
+    cases = merchant_cases(ctx, merchant_id)
+    in_transit = [c for c in cases if c.primary_code == "IN_TRANSIT"]
+    at_risk = [c for c in cases if c.priority == "P2" and c.exposure_vnd > 0]
+    customer = [c for c in cases if c.priority == "P1"]
+    books = [c for c in cases if c.priority == "P4"]
+    orders = ctx.merchant_orders(merchant_id)
+    unclassified = set(unclassified_orders(ctx)) & set(orders)
+    return {
+        "merchant_id": merchant_id,
+        "as_of": _plain(ctx.as_of),
+        "order_count": len(orders),
+        "in_transit_count": len(in_transit),
+        "in_transit_vnd": sum(c.in_transit_vnd for c in in_transit),
+        "at_risk_count": len(at_risk),
+        "at_risk_vnd": sum(c.exposure_vnd for c in at_risk),
+        "customer_money_count": len(customer),
+        "customer_money_vnd": sum(-c.exposure_vnd for c in customer if c.exposure_vnd < 0),
+        "books_to_fix_count": len(books),
+        "matched_count": sum(c.primary_code == "NONE" for c in cases),
+        "unclassified_count": len(unclassified),
+        "top_actions": exception_queue(merchant_id)[:3],
+    }
 
 
 def _require_action(action_id: str, merchant_id: str) -> dict[str, Any]:

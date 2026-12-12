@@ -60,7 +60,7 @@ Kết quả đúng in `18/18 file khớp md5 + số dòng`. Đã giải nén r�
 | `make oracle` | `pytest -m oracle -q` |
 | `python -m mra.cli forecast --check-practice` | Forecast 2.400 đơn → `reports/forecast.csv` (bị ignore), so với tập luyện tập: `practice match: 50/50` |
 | `make pipeline` | Chạy 2.400 đơn, ghi `reports/run_summary.json` |
-| `make demo-slice` | In kết quả ORD-00047 và ORD-02186 |
+| `make demo-slice` | In 3 ca demo: ORD-00047, ORD-02186 (MCH-018) và ORD-00373 (MCH-011) |
 | `make run` | Mở app Streamlit (`AI_MODE=cache`) |
 | `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |
 | `make export-prompts` | Sinh Prompt Engineering Document |

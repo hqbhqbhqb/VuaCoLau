@@ -8,16 +8,23 @@ COD_NOT_REMITTED — tất cả điều kiện đều phải đúng:
 
 Exposure = + net hợp đồng (COD − phí hãng). Cùng điều kiện nhưng còn trong ân hạn → IN_TRANSIT
 (exposure 0), ngày kiểm lại = ngày làm việc kế tiếp sau ngày hết ân hạn.
+
+Vận đơn chưa giao (payment COD ``pending``, chưa có ``delivered_at``) và chưa tới hạn nộp
+→ IN_TRANSIT với số tham chiếu (forecast công khai vẫn để trống vì hãng chưa thu). Đã quá hạn mà
+vẫn chưa giao → không gắn ở đây (cần người xem: hàng thất lạc/hoàn).
 """
 
 from __future__ import annotations
 
 from mra import calendar
+from mra.contracts import contract_for_payment
 from mra.evaluate.context import EvalContext
+from mra.forecast import contract_money, payout_dates
 from mra.types import Signal
 
 COD_METHOD = "COD"
 COLLECTED = "collected_by_carrier"
+PENDING = "pending"
 
 
 def _evidence(ctx: EvalContext, order_id: str, payment: dict, shipment: dict, contract_id: str):
@@ -80,3 +87,58 @@ def signals(ctx: EvalContext) -> list[Signal]:
                 )
             )
     return out
+
+
+def undelivered_in_transit(ctx: EvalContext) -> list[Signal]:
+    """COD đang giao, hãng chưa thu: IN_TRANSIT nếu chưa quá ân hạn theo lịch COD."""
+    out: list[Signal] = []
+    for order_id in sorted(ctx.links.orders):
+        if ctx.links.successful_payments(order_id):
+            continue
+        pending = [
+            p
+            for p in ctx.links.payments_for_order(order_id)
+            if p["method_code"] == COD_METHOD and p["status"] == PENDING
+        ]
+        shipments = ctx.shipments_by_order.get(order_id, ())
+        if not pending or not shipments or any(s["delivered_at"] for s in shipments):
+            continue
+        payment, shipment = pending[0], shipments[0]
+        match = contract_for_payment(ctx.ds, payment)
+        if match.contract is None:
+            continue
+        order = ctx.order(order_id)
+        money = contract_money(order, match.contract, payment["amount_vnd"])
+        expected, grace_end = payout_dates(ctx.ds, order, payment, match.contract)
+        if calendar.is_overdue(grace_end, ctx.as_of):
+            continue
+        facts = {
+            "carrier": shipment["carrier"],
+            "tracking_no": shipment["tracking_no"],
+            "delivered_date": None,
+            "cod_amount_vnd": shipment["cod_amount_vnd"],
+            "carrier_fee_vnd": shipment["carrier_fee_vnd"],
+            "reference_net_vnd": money.net_vnd,
+            "expected_payout_date": expected,
+            "grace_end_date": grace_end,
+            "customer_payable_vnd": order["customer_payable_vnd"],
+            "in_transit_vnd": money.net_vnd,
+            "not_delivered": True,
+        }
+        out.append(
+            Signal(
+                code="IN_TRANSIT",
+                order_id=order_id,
+                merchant_id=order["merchant_id"],
+                exposure_vnd=0,
+                evidence_ids=_evidence(
+                    ctx, order_id, payment, shipment, match.contract.contract_id
+                ),
+                facts=facts,
+            )
+        )
+    return out
+
+
+def all_signals(ctx: EvalContext) -> list[Signal]:
+    return signals(ctx) + undelivered_in_transit(ctx)

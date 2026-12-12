@@ -46,20 +46,25 @@ except api.ScopeError:
     st.error("Đơn này không thuộc merchant đang chọn.")
     st.stop()
 
+pending_reason = ""
 try:
     case = api.case(order_id, merchant_id)
-except NotImplementedError:
+except NotImplementedError as exc:
     case = None
+    pending_reason = str(exc)
 
 # ---------------------------------------------------------------------------
 # Tóm tắt ca
 # ---------------------------------------------------------------------------
 if case is None:
-    st.info("Đơn này chưa có luật đánh giá trong bản hiện tại (DEV-08…DEV-12 bổ sung).")
+    st.info(f"Chưa phân loại — {pending_reason or 'chưa có luật cho đơn này'}.")
 else:
     st.subheader(f"{case['primary_code']} — {case['primary_name']}")
     cols = st.columns(5)
-    cols[0].metric("Exposure", vnd(case["exposure_vnd"], signed=True))
+    if case["primary_code"] == "IN_TRANSIT":
+        cols[0].metric("Đang trên đường", vnd(case["in_transit_vnd"]))
+    else:
+        cols[0].metric("Exposure", vnd(case["exposure_vnd"], signed=True))
     cols[1].metric("Ưu tiên", case["priority"])
     cols[2].metric("Owner", case["owner_team"] or "—")
     overdue = case["days_overdue"]
@@ -132,8 +137,11 @@ st.caption(
     f"hết ân hạn {_d(path['grace_end_date'])} · đã về {vnd(path['received_vnd'])} "
     f"(tính đến hết {dmy(AS_OF)})"
 )
-if case is not None and case["exposure_vnd"] > 0 and case["is_exception"]:
-    st.error(f"Số cần đòi: **{vnd(case['exposure_vnd'])}**")
+if case is not None and case["is_exception"]:
+    if case["exposure_vnd"] > 0:
+        st.error(f"Số cần đòi: **{vnd(case['exposure_vnd'])}**")
+    elif case["exposure_vnd"] < 0:
+        st.error(f"Tiền của khách đang giữ, cần trả lại: **{vnd(-case['exposure_vnd'])}**")
 
 if case is None:
     st.stop()

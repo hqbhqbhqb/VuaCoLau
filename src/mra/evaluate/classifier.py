@@ -3,12 +3,17 @@
 1. Gom tín hiệu của đơn; tín hiệu cùng ``case_key`` gộp thành một ca.
 2. Mã chính: nhóm ưu tiên nhỏ nhất (P1 trước) → |exposure| lớn hơn → thứ tự ``CODE_PRECEDENCE``.
    Các mã còn lại vào ``secondary_codes``.
-3. Nhóm ưu tiên, ``is_exception``, owner lấy từ ``reference/root_causes.csv``.
-4. Tuổi nợ: ``days_overdue = (AS_OF − grace_end_date).days`` cho mã có hạn; nhóm ``trong_han``,
+3. Đơn không có tín hiệu: NONE nếu đã khớp (tiền về = net hợp đồng và sổ khớp); không thì
+   ``UNCLASSIFIED`` để người xem (mục tiêu 0 — QA-08 kiểm). IN_TRANSIT do các luật phát ra.
+4. Hàng đợi: nhóm ưu tiên → |exposure| giảm dần → ``days_overdue`` giảm dần → ``case_id``.
+5. Tuổi nợ: ``days_overdue = (AS_OF − grace_end_date).days`` cho mã có hạn; nhóm ``trong_han``,
    ``1-7``, ``8-30``, ``>30``; mã không có hạn ghi ``-``.
 
-Luật đã có: ``rules_cod`` (DEV-07). Đơn chưa có luật nào phủ → ``NotImplementedError`` (DEV-08…12
-bổ sung luật và nhánh NONE / IN_TRANSIT / UNCLASSIFIED).
+Nhóm ưu tiên, ``is_exception``, owner lấy từ ``reference/root_causes.csv``.
+
+Luật đã có: COD (DEV-07), nhóm A thanh toán (DEV-08). Nhóm B (phí & sổ, DEV-09) và nhóm C (ngân
+hàng, tiền mặt, sàn, DEV-10) chưa có: đơn mang dấu hiệu của các nhóm đó không bao giờ được kết luận
+NONE (``pending_family``) mà để ``UNCLASSIFIED``.
 """
 
 from __future__ import annotations
@@ -18,16 +23,21 @@ from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 
 from mra import calendar, config
-from mra.evaluate import rules_cod
+from mra.evaluate import rules_cod, rules_payment
 from mra.evaluate.context import EvalContext
 from mra.recommend.actions import propose
 from mra.types import AgingBucket, CaseResult, Signal
 
-RULES: tuple[Callable[[EvalContext], list[Signal]], ...] = (rules_cod.signals,)
+RULES: tuple[Callable[[EvalContext], list[Signal]], ...] = (
+    rules_cod.all_signals,
+    rules_payment.signals,
+)
 
 # Mã gắn với hạn tiền về: tuổi nợ tính từ ngày hết ân hạn (IN_TRANSIT luôn 0).
 DEADLINE_CODES = frozenset({"COD_NOT_REMITTED", "SETTLEMENT_LATE", "PROVIDER_HOLD", "IN_TRANSIT"})
 PRIORITY_RANK = {f"P{i}": i for i in range(1, 7)}
+UNCLASSIFIED = "UNCLASSIFIED"
+CASH_METHOD = "CASH"
 
 
 def priority_of(ctx: EvalContext, code: str) -> str:
@@ -39,6 +49,16 @@ def primary_sort_key(ctx: EvalContext, signal: Signal) -> tuple[int, int, int]:
         PRIORITY_RANK[priority_of(ctx, signal.code)],
         -abs(signal.exposure_vnd),
         config.CODE_PRECEDENCE.index(signal.code),
+    )
+
+
+def queue_sort_key(case: CaseResult) -> tuple[int, int, int, str]:
+    """Thứ tự hàng đợi (03 §5.3.4); ``case_id`` chỉ để hiển thị ổn định."""
+    return (
+        PRIORITY_RANK[case.priority],
+        -abs(case.exposure_vnd),
+        -(case.days_overdue or 0),
+        case.case_id,
     )
 
 
@@ -84,6 +104,7 @@ def build_case(ctx: EvalContext, signals: Sequence[Signal]) -> CaseResult:
     secondary = tuple(dict.fromkeys(s.code for s in ranked[1:] if s.code != primary.code))
     evidence = tuple(dict.fromkeys(i for s in ranked for i in s.evidence_ids))
     days = _days_overdue(ctx, primary)
+    in_transit = primary.facts.get("in_transit_vnd", 0) if primary.code == "IN_TRANSIT" else 0
     return CaseResult(
         case_id=case_id,
         merchant_id=primary.merchant_id,
@@ -100,6 +121,7 @@ def build_case(ctx: EvalContext, signals: Sequence[Signal]) -> CaseResult:
         next_check_date=_next_check(primary),
         evidence_ids=evidence,
         actions=propose(ctx, case_id, owner, primary, ranked),
+        in_transit_vnd=in_transit,
     )
 
 
@@ -118,25 +140,164 @@ def group_signals(signals: Iterable[Signal]) -> dict[str, list[Signal]]:
     return dict(groups)
 
 
-def classify_all(ctx: EvalContext) -> dict[str, CaseResult]:
-    """Ca theo ``case_id`` cho mọi đơn có tín hiệu từ các luật đã có."""
+# ---------------------------------------------------------------------------
+# §5.3.3 — đơn không có tín hiệu: NONE (đã khớp) hoặc UNCLASSIFIED
+# ---------------------------------------------------------------------------
+def _debits_without_e2e(ctx: EvalContext) -> dict[tuple[str, int], tuple[str, ...]]:
+    """(merchant, số tiền âm) → dòng sao kê ghi nợ không có ``end_to_end_id``."""
+
+    def build() -> dict[tuple[str, int], tuple[str, ...]]:
+        out: dict[tuple[str, int], list[str]] = defaultdict(list)
+        for line_id in sorted(ctx.links.bank_lines):
+            line = ctx.links.bank_lines[line_id]
+            if line["amount_vnd"] < 0 and not (line.get("end_to_end_id") or "").strip():
+                out[(line["merchant_id"], line["amount_vnd"])].append(line_id)
+        return {key: tuple(value) for key, value in out.items()}
+
+    return ctx.ds.cached("evaluate.debits_without_e2e", build)
+
+
+def _chargeback_debit(ctx: EvalContext, order_id: str) -> str | None:
+    """Dòng ghi nợ không e2e cùng merchant = payment thẻ + phí tranh chấp, sau ngày payout."""
+    fc = ctx.forecast(order_id)
+    if fc.expected_payout_date is None:
+        return None
+    debits = _debits_without_e2e(ctx)
+    for payment in ctx.links.successful_payments(order_id):
+        if payment["method_code"] != "CARD":
+            continue
+        key = (payment["merchant_id"], -(payment["amount_vnd"] + config.CHARGEBACK_FEE_VND))
+        for line_id in debits.get(key, ()):
+            booked = ctx.links.bank_lines[line_id]["booking_date"]
+            if booked is not None and booked > fc.expected_payout_date:
+                return line_id
+    return None
+
+
+def pending_family(ctx: EvalContext, order_id: str) -> str | None:
+    """Lý do chưa kết luận được vì nhóm luật liên quan chưa có (None nếu không vướng).
+
+    Tạm thời đến khi DEV-10 thêm luật thật; khi đó các đơn này đã có tín hiệu riêng.
+    """
+    fc = ctx.forecast(order_id)
+    if fc.payment_id is not None:
+        if ctx.links.payments[fc.payment_id]["method_code"] == CASH_METHOD:
+            return "tiền mặt: đối chiếu quỹ (CASH_DRAWER_SHORT, DEV-10)"
+    if ctx.links.conflicts_for_order(order_id):
+        return "xung đột mapping payment ↔ đơn (ORDER_MAPPING_ERROR, DEV-10)"
+    debit = _chargeback_debit(ctx, order_id)
+    if debit:
+        return f"ghi nợ tranh chấp {debit} (CHARGEBACK, DEV-10)"
+    return None
+
+
+def books_match(ctx: EvalContext, order_id: str, received_vnd: int) -> bool:
+    """Sổ khớp: AR đóng, phí/hoa hồng/khấu trừ/ship ghi đúng hợp đồng, tiền ghi = tiền về."""
+    ar = ctx.ar_by_order.get(order_id)
+    fc = ctx.forecast(order_id)
+    if ar is None:
+        return False
+    return (
+        ar["open_ar_vnd"] == 0
+        and ar["liability_3387_vnd"] == 0
+        and ar["fee_booked_vnd"] == fc.processing_fee_vnd
+        and ar["commission_booked_vnd"] == fc.commission_vnd
+        and ar["withholding_booked_vnd"] == fc.withholding_vnd
+        and ar["shipping_expense_booked_vnd"] == ctx.order(order_id)["shipping_merchant_vnd"]
+        and ar["bank_booked_vnd"] == received_vnd
+    )
+
+
+def matched_signal(ctx: EvalContext, order_id: str) -> Signal | None:
+    """NONE (03 §5.2): net hợp đồng = ``received(o)``, sổ khớp, không vướng nhóm luật chưa có."""
+    fc = ctx.forecast(order_id)
+    if fc.payment_id is None or fc.contractual_net_vnd is None:
+        return None
+    if pending_family(ctx, order_id):
+        return None
+    received = ctx.links.received_for_order(order_id, ctx.as_of)
+    if received != fc.contractual_net_vnd or not books_match(ctx, order_id, received):
+        return None
+    credited = ctx.links.credited_lines_for_order(order_id, ctx.as_of)
+    payments = ctx.links.successful_payments(order_id)
+    settlement_ids = sorted({line["settlement_id"] for line in credited})
+    evidence = rules_payment.ids(
+        [order_id],
+        rules_payment.payment_evidence(payments),
+        [fc.contract_id],
+        rules_payment.settlement_evidence(ctx, credited),
+        ctx.journal_ids(order_id),
+    )
+    order = ctx.order(order_id)
+    return Signal(
+        code="NONE",
+        order_id=order_id,
+        merchant_id=order["merchant_id"],
+        exposure_vnd=0,
+        evidence_ids=evidence,
+        facts={
+            "contractual_net_vnd": fc.contractual_net_vnd,
+            "received_vnd": received,
+            "expected_payout_date": fc.expected_payout_date,
+            "settlement_ids": tuple(settlement_ids),
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# Chạy toàn bộ
+# ---------------------------------------------------------------------------
+def classify_all(ctx: EvalContext) -> tuple[dict[str, CaseResult], tuple[str, ...]]:
+    """(ca theo ``case_id``, các đơn ``UNCLASSIFIED``) cho toàn bộ đơn."""
+    groups = group_signals(all_signals(ctx))
+    covered = {s.order_id for signals in groups.values() for s in signals}
+    unclassified: list[str] = []
+    for order_id in sorted(ctx.links.orders):
+        if order_id in covered:
+            continue
+        signal = matched_signal(ctx, order_id)
+        if signal is None:
+            unclassified.append(order_id)
+        else:
+            groups[order_id] = [signal]
     cases = {}
-    for _key, signals in sorted(group_signals(all_signals(ctx)).items()):
+    for _key, signals in sorted(groups.items()):
         case = build_case(ctx, signals)
         cases[case.case_id] = case
-    return cases
+    return cases, tuple(unclassified)
+
+
+def _classified(ctx: EvalContext) -> tuple[dict[str, CaseResult], tuple[str, ...]]:
+    return ctx.ds.cached("evaluate.classified", lambda: classify_all(ctx))
 
 
 def cases_for(ctx: EvalContext) -> dict[str, CaseResult]:
-    return ctx.ds.cached("evaluate.cases", lambda: classify_all(ctx))
+    return _classified(ctx)[0]
+
+
+def unclassified_orders(ctx: EvalContext) -> tuple[str, ...]:
+    return _classified(ctx)[1]
+
+
+def case_index(ctx: EvalContext) -> dict[str, str]:
+    """``order_id`` → ``case_id``."""
+
+    def build() -> dict[str, str]:
+        return {o: c.case_id for c in cases_for(ctx).values() for o in c.order_ids}
+
+    return ctx.ds.cached("evaluate.case_index", build)
+
+
+def merchant_cases(ctx: EvalContext, merchant_id: str) -> list[CaseResult]:
+    """Các ca của một merchant, theo thứ tự hàng đợi."""
+    cases = [c for c in cases_for(ctx).values() if c.merchant_id == merchant_id]
+    return sorted(cases, key=queue_sort_key)
 
 
 def case_for_order(ctx: EvalContext, order_id: str) -> CaseResult:
-    """Ca chứa ``order_id``. Đơn chưa được luật nào phủ → ``NotImplementedError``."""
-    for case in cases_for(ctx).values():
-        if order_id in case.order_ids:
-            return case
-    raise NotImplementedError(
-        f"{order_id}: chưa có luật phủ đơn này "
-        "(lát cắt DEV-07 mới có luật COD; DEV-08…DEV-12 bổ sung)"
-    )
+    """Ca chứa ``order_id``. Đơn ``UNCLASSIFIED`` → ``NotImplementedError`` kèm lý do."""
+    case_id = case_index(ctx).get(order_id)
+    if case_id is not None:
+        return cases_for(ctx)[case_id]
+    reason = pending_family(ctx, order_id) or "chờ nhóm luật B (phí & sổ, DEV-09) hoặc C (DEV-10)"
+    raise NotImplementedError(f"{order_id}: {UNCLASSIFIED} — {reason}")
