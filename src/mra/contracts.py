@@ -122,6 +122,20 @@ class ContractBook:
         candidates = self._index.get((merchant_id, provider_code, method_code), ())
         return [c for c in candidates if c.covers(d)]
 
+    def previous(self, contract: Contract) -> Contract | None:
+        """Bản hợp đồng liền trước của cùng merchant, provider, method và tuyến (đã hết hạn
+        trước ngày ``contract`` bắt đầu); không có thì ``None``. Dùng để nhận ra sổ còn ghi
+        theo biểu phí cũ (STALE_FEE_SCHEDULE)."""
+        key = (contract.merchant_id, contract.provider_code, contract.method_code)
+        older = [
+            c
+            for c in self._index.get(key, ())
+            if c.rail_code == contract.rail_code
+            and c.effective_to is not None
+            and c.effective_to < contract.effective_from
+        ]
+        return max(older, key=lambda c: (c.effective_to, c.contract_id), default=None)
+
 
 def contract_book(ds: Dataset) -> ContractBook:
     return ds.cached("contracts.book", lambda: ContractBook.from_dataset(ds))

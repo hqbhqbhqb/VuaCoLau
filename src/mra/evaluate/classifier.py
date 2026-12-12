@@ -11,9 +11,9 @@
 
 Nhóm ưu tiên, ``is_exception``, owner lấy từ ``reference/root_causes.csv``.
 
-Luật đã có: COD (DEV-07), nhóm A thanh toán (DEV-08). Nhóm B (phí & sổ, DEV-09) và nhóm C (ngân
-hàng, tiền mặt, sàn, DEV-10) chưa có: đơn mang dấu hiệu của các nhóm đó không bao giờ được kết luận
-NONE (``pending_family``) mà để ``UNCLASSIFIED``.
+Luật đã có: COD (DEV-07), nhóm A thanh toán (DEV-08), nhóm B phí & sổ (DEV-09). Nhóm C (ngân
+hàng, tiền mặt, sàn, DEV-10) chưa có: đơn mang dấu hiệu của nhóm đó không bao giờ được kết luận
+NONE (``pending_family``) mà để ``UNCLASSIFIED`` kèm lý do.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 
 from mra import calendar, config
-from mra.evaluate import rules_cod, rules_payment
+from mra.evaluate import rules_cod, rules_fees_books, rules_payment
 from mra.evaluate.context import EvalContext
 from mra.recommend.actions import propose
 from mra.types import AgingBucket, CaseResult, Signal
@@ -31,6 +31,7 @@ from mra.types import AgingBucket, CaseResult, Signal
 RULES: tuple[Callable[[EvalContext], list[Signal]], ...] = (
     rules_cod.all_signals,
     rules_payment.signals,
+    rules_fees_books.signals,
 )
 
 # Mã gắn với hạn tiền về: tuổi nợ tính từ ngày hết ân hạn (IN_TRANSIT luôn 0).
@@ -38,6 +39,9 @@ DEADLINE_CODES = frozenset({"COD_NOT_REMITTED", "SETTLEMENT_LATE", "PROVIDER_HOL
 PRIORITY_RANK = {f"P{i}": i for i in range(1, 7)}
 UNCLASSIFIED = "UNCLASSIFIED"
 CASH_METHOD = "CASH"
+TRANSFER_METHOD = "TRANSFER"
+PENDING_STATUS = "pending"
+PENALTY_LINE = "penalty"
 
 
 def priority_of(ctx: EvalContext, code: str) -> str:
@@ -188,6 +192,18 @@ def pending_family(ctx: EvalContext, order_id: str) -> str | None:
     debit = _chargeback_debit(ctx, order_id)
     if debit:
         return f"ghi nợ tranh chấp {debit} (CHARGEBACK, DEV-10)"
+    if fc.payment_id is None and any(
+        p["method_code"] == TRANSFER_METHOD and p["status"] == PENDING_STATUS
+        for p in ctx.links.payments_for_order(order_id)
+    ):
+        return "chuyển khoản chưa đối ứng với sao kê (TRANSFER_UNMATCHED, DEV-10)"
+    penalties = [
+        line["line_id"]
+        for line in ctx.links.credited_lines_for_order(order_id, ctx.as_of)
+        if line["line_type"] == PENALTY_LINE
+    ]
+    if penalties:
+        return f"dòng phạt sàn {', '.join(penalties)} (PAYOUT_NETTING, DEV-10)"
     return None
 
 
@@ -299,5 +315,5 @@ def case_for_order(ctx: EvalContext, order_id: str) -> CaseResult:
     case_id = case_index(ctx).get(order_id)
     if case_id is not None:
         return cases_for(ctx)[case_id]
-    reason = pending_family(ctx, order_id) or "chờ nhóm luật B (phí & sổ, DEV-09) hoặc C (DEV-10)"
+    reason = pending_family(ctx, order_id) or "chưa luật nào giải thích được, cần người xem"
     raise NotImplementedError(f"{order_id}: {UNCLASSIFIED} — {reason}")

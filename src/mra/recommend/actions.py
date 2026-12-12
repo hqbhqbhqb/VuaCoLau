@@ -19,6 +19,13 @@ Mẫu theo mã (03 §5.2):
   Nợ 131 / Có 112.
 - PROVIDER_HOLD: investigate (lý do giữ tiền, chứng từ cần bổ sung, ngày nhả tiền).
 - SETTLEMENT_LATE: investigate (mở tra soát với nhà cung cấp).
+- FEE_OVERCHARGE: claim phần phí vượt hợp đồng (thẻ không rõ tuyến: ghi rõ giả định).
+- SHIPPING_OMITTED: claim phí ship khách đã trả mà settlement thiếu.
+- FEE_NOT_ACCRUED / STALE_FEE_SCHEDULE: book_correction Nợ 642 / Có 131 (biểu phí cũ: thêm việc
+  cập nhật biểu phí nội bộ, không khiếu nại cổng).
+- COMMISSION_NOT_ACCRUED: Nợ 6422 / Có 131. WITHHOLDING_NOT_ACCRUED: Nợ 811 / Có 131.
+- PLATFORM_SUBSIDY_MISSING: Nợ 3387 / Có 511.
+- REFUND_NOT_SYNCED: Nợ 511 + Nợ 3331 / Có 112 (đảo doanh thu và VAT phần đã hoàn).
 """
 
 from __future__ import annotations
@@ -30,6 +37,8 @@ from mra import config
 from mra.evaluate.context import EvalContext
 from mra.fmt import dmy, vnd
 from mra.types import ProposedAction, Signal
+
+REVENUE = "511"
 
 PROPOSAL_NOTICE = (
     "Lưu ý: đây là đề xuất, chưa gửi. Người duyệt kiểm tra số liệu rồi tự gửi thủ công."
@@ -417,6 +426,235 @@ def _late(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[P
     ]
 
 
+# ---------------------------------------------------------------------------
+# Nhóm B (DEV-09): phí & sổ sách
+# ---------------------------------------------------------------------------
+BOOKKEEPER = "Kế toán shop"
+
+
+def _stl(f: dict) -> str:
+    return ", ".join(f["settlement_ids"]) or "settlement"
+
+
+def _fee_overcharge(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    provider = config.provider_name(f["provider_code"])
+    lines = [
+        f"Kính gửi {provider},",
+        "",
+        f"Shop mã {primary.merchant_id} đề nghị hoàn phần phí thu vượt hợp đồng trên giao dịch "
+        f"{f['provider_txn_id']} (đơn {primary.order_id}, {vnd(f['amount_vnd'])}):",
+        f"- Phí đã trừ trong {_stl(f)}: {vnd(f['charged_fee_vnd'])}.",
+        f"- Phí theo hợp đồng {f['contract_id']}: {vnd(f['contract_fee_vnd'])}.",
+        f"- Phần vượt đề nghị hoàn: {vnd(primary.exposure_vnd)}.",
+    ]
+    if f.get("assumption"):
+        lines += [
+            "",
+            "Giả định: phí đã trừ không khớp biểu tuyến thẻ nào, nên tính theo tuyến nội địa "
+            f"({f['contract_id']}).",
+        ]
+        if f.get("alt_contract_id"):
+            lines.append(
+                f"Nếu giao dịch là tuyến {f['alt_rail']} ({f['alt_contract_id']}, phí "
+                f"{vnd(f['alt_contract_fee_vnd'])}) thì phần vượt chỉ là "
+                f"{vnd(f['overcharge_vs_int_vnd'])}. Người duyệt xác nhận tuyến trước khi gửi."
+            )
+    return [
+        make_action(case_id, 1, "claim", owner, provider, primary.exposure_vnd, lines),
+    ]
+
+
+def _shipping_omitted(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    provider = config.provider_name(f["provider_code"])
+    return [
+        make_action(
+            case_id,
+            1,
+            "claim",
+            owner,
+            provider,
+            primary.exposure_vnd,
+            [
+                f"Kính gửi {provider},",
+                "",
+                f"Shop mã {primary.merchant_id} đề nghị trả bổ sung phí vận chuyển khách đã trả "
+                f"cho giao dịch {f['provider_txn_id']} (đơn {primary.order_id}):",
+                f"- Khách đã trả đủ {vnd(f['paid_vnd'])}, trong đó phí ship "
+                f"{vnd(f['shipping_customer_vnd'])}.",
+                f"- {_stl(f)} chỉ ghi doanh thu {vnd(f['gross_paid_vnd'])} "
+                f"(đúng ra {vnd(f['gross_expected_vnd'])}); không có dòng ship bù.",
+                f"- Số đề nghị chuyển bổ sung: {vnd(primary.exposure_vnd)}.",
+            ],
+        )
+    ]
+
+
+def _accrual(
+    case_id: str,
+    owner: str,
+    primary: Signal,
+    account: str,
+    what: str,
+    amount: int,
+    notes: Sequence[str] = (),
+    charged: int | None = None,
+    booked: int = 0,
+) -> list[ProposedAction]:
+    """Ghi bổ sung khoản settlement đã trừ mà sổ chưa ghi đủ: Nợ ``account`` / Có 131."""
+    f = dict(primary.facts)
+    charged = amount if charged is None else charged
+    in_books = f"sổ phải thu mới ghi {vnd(booked)}" if booked else "sổ phải thu chưa ghi"
+    journal = [(account, amount, 0), ("131", 0, amount)]
+    return [
+        make_action(
+            case_id,
+            1,
+            "book_correction",
+            owner,
+            BOOKKEEPER,
+            amount,
+            [
+                f"Đề xuất ghi {what} — đơn {primary.order_id} (shop mã {primary.merchant_id}):",
+                *_journal_text(balanced(journal)),
+                f"Căn cứ: {_stl(f)} đã trừ {vnd(charged)} và tiền đã về; {in_books} nên công nợ "
+                f"còn mở {vnd(f['open_ar_vnd'])}.",
+                *notes,
+                "Không ảnh hưởng tiền: exposure 0, chỉ sửa sổ.",
+            ],
+            journal,
+        )
+    ]
+
+
+def _fee_not_accrued(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = primary.facts
+    return _accrual(case_id, owner, primary, "642", "phí thanh toán", f["accrue_vnd"])
+
+
+def _stale_fee(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
+    f = primary.facts
+    provider = config.provider_name(f["provider_code"])
+    return _accrual(
+        case_id,
+        owner,
+        primary,
+        "642",
+        "phần phí còn thiếu do sổ dùng biểu phí cũ",
+        f["accrue_vnd"],
+        [
+            f"Sổ ghi phí theo {f['old_contract_id']} ({f['old_contract_bps']} bps, hết hiệu lực "
+            f"{dmy(f['old_effective_to'])}); {provider} thu đúng {f['contract_id']} "
+            f"({f['contract_bps']} bps từ {dmy(f['effective_from'])}).",
+            f"Cập nhật biểu phí nội bộ theo {f['contract_id']} từ {dmy(f['effective_from'])}. "
+            f"Không khiếu nại {provider}: phí đã thu đúng hợp đồng.",
+        ],
+        charged=f["charged_fee_vnd"],
+        booked=f["fee_booked_vnd"],
+    )
+
+
+def _commission(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = primary.facts
+    return _accrual(case_id, owner, primary, "6422", "hoa hồng sàn", f["accrue_vnd"])
+
+
+def _withholding(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = primary.facts
+    return _accrual(
+        case_id,
+        owner,
+        primary,
+        "811",
+        "khấu trừ payout của sàn",
+        f["accrue_vnd"],
+        [
+            f"Khấu trừ = {vnd(f['accrue_vnd'])} trên seller basis {vnd(f['seller_basis_vnd'])} "
+            f"theo hợp đồng {f['contract_id']} — biểu giả lập của bộ dữ liệu, không phải thuế "
+            "suất pháp định.",
+        ],
+    )
+
+
+def _subsidy(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    amount = f["subsidy_vnd"]
+    journal = [("3387", amount, 0), (REVENUE, 0, amount)]
+    return [
+        make_action(
+            case_id,
+            1,
+            "book_correction",
+            owner,
+            BOOKKEEPER,
+            amount,
+            [
+                f"Đề xuất ghi nhận doanh thu trợ giá sàn — đơn {primary.order_id} "
+                f"(shop mã {primary.merchant_id}):",
+                *_journal_text(balanced(journal)),
+                f"Căn cứ: {_stl(f)} có dòng trợ giá {vnd(amount)} và tiền đã về; sổ đang treo "
+                f"đúng số này ở 3387 ({vnd(f['liability_3387_vnd'])}).",
+                "Trợ giá không cộng vào cơ sở thuế GTGT trong bộ dữ liệu này.",
+                "Không ảnh hưởng tiền: exposure 0, chỉ sửa sổ.",
+            ],
+            journal,
+        )
+    ]
+
+
+def _refund_not_synced(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    provider = config.provider_name(f["provider_code"])
+    revenue, vat = f["revenue_reverse_vnd"], f["vat_reverse_vnd"]
+    amount = revenue + vat
+    journal = [(REVENUE, revenue, 0), ("3331", vat, 0), ("112", 0, amount)]
+    notes = [
+        f"Căn cứ: {', '.join(f['refund_ids'])} đã hoàn {vnd(f['refunded_vnd'])} cho khách "
+        f"(hoàn tất {_time(f['refund_completed_at'])}); {provider} đã trừ khoản hoàn trên "
+        f"{', '.join(f['refund_settlement_ids'])}. Sổ chưa có bút toán đảo: vẫn ghi ngân hàng "
+        f"{vnd(f['bank_booked_vnd'])}, "
+        f"tiền thực về của đơn {vnd(f['received_vnd'])}.",
+    ]
+    if f["partial_refund"]:
+        notes.append("Hoàn một phần: thuế GTGT chia theo tỷ lệ trên hóa đơn (giả định).")
+    if f["kept_deductions_vnd"]:
+        notes.append(
+            f"Phí/hoa hồng/khấu trừ {vnd(f['kept_deductions_vnd'])} không được hoàn kèm: đối "
+            f"chiếu với {provider} trước khi đóng ca."
+        )
+    return [
+        make_action(
+            case_id,
+            1,
+            "book_correction",
+            owner,
+            BOOKKEEPER,
+            amount,
+            [
+                f"Đề xuất đảo doanh thu và thuế GTGT của phần đã hoàn — đơn {primary.order_id} "
+                f"(shop mã {primary.merchant_id}):",
+                *_journal_text(balanced(journal)),
+                *notes,
+                "Không ảnh hưởng tiền: exposure 0, chỉ sửa sổ (và trạng thái OMS).",
+            ],
+            journal,
+        )
+    ]
+
+
 Builder = Callable[[EvalContext, str, str, Signal], list[ProposedAction]]
 
 BUILDERS: dict[str, Builder] = {
@@ -427,6 +665,14 @@ BUILDERS: dict[str, Builder] = {
     "FALSE_PAYMENT_SUCCESS": _false_success,
     "PROVIDER_HOLD": _hold,
     "SETTLEMENT_LATE": _late,
+    "FEE_OVERCHARGE": _fee_overcharge,
+    "SHIPPING_OMITTED": _shipping_omitted,
+    "FEE_NOT_ACCRUED": _fee_not_accrued,
+    "STALE_FEE_SCHEDULE": _stale_fee,
+    "COMMISSION_NOT_ACCRUED": _commission,
+    "WITHHOLDING_NOT_ACCRUED": _withholding,
+    "PLATFORM_SUBSIDY_MISSING": _subsidy,
+    "REFUND_NOT_SYNCED": _refund_not_synced,
 }
 
 
