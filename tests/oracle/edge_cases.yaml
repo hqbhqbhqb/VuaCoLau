@@ -1,0 +1,852 @@
+# QA-04 | Mốc đối soát 2026-12-02 (giờ Việt Nam).
+# expect chứa theo từng đơn; approvals là số người duyệt theo từng đề xuất.
+# Các mục tentative chờ Minh xác nhận trước khi dùng làm assertion bắt buộc.
+- id: E01
+  rule: Ngày nghỉ 02/09 và khấu trừ GrabFood
+  expect:
+  - order_id: ORD-00029
+    merchant_id: MCH-001
+    forecast:
+      contractual_net_vnd: 52765
+      expected_payout_date: '2026-09-14'
+      grace_end_date: '2026-09-15'
+    case:
+      primary_code: NONE
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+    approvals: []
+    evidence_ids:
+    - ORD-00029
+    - PAY-000028
+    - CTR-0010
+    - STL-00170-001
+    - STL-00170-002
+    - STL-00170-003
+    - STL-00170-004
+    - BNK-000005
+  why: Hoa hồng và khấu trừ tính trên seller basis; trừ cả ship shop chịu.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E02
+  rule: Ân hạn qua cuối tuần và hoàn tiền chưa đảo sổ
+  expect:
+  - order_id: ORD-00031
+    merchant_id: MCH-028
+    forecast:
+      contractual_net_vnd: 329337
+      expected_payout_date: '2026-09-04'
+      grace_end_date: '2026-09-07'
+    case:
+      primary_code: REFUND_NOT_SYNCED
+      is_exception: true
+      exposure_vnd: 0
+      owner_team: merchant_finance
+    approvals:
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-00031
+    - PAY-000030
+    - CTR-0320
+    - STL-00033-001
+    - STL-00033-002
+    - STL-00182-001
+    - RFD-000015
+    - JNL-00031
+    - BNK-001362
+    - BNK-001366
+  why: Payout thứ Sáu; ân hạn sang thứ Hai. RFD-000015 đã hoàn 333.000 và có dòng
+    hoàn trong STL-00182, nhưng JNL-00031 chưa đảo doanh thu.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E03
+  rule: SLA ba ngày làm việc của TikTok
+  expect:
+  - order_id: ORD-00032
+    merchant_id: MCH-011
+    forecast:
+      contractual_net_vnd: 611600
+      expected_payout_date: '2026-09-08'
+      grace_end_date: '2026-09-09'
+    case:
+      primary_code: NONE
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+    approvals: []
+    evidence_ids:
+    - ORD-00032
+    - PAY-000031
+    - CTR-0129
+    - STL-00075-001
+    - STL-00075-002
+    - STL-00075-003
+    - BNK-000510
+  why: Dời ngày gốc do 02/09 rồi đếm ba ngày làm việc.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E04
+  rule: SLA một ngày làm việc của VNPAY
+  expect:
+  - order_id: ORD-00033
+    merchant_id: MCH-026
+    forecast:
+      contractual_net_vnd: 154627
+      expected_payout_date: '2026-09-04'
+      grace_end_date: '2026-09-07'
+    case:
+      primary_code: NONE
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+    approvals: []
+    evidence_ids:
+    - ORD-00033
+    - PAY-000032
+    - CTR-0302
+    - STL-00031-001
+    - STL-00031-002
+    - BNK-001264
+  why: Dời ngày gốc do 02/09 rồi cộng SLA.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E05
+  rule: Hoàn tất sau cutoff
+  expect:
+  - order_id: ORD-00207
+    merchant_id: MCH-003
+    forecast:
+      contractual_net_vnd: 237360
+      expected_payout_date: '2026-09-10'
+      grace_end_date: '2026-09-11'
+    case:
+      primary_code: SETTLEMENT_LATE
+      is_exception: true
+      exposure_vnd: 237360
+      owner_team: payment_ops
+    approvals:
+    - type: investigate
+      required_approvals: 1
+    evidence_ids:
+    - ORD-00207
+    - PAY-000204
+    - CTR-0023
+  why: Thu thành công sau 17h; TXN-000202 không có dòng quyết toán, sổ còn mở 237.360
+    và sao kê cùng merchant không có báo có bằng khoản này.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E06
+  rule: Giờ đặt trước cutoff nhưng giờ hoàn tất sau cutoff
+  expect:
+  - order_id: ORD-00782
+    merchant_id: MCH-038
+    forecast:
+      contractual_net_vnd: 68393
+      expected_payout_date: '2026-10-01'
+      grace_end_date: '2026-10-02'
+    case:
+      primary_code: NONE
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+    approvals: []
+    evidence_ids:
+    - ORD-00782
+    - PAY-000780
+    - CTR-0444
+    - STL-00578-001
+    - STL-00578-002
+    - BNK-001891
+  why: Dùng completed_at 17:00:31 thay cho order_time 16:59:31.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E07
+  rule: SLA 0 và mốc chốt bằng ngày hết ân hạn
+  expect:
+  - order_id: ORD-02304
+    merchant_id: MCH-024
+    forecast:
+      contractual_net_vnd: 387000
+      expected_payout_date: '2026-12-01'
+      grace_end_date: '2026-12-02'
+    case:
+      primary_code: IN_TRANSIT
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+      next_check_date: '2026-12-03'
+    approvals: []
+    evidence_ids:
+    - ORD-02304
+    - PAY-002301
+    - CTR-0281
+  why: Payout dời sang 01/12 theo cutoff; 02/12 vẫn trong ân hạn.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E08
+  rule: Khoản lớn vẫn đang trong hạn
+  expect:
+  - order_id: ORD-02306
+    merchant_id: MCH-029
+    forecast:
+      contractual_net_vnd: 3712000
+      expected_payout_date: '2026-12-01'
+      grace_end_date: '2026-12-02'
+    case:
+      primary_code: IN_TRANSIT
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+      next_check_date: '2026-12-03'
+    approvals: []
+    evidence_ids:
+    - ORD-02306
+    - PAY-002303
+    - CTR-0335
+  why: Quy tắc duyệt tiền trên một triệu chỉ áp dụng khi có đề xuất; ca này tiếp tục
+    chờ.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E09
+  rule: Ngày cuối biểu MoMo cũ và phí chưa ghi sổ
+  expect:
+  - order_id: ORD-01193
+    merchant_id: MCH-015
+    forecast:
+      contractual_net_vnd: 403512
+      expected_payout_date: '2026-10-15'
+      grace_end_date: '2026-10-16'
+    case:
+      primary_code: FEE_NOT_ACCRUED
+      is_exception: true
+      exposure_vnd: 0
+      owner_team: merchant_finance
+    approvals:
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-01193
+    - PAY-001193
+    - CTR-0169
+    - STL-00896-001
+    - STL-00896-002
+    - BNK-000737
+  why: CTR-0169 vẫn hiệu lực 14/10; STL-00896 thu đúng 4.488, BNK-000737 đã về, AR
+    ghi phí 0 và còn mở 4.488.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E10
+  rule: Tuyến quốc tế khớp phí
+  expect:
+  - order_id: ORD-00049
+    merchant_id: MCH-007
+    forecast:
+      contractual_net_vnd: 123507
+      expected_payout_date: '2026-09-07'
+      grace_end_date: '2026-09-08'
+      rail_unresolved: false
+      rail: CARD_INT
+    case:
+      primary_code: NONE
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+    approvals: []
+    evidence_ids:
+    - ORD-00049
+    - PAY-000047
+    - CTR-0075
+    - STL-00049-001
+    - STL-00049-002
+    - BNK-000305
+  why: 127.000 × 275 bps làm tròn 3.493, khớp phí OnePay.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E11
+  rule: Không xác định tuyến thẻ
+  expect:
+  - order_id: ORD-00223
+    merchant_id: MCH-028
+    forecast:
+      contractual_net_vnd: null
+      expected_payout_date: '2026-09-11'
+      grace_end_date: '2026-09-14'
+      rail_unresolved: true
+      reference_net_vnd: 280966
+    case:
+      primary_code: FEE_OVERCHARGE
+      is_exception: true
+      exposure_vnd: 20000
+      owner_team: payment_ops
+    approvals:
+    - type: claim
+      required_approvals: 1
+    evidence_ids:
+    - ORD-00223
+    - PAY-000219
+    - CTR-0324
+    - STL-00166-001
+    - STL-00166-002
+  why: Phí 25.034 trừ phí nội địa giả định 5.034; forecast net để trống.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E12
+  rule: Chênh phí nhạy với tuyến thẻ
+  expect:
+  - order_id: ORD-01267
+    merchant_id: MCH-033
+    forecast:
+      contractual_net_vnd: null
+      expected_payout_date: '2026-10-21'
+      grace_end_date: '2026-10-22'
+      rail_unresolved: true
+      reference_net_vnd: 1004995
+    case:
+      primary_code: FEE_OVERCHARGE
+      is_exception: true
+      exposure_vnd: 33128
+      owner_team: payment_ops
+    approvals:
+    - type: claim
+      required_approvals: 1
+    evidence_ids:
+    - ORD-01267
+    - PAY-001266
+    - CTR-0385
+    - STL-01018-001
+    - STL-01018-002
+  why: Phí 51.133 trừ nội địa 18.005; nếu quốc tế, chênh 23.000.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E13
+  rule: COD payout đúng mốc chốt
+  expect:
+  - order_id: ORD-02181
+    merchant_id: MCH-017
+    forecast:
+      contractual_net_vnd: 127885
+      expected_payout_date: '2026-12-02'
+      grace_end_date: '2026-12-03'
+    case:
+      primary_code: IN_TRANSIT
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+      next_check_date: '2026-12-04'
+    approvals: []
+    evidence_ids:
+    - ORD-02181
+    - PAY-002178
+    - CTR-0199
+    - SHP-000134
+  why: Đã thu COD, chưa quá ân hạn.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E14
+  rule: COD trên một triệu còn trong hạn
+  expect:
+  - order_id: ORD-02190
+    merchant_id: MCH-013
+    forecast:
+      contractual_net_vnd: 1162135
+      expected_payout_date: '2026-12-03'
+      grace_end_date: '2026-12-04'
+    case:
+      primary_code: IN_TRANSIT
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+      next_check_date: '2026-12-07'
+    approvals: []
+    evidence_ids:
+    - ORD-02190
+    - PAY-002187
+    - CTR-0150
+    - SHP-000138
+  why: Hãng giữ khoản COD lớn nhưng chưa quá hạn.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E15
+  rule: COD ân hạn qua cuối tuần
+  expect:
+  - order_id: ORD-02197
+    merchant_id: MCH-031
+    forecast:
+      contractual_net_vnd: 1141450
+      expected_payout_date: '2026-12-04'
+      grace_end_date: '2026-12-07'
+    case:
+      primary_code: IN_TRANSIT
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+      next_check_date: '2026-12-08'
+    approvals: []
+    evidence_ids:
+    - ORD-02197
+    - PAY-002194
+    - CTR-0364
+    - SHP-000142
+  why: Đặt sau cutoff; payout 04/12, ân hạn sang 07/12.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E16
+  rule: Đặt COD vào cuối tuần
+  expect:
+  - order_id: ORD-02234
+    merchant_id: MCH-021
+    forecast:
+      contractual_net_vnd: 1092200
+      expected_payout_date: '2026-12-09'
+      grace_end_date: '2026-12-10'
+    case:
+      primary_code: IN_TRANSIT
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+      next_check_date: '2026-12-11'
+    approvals: []
+    evidence_ids:
+    - ORD-02234
+    - PAY-002231
+    - CTR-0246
+    - SHP-000144
+  why: Đặt thứ Bảy, dời gốc sang thứ Hai và cộng bảy ngày làm việc.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E17
+  rule: Payment MoMo gắn nhầm đơn và hoàn tất Chủ nhật
+  expect:
+  - order_id: ORD-01483
+    merchant_id: MCH-031
+    forecast:
+      contractual_net_vnd: 1889230
+      expected_payout_date: '2026-10-27'
+      grace_end_date: '2026-10-28'
+    case:
+      primary_code: ORDER_MAPPING_ERROR
+      is_exception: true
+      exposure_vnd: 0
+      owner_team: payment_ops
+    approvals: &id001
+    - type: book_correction
+      required_approvals: 2
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-01483
+    - PAY-001484
+    - CTR-0357
+    - STL-01122-001
+    - STL-01122-002
+  - order_id: ORD-01482
+    merchant_id: MCH-031
+    forecast:
+      contractual_net_vnd: null
+      expected_payout_date: null
+      grace_end_date: null
+    case:
+      primary_code: ORDER_MAPPING_ERROR
+      is_exception: true
+      exposure_vnd: 1918000
+      owner_team: payment_ops
+    approvals: *id001
+    evidence_ids:
+    - ORD-01482
+  why: PAY-001484 gắn A nhưng provider_order_ref trỏ B; B nhận quyền lợi, A mở lại
+    công nợ theo D-07.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+  status: tentative
+  question_for_minh: Minh xác nhận giữ exposure dương ở phía A theo D-07?
+- id: E18
+  rule: Thanh toán một phần
+  expect:
+  - order_id: ORD-00060
+    merchant_id: MCH-017
+    forecast:
+      contractual_net_vnd: null
+      expected_payout_date: null
+      grace_end_date: null
+    case:
+      primary_code: PARTIAL_PAYMENT
+      is_exception: true
+      exposure_vnd: 41000
+      owner_team: merchant_finance
+    approvals:
+    - type: collect
+      required_approvals: 1
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-00060
+    - PAY-000057
+    - CTR-0189
+    - STL-00023-001
+  why: 209.000 phải trả trừ 168.000 đã thu; forecast chưa có ngày hoặc net.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E19
+  rule: Provider hold quá hạn nội bộ
+  expect:
+  - order_id: ORD-00380
+    merchant_id: MCH-007
+    forecast:
+      contractual_net_vnd: null
+      expected_payout_date: null
+      grace_end_date: null
+    case:
+      primary_code: PROVIDER_HOLD
+      is_exception: true
+      exposure_vnd: 60329
+      owner_team: payment_ops
+    approvals:
+    - type: investigate
+      required_approvals: 1
+    evidence_ids:
+    - ORD-00380
+    - PAY-000376
+    - CTR-0070
+  why: PAY-000376 held; net tham chiếu 61.000 trừ 671. Forecast công khai để trống.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E20
+  rule: Hủy đơn đã thu nhưng chưa hoàn
+  expect:
+  - order_id: ORD-00700
+    merchant_id: MCH-011
+    forecast:
+      contractual_net_vnd: 797240
+      expected_payout_date: '2026-10-01'
+      grace_end_date: '2026-10-02'
+    case:
+      primary_code: CANCEL_NOT_REFUNDED
+      is_exception: true
+      exposure_vnd: -797240
+      owner_team: merchant_finance
+    approvals:
+    - type: refund
+      required_approvals: 1
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-00700
+    - PAY-000698
+    - CTR-0129
+    - STL-00588-001
+    - STL-00588-002
+    - STL-00588-003
+    - STL-00588-004
+    - BNK-000520
+  why: Phân bổ riêng bốn dòng của đơn trong STL-00588; hoàn khách 923.000 và đảo sổ.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E21
+  rule: Payment VietQR gắn nhầm đơn giá trị lớn
+  expect:
+  - order_id: ORD-01237
+    merchant_id: MCH-029
+    forecast:
+      contractual_net_vnd: 4884000
+      expected_payout_date: '2026-10-19'
+      grace_end_date: '2026-10-20'
+    case:
+      primary_code: ORDER_MAPPING_ERROR
+      is_exception: true
+      exposure_vnd: 0
+      owner_team: payment_ops
+    approvals: &id002
+    - type: book_correction
+      required_approvals: 2
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-01237
+    - PAY-001236
+    - CTR-0328
+    - STL-00943-001
+  - order_id: ORD-01236
+    merchant_id: MCH-029
+    forecast:
+      contractual_net_vnd: null
+      expected_payout_date: null
+      grace_end_date: null
+    case:
+      primary_code: ORDER_MAPPING_ERROR
+      is_exception: true
+      exposure_vnd: 4884000
+      owner_team: payment_ops
+    approvals: *id002
+    evidence_ids:
+    - ORD-01236
+  why: PAY-001236 trỏ mã cổng đơn B; sửa liên kết và mở lại công nợ A.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+  status: tentative
+  question_for_minh: Minh xác nhận giữ exposure dương ở phía A theo D-07?
+- id: E22
+  rule: Payment VNPAY gắn nhầm đơn giá trị nhỏ
+  expect:
+  - order_id: ORD-00409
+    merchant_id: MCH-007
+    forecast:
+      contractual_net_vnd: 123900
+      expected_payout_date: '2026-09-16'
+      grace_end_date: '2026-09-17'
+    case:
+      primary_code: ORDER_MAPPING_ERROR
+      is_exception: true
+      exposure_vnd: 0
+      owner_team: payment_ops
+    approvals: &id003
+    - type: book_correction
+      required_approvals: 2
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-00409
+    - PAY-000404
+    - CTR-0073
+    - STL-00249-001
+    - STL-00249-002
+  - order_id: ORD-00408
+    merchant_id: MCH-007
+    forecast:
+      contractual_net_vnd: null
+      expected_payout_date: null
+      grace_end_date: null
+    case:
+      primary_code: ORDER_MAPPING_ERROR
+      is_exception: true
+      exposure_vnd: 125000
+      owner_team: payment_ops
+    approvals: *id003
+    evidence_ids:
+    - ORD-00408
+  why: PAY-000404 trỏ mã cổng đơn B; hai chỉnh sửa sổ vẫn cần hai người duyệt.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+  status: tentative
+  question_for_minh: Minh xác nhận giữ exposure dương ở phía A theo D-07?
+- id: E23
+  rule: OMS báo paid thiếu giao dịch thật
+  expect:
+  - order_id: ORD-00010
+    merchant_id: MCH-028
+    forecast:
+      contractual_net_vnd: null
+      expected_payout_date: null
+      grace_end_date: null
+    case:
+      primary_code: FALSE_PAYMENT_SUCCESS
+      is_exception: true
+      exposure_vnd: 139000
+      owner_team: payment_ops
+    approvals:
+    - type: investigate
+      required_approvals: 1
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-00010
+  why: Không có payment, nhưng AR đã ghi 139.000 vào ngân hàng.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E24
+  rule: Chargeback sau khi payout thành công
+  expect:
+  - order_id: ORD-01219
+    merchant_id: MCH-001
+    forecast:
+      contractual_net_vnd: 234794
+      expected_payout_date: '2026-10-19'
+      grace_end_date: '2026-10-20'
+      rail_unresolved: false
+      rail: CARD_DOM
+    case:
+      primary_code: CHARGEBACK
+      is_exception: true
+      exposure_vnd: 339000
+      owner_team: payment_ops
+    approvals:
+    - type: claim
+      required_approvals: 1
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-01219
+    - PAY-001219
+    - CTR-0007
+    - STL-00932-001
+    - STL-00932-002
+    - BNK-000047
+  why: BNK-000047 ghi nợ 339.000 bằng 239.000 cộng 100.000, sau payout.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+  status: tentative
+  question_for_minh: Minh xác nhận hạn phản hồi chargeback; chưa khóa next_check_date.
+- id: E25
+  rule: Trim mã đơn khi nối payment và settlement
+  expect:
+  - order_id: ORD-00072
+    merchant_id: MCH-023
+    forecast:
+      contractual_net_vnd: 637200
+      expected_payout_date: '2026-09-08'
+      grace_end_date: '2026-09-09'
+    case:
+      primary_code: NONE
+      is_exception: false
+      exposure_vnd: 0
+      owner_team: null
+    approvals: []
+    evidence_ids:
+    - ORD-00072
+    - PAY-000069
+    - CTR-0272
+    - STL-00083-001
+    - STL-00083-002
+    - STL-00083-003
+    - BNK-001119
+  why: Mã kênh OMS có khoảng trắng; trim nối đúng PAY-000069 và STL-00083.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E26
+  rule: Gán thiếu quỹ cho đơn tiền mặt lớn nhất trong ngày
+  expect:
+  - order_id: ORD-00104
+    merchant_id: MCH-040
+    forecast:
+      contractual_net_vnd: 244000
+      expected_payout_date: null
+      grace_end_date: null
+    case:
+      primary_code: CASH_DRAWER_SHORT
+      is_exception: true
+      exposure_vnd: 50000
+      owner_team: store_ops
+    approvals:
+    - type: investigate
+      required_approvals: 1
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-00104
+    - PAY-000101
+    - CTR-0457
+    - cash_drawer_daily:MCH-040/2026-09-04
+  why: MCH-040 ngày 04/09 thiếu 50.000; ORD-00104 có 244.000, lớn hơn ORD-00120 110.000.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E27
+  rule: Payout bị trừ phạt dù giao đúng hẹn
+  expect:
+  - order_id: ORD-00270
+    merchant_id: MCH-003
+    forecast:
+      contractual_net_vnd: 72450
+      expected_payout_date: '2026-09-14'
+      grace_end_date: '2026-09-15'
+    case:
+      primary_code: PAYOUT_NETTING
+      is_exception: true
+      exposure_vnd: 15000
+      owner_team: marketplace_ops
+    approvals:
+    - type: claim
+      required_approvals: 1
+    evidence_ids:
+    - ORD-00270
+    - PAY-000265
+    - CTR-0033
+    - STL-00172-001
+    - STL-00172-002
+    - STL-00172-003
+  why: STL-00172-003 trừ 15.000; giao lúc 10:43:19 trước hẹn 11:03:19.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
+- id: E28
+  rule: MoMo ghi sổ phí cũ sau ngày đổi biểu
+  expect:
+  - order_id: ORD-01247
+    merchant_id: MCH-032
+    forecast:
+      contractual_net_vnd: 494470
+      expected_payout_date: '2026-10-19'
+      grace_end_date: '2026-10-20'
+    case:
+      primary_code: STALE_FEE_SCHEDULE
+      is_exception: true
+      exposure_vnd: 0
+      owner_team: merchant_finance
+    approvals:
+    - type: book_correction
+      required_approvals: 2
+    evidence_ids:
+    - ORD-01247
+    - PAY-001246
+    - CTR-0370
+    - STL-00944-001
+    - STL-00944-002
+    - BNK-001596
+  why: 502.000 × 150 bps = 7.530 đã trừ tại STL-00944; sổ ghi 5.522 theo 110 bps,
+    AR còn 2.008.
+  sources:
+  - Phụ lục A, tr. 8
+  - data-dictionary.md; reconciliation-rules.md
+  - Plan kỹ thuật §5.2
