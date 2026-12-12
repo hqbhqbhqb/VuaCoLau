@@ -1,2 +1,81 @@
 # merchant-revenue-assurance-agent
 Hack4Biz S1 Round 2 - Topic 2: AI Merchant Revenue Assurance Agent (MVP)
+
+> Khung mục lục (DEV-01). Các mục được hoàn thiện dần: cài đặt/chạy (DEV-17), Testing (Hiếu).
+
+## Mục lục
+
+1. [Giới thiệu](#1-giới-thiệu)
+2. [Cài đặt](#2-cài-đặt)
+3. [Chuẩn bị dữ liệu](#3-chuẩn-bị-dữ-liệu)
+4. [Chạy](#4-chạy)
+5. [Cấu hình](#5-cấu-hình)
+6. [Cấu trúc repo](#6-cấu-trúc-repo)
+7. [Testing](#7-testing)
+8. [Giả định và giới hạn](#8-giả-định-và-giới-hạn)
+9. [Bản dự thi](#9-bản-dự-thi)
+
+## 1. Giới thiệu
+
+Agent đối soát doanh thu cho merchant nhỏ: mỗi đơn hàng lẽ ra phải nhận bao nhiêu tiền, vào ngày nào;
+so với tiền thực về; chỉ ra đơn có vấn đề, ai xử lý và nên làm gì, kèm bằng chứng.
+
+- Mọi số tiền và ngày do code tất định tính (Phụ lục A của đề).
+- AI (Claude) chỉ giải thích và soạn đề xuất.
+- Con người duyệt; hệ thống **không** tự chuyển tiền hay sửa sổ.
+
+## 2. Cài đặt
+
+Cần Python 3.11+, GNU make, git.
+
+```bash
+make install
+```
+
+## 3. Chuẩn bị dữ liệu
+
+Bộ dữ liệu là tài liệu mật của cuộc thi, **không** nằm trong repo. Đặt file ZIP chính thức trên máy rồi chạy:
+
+```bash
+make setup ZIP="<đường dẫn ZIP chính thức>"
+```
+
+## 4. Chạy
+
+| Lệnh | Việc |
+|---|---|
+| `make test` | Toàn bộ pytest (test cần dữ liệu tự skip nếu thiếu) |
+| `make test-unit` | `pytest -m "not data and not oracle"` (đúng phần CI chạy) |
+| `make oracle` | `pytest -m oracle -q` |
+| `make pipeline` | Chạy 2.400 đơn, ghi `reports/run_summary.json` |
+| `make demo-slice` | In kết quả ORD-00047 và ORD-02186 |
+| `make run` | Mở app Streamlit (`AI_MODE=cache`) |
+| `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |
+| `make export-prompts` | Sinh Prompt Engineering Document |
+
+## 5. Cấu hình
+
+Sao chép `.env.example` thành `.env`. Tham số nghiệp vụ (ngày chốt, ngưỡng duyệt, ân hạn…) nằm trong
+`src/mra/config.py`.
+
+## 6. Cấu trúc repo
+
+```
+src/mra/        engine (tính tiền, ngày, phân loại, đề xuất, quản trị, AI)
+app/            giao diện Streamlit
+tests/          pytest; tests/oracle/ là số kỳ vọng do QA chốt
+scripts/        setup_data.py
+docs/           quyết định, phương pháp, tài liệu QA và nghiệp vụ
+```
+
+## 7. Testing
+
+_Hiếu hoàn thiện: 4 tình huống demo, 2 merchant view, ca biên._
+
+## 8. Giả định và giới hạn
+
+_Đang cập nhật._
+
+## 9. Bản dự thi
+
+_Tag và commit hash được ghi ở đây khi chốt bản dự thi._
