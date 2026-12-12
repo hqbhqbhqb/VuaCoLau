@@ -182,6 +182,11 @@ def fee_overcharge(ctx: EvalContext) -> list[Signal]:
                 f"Phí {charged} không khớp tuyến thẻ nào; tính theo tuyến nội địa "
                 f"({s.contract.contract_id}) — giả định, cần người xác nhận tuyến."
             )
+            # Vẫn giữ mã chính (03 §5.3 v2) nhưng số tiền dựa trên giả định → cần người xem lại.
+            facts["needs_review"] = True
+            facts["missing_evidence"] = (
+                "tuyến thẻ của giao dịch (nội địa hay quốc tế) — xác nhận với nhà cung cấp",
+            )
             if others:
                 alt = min(others, key=lambda c: (c.rail_code, c.contract_id))
                 alt_fee = alt.processing_fee(s.payment["amount_vnd"])

@@ -59,7 +59,7 @@ Kết quả đúng in `18/18 file khớp md5 + số dòng`. Đã giải nén r�
 | `make test-unit` | `pytest -m "not data and not oracle"` (đúng phần CI chạy) |
 | `make oracle` | `pytest -m oracle -q` |
 | `python -m mra.cli forecast --check-practice` | Forecast 2.400 đơn → `reports/forecast.csv` (bị ignore), so với tập luyện tập: `practice match: 50/50` |
-| `make pipeline` | Chạy 2.400 đơn, ghi `reports/run_summary.json` |
+| `make pipeline` | Chạy 2.400 đơn (< 60 giây): `reports/run_summary.json` (số đơn theo mã chính và nhóm ưu tiên, exposure dương/âm, IN_TRANSIT, UNCLASSIFIED, commit), `reports/order_results.csv` (bị ignore) và bảng `cases`/`actions` trong `data/work/results.sqlite`. Thoát mã 1 nếu còn đơn UNCLASSIFIED |
 | `make demo-slice` | In 3 ca demo: ORD-00047, ORD-02186 (MCH-018) và ORD-00373 (MCH-011) |
 | `make run` | Mở app Streamlit (`AI_MODE=cache`) |
 | `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |

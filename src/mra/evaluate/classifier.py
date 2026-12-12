@@ -10,6 +10,8 @@
    ``1-7``, ``8-30``, ``>30``; mã không có hạn ghi ``-``.
 
 Nhóm ưu tiên, ``is_exception``, owner lấy từ ``reference/root_causes.csv``.
+Tín hiệu nào còn thiếu bằng chứng (``facts["needs_review"]``) thì cả ca gắn ``needs_review`` và
+gom ``missing_evidence``; mã chính vẫn giữ nguyên theo bảng, không ép về NONE.
 
 Luật: COD (DEV-07), nhóm A thanh toán (DEV-08), nhóm B phí & sổ (DEV-09), nhóm C ngân hàng,
 tiền mặt, sàn (DEV-10). Đơn tiền mặt: NONE khi ngày quỹ đối chiếu được và sổ khớp. Đơn có dấu hiệu
@@ -130,8 +132,11 @@ def build_case(ctx: EvalContext, signals: Sequence[Signal]) -> CaseResult:
         next_check_date=_next_check(primary),
         evidence_ids=evidence,
         actions=propose(ctx, case_id, owner, primary, ranked),
-        needs_review=bool(primary.facts.get("needs_review")),
-        missing_evidence=tuple(primary.facts.get("missing_evidence", ())),
+        # Ca cần người xem lại nếu BẤT KỲ tín hiệu nào của ca còn thiếu bằng chứng (03 §3.3 v2).
+        needs_review=any(bool(s.facts.get("needs_review")) for s in ranked),
+        missing_evidence=tuple(
+            dict.fromkeys(m for s in ranked for m in s.facts.get("missing_evidence", ()))
+        ),
         in_transit_vnd=in_transit,
         order_exposures=order_exposures,
     )
