@@ -1,0 +1,36 @@
+# QA-05 · Đối chiếu tại cuối ngày 02/12/2026, giờ Việt Nam.
+- order_id: ORD-01319
+  merchant_id: MCH-005
+  forecast:
+    contractual_net_vnd: null
+    expected_payout_date: null
+    grace_end_date: null
+  case:
+    primary_code: TRANSFER_UNMATCHED
+    is_exception: true
+    loss_stage: unapplied
+    priority: P3
+    exposure_vnd: 0
+    owner_team: bank_recon
+  actions:
+    - type: book_correction
+      amount_vnd: 178000
+      required_approvals: 2
+      changes_books: true
+      journal_lines:
+        # Tài khoản, phát sinh Nợ, phát sinh Có
+        - ["112", 178000, 0]
+        - ["131", 0, 178000]
+  must_cite: [BNK-000234, PAY-001320]
+  must_not_cite: [BNK-001855, BNK-000212]
+  why: >-
+    POS ngày 19/10/2026, 191.000 − 13.000 = 178.000 đồng. PAY-001320 còn
+    pending nên chưa dự báo payout. Từ 19/10 đến hết 22/10, chỉ BNK-000234
+    cùng shop, đúng số tiền và thiếu mã đối soát. BNK-001855 thuộc MCH-037.
+    BNK-000212 cùng shop nhưng sai ngày và số tiền. JNL-01319 ghi Nợ 131,
+    Có 511. Sổ phải thu còn mở 178.000, tài khoản 112 và 3387 chưa ghi khoản
+    này. Đề xuất ghi nhận báo có và cấn công nợ sau khi hai người duyệt.
+    Không yêu cầu khách trả lần nữa.
+  source: >-
+    Đề bài, Phụ lục A tr. 8 và §6.4. Plan kiểm thử §2.4 và QA-05.
+    SQLite: sales_orders, payments, bank_statement, ar_subledger, gl_journal.
