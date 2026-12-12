@@ -41,9 +41,9 @@ Người soạn: Minh (BA) · Người duyệt: Duy · Cập nhật: 10/12/2026 
 | # | Câu hỏi | Mục đề liên quan | Vì sao phải hỏi | Mặc định nếu chưa có trả lời | Đợt 1 |
 |---|---|---|---|---|---|
 | Q14 | Repo được để private không? Cần mời tài khoản GitHub nào của BTC? Có được để dataset trong repo không? | §8 #9 [ĐỀ tr.5]; [BK tr.24] | Lộ dataset bị trừ 10–20 điểm | Private; mời khi có tên; không commit dataset; README hướng dẫn đặt ZIP chính thức vào `data/raw/` | ✔ |
-| Q15 | Dùng trợ lý AI lập trình (gửi đoạn dữ liệu lên nhà cung cấp mô hình) có bị coi là chia sẻ dataset không? Agent gửi gói bằng chứng đã che tên lên API mô hình có được không? | §6.4 [ĐỀ tr.4]; [BK tr.24] | Ảnh hưởng cả cách làm việc của team lẫn kiến trúc AI | Trợ lý AI chỉ nhận schema và vài dòng đã che, không nhận file dataset. Agent chỉ gửi gói bằng chứng đã che của đúng merchant đang xử lý | ✔ |
+| Q15 | Dùng trợ lý AI lập trình (gửi đoạn dữ liệu lên nhà cung cấp mô hình) có bị coi là chia sẻ dataset không? Agent gửi gói bằng chứng đã che tên lên API mô hình có được không? | §6.4 [ĐỀ tr.4]; [BK tr.24] | Ảnh hưởng cả cách làm việc của team lẫn kiến trúc AI | Trợ lý AI chỉ nhận schema và vài dòng đã che, không nhận file dataset. Agent chỉ gửi gói bằng chứng đã che của đúng merchant đang xử lý | Đã trả lời 12/12 |
 | Q16 | Có hạn chế nhà cung cấp LLM không? Có credit AWS/Bedrock hoặc Kiro không? | §8 #8 [ĐỀ tr.5] | Ảnh hưởng chi phí và Prompt doc | Dùng Claude API; Kiro tùy chọn | ✔ |
-| Q17 | Video: upload file hay nộp link? Dịch vụ nào? Giới hạn dung lượng form? | §8 #11 [ĐỀ tr.6] | Ảnh hưởng khâu nộp ngày 23/12 | MP4 trong ZIP nếu dưới giới hạn, kèm link dự phòng (Drive, ai có link đều xem được) | ✔ |
+| Q17 | Video: upload file hay nộp link? Dịch vụ nào? Giới hạn dung lượng form? | §8 #11 [ĐỀ tr.6] | Ảnh hưởng khâu nộp ngày 23/12 | MP4 trong ZIP nếu dưới giới hạn, kèm link dự phòng (Drive, ai có link đều xem được) | Đã trả lời 12/12 |
 | Q18 | Form nộp có cho nộp lại không? Nếu nộp nhiều lần thì bản nào được chấm? | §9 [ĐỀ tr.6]; [BK tr.23, tr.29] | Booklet chưa nói rõ | Coi như chỉ nộp một lần, trước 15:00 ngày 23/12 | |
 | Q19 | Ca team tự chọn có được dùng đơn nằm trong tập luyện tập không? | §7 [ĐỀ tr.5] | Tránh bị coi là lấy đáp án có sẵn | Chọn đơn ngoài tập luyện tập (ORD-01319 nằm ngoài) | |
 | Q20 | API Specification dạng Markdown/PDF một trang cho service layer nội bộ có được chấp nhận không? | §8 #7 [ĐỀ tr.5] | Tránh làm thừa | Có ("One page is acceptable") | |
@@ -53,4 +53,5 @@ Người soạn: Minh (BA) · Người duyệt: Duy · Cập nhật: 10/12/2026 
 
 | # | Ngày gửi | Trả lời của BTC (tóm tắt + link) | Ngày trả lời | Mặc định có đổi không | Việc cần sửa (METHOD / oracle / code) |
 |---|---|---|---|---|---|
-| | | | | | |
+| Q15 | Chưa gửi (Bảo hỏi trực tiếp) | Quy định chỉ cấm để lộ dataset cho người ngoài; được đưa dataset cho trợ lý AI đọc. Trả lời qua tin nhắn, có ảnh chụp | 12/12 | Có: bỏ giới hạn "chỉ schema và vài dòng đã che" cho trợ lý AI. Dùng tài khoản riêng, tắt cho phép huấn luyện, không chia sẻ link chat | Không đổi code; sản phẩm vẫn che PII |
+| Q17 | Chưa gửi | Không giới hạn dung lượng file nộp; cách nộp link GitHub và video công bố cùng link nộp bài (thông báo chung) | 12/12 | Giữ: MP4 trong ZIP. Chờ hướng dẫn nộp | Không |
