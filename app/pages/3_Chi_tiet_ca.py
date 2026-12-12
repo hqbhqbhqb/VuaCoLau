@@ -1,0 +1,211 @@
+"""Chi tiết ca (DEV-07, bản tối thiểu — DEV-14 hoàn thiện).
+
+- Merchant lấy từ ``st.session_state["merchant_id"]`` (UI-01 sẽ khóa phạm vi); chưa có thì chọn tạm.
+- Dải "đường đi của tiền": Đơn → Thu tiền/COD → Settlement → Sao kê → Sổ.
+- Đề xuất + nháp; duyệt bằng tên → trạng thái + nhật ký audit. Không có nút "thực hiện".
+- Mọi dữ liệu lấy qua ``mra.api`` kèm ``merchant_id``; trang không đọc SQLite trực tiếp.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+import streamlit as st
+
+from mra import api
+from mra.config import AS_OF
+from mra.fmt import dmy, vnd
+
+st.set_page_config(page_title="Chi tiết ca", layout="wide")
+st.title("Chi tiết ca")
+
+
+def _d(text: str | None) -> str:
+    if not text:
+        return "—"
+    value = datetime.fromisoformat(text) if "T" in text else date.fromisoformat(text)
+    return dmy(value)
+
+
+merchant_id = st.session_state.get("merchant_id")
+if not merchant_id:
+    merchants = api.merchant_ids()
+    default = merchants.index("MCH-018") if "MCH-018" in merchants else 0
+    merchant_id = st.selectbox("Merchant (tạm, UI-01 sẽ khóa phạm vi)", merchants, index=default)
+else:
+    st.caption(f"Merchant: **{merchant_id}**")
+
+order_id = st.text_input("Mã đơn", value=st.query_params.get("order", "ORD-00047")).strip()
+if not order_id:
+    st.stop()
+
+try:
+    fc = api.forecast(order_id, merchant_id)
+    path = api.money_path(order_id, merchant_id)
+except api.ScopeError:
+    st.error("Đơn này không thuộc merchant đang chọn.")
+    st.stop()
+
+try:
+    case = api.case(order_id, merchant_id)
+except NotImplementedError:
+    case = None
+
+# ---------------------------------------------------------------------------
+# Tóm tắt ca
+# ---------------------------------------------------------------------------
+if case is None:
+    st.info("Đơn này chưa có luật đánh giá trong bản hiện tại (DEV-08…DEV-12 bổ sung).")
+else:
+    st.subheader(f"{case['primary_code']} — {case['primary_name']}")
+    cols = st.columns(5)
+    cols[0].metric("Exposure", vnd(case["exposure_vnd"], signed=True))
+    cols[1].metric("Ưu tiên", case["priority"])
+    cols[2].metric("Owner", case["owner_team"] or "—")
+    overdue = case["days_overdue"]
+    cols[3].metric("Quá hạn", "—" if overdue is None else f"{overdue} ngày")
+    cols[4].metric("Kiểm lại", _d(case["next_check_date"]))
+    if case["secondary_codes"]:
+        st.caption("Mã phụ: " + ", ".join(case["secondary_codes"]))
+
+# ---------------------------------------------------------------------------
+# Đường đi của tiền
+# ---------------------------------------------------------------------------
+st.markdown("#### Đường đi của tiền")
+stages = st.columns(5)
+order = path["order"]
+with stages[0].container(border=True):
+    st.markdown("**1. Đơn**")
+    st.write(f"{order['order_id']} · {order['channel_code']}")
+    st.write(f"Khách phải trả: {vnd(order['customer_payable_vnd'])}")
+    st.caption(f"Đặt {_d(order['order_time'])} · {order['fulfillment_status']}")
+
+with stages[1].container(border=True):
+    st.markdown("**2. Thu tiền / COD**")
+    if path["shipments"]:
+        for s in path["shipments"]:
+            collected = "đã thu" if s["delivered_at"] else "chưa giao"
+            st.write(f"{s['carrier']} {collected} {vnd(s['cod_amount_vnd'])}")
+            st.write(f"Phí hãng: {vnd(s['carrier_fee_vnd'])}")
+            remitted = f"nộp {_d(s['remitted_at'])}" if s["remitted_at"] else "chưa nộp về"
+            st.caption(f"Vận đơn {s['tracking_no']} · giao {_d(s['delivered_at'])} · {remitted}")
+    elif path["payments"]:
+        for p in path["payments"]:
+            st.write(f"{p['provider']}: {vnd(p['amount_vnd'])} ({p['status']})")
+            st.caption(f"{p['payment_id']} · phí {vnd(p['fee_vnd'])} · {_d(p['time'])}")
+    else:
+        st.warning("Không có giao dịch thu tiền")
+
+with stages[2].container(border=True):
+    st.markdown("**3. Settlement**")
+    if path["settlement_lines"]:
+        total = sum(line["amount_vnd"] for line in path["settlement_lines"])
+        ids = sorted({line["settlement_id"] for line in path["settlement_lines"]})
+        st.write(f"{len(path['settlement_lines'])} dòng, cộng {vnd(total)}")
+        st.caption(", ".join(ids))
+    else:
+        st.warning("Chưa có settlement")
+
+with stages[3].container(border=True):
+    st.markdown("**4. Sao kê**")
+    if path["bank_lines"]:
+        for b in path["bank_lines"]:
+            st.write(f"Báo có {vnd(b['amount_vnd'])}")
+            st.caption(f"{b['statement_line_id']} · {_d(b['booking_date'])}")
+    else:
+        st.warning("Chưa có báo có")
+
+with stages[4].container(border=True):
+    st.markdown("**5. Sổ**")
+    books = path["books"]
+    if books:
+        st.write(f"Công nợ còn mở: {vnd(books['open_ar_vnd'])}")
+        st.caption(
+            f"Đã ghi ngân hàng {vnd(books['bank_booked_vnd'])} · phí {vnd(books['fee_booked_vnd'])}"
+        )
+    else:
+        st.warning("Không có dòng sổ phải thu")
+
+net = path["expected_net_vnd"]
+st.caption(
+    f"Theo hợp đồng: net {vnd(net)} · payout {_d(path['expected_payout_date'])} · "
+    f"hết ân hạn {_d(path['grace_end_date'])} · đã về {vnd(path['received_vnd'])} "
+    f"(tính đến hết {dmy(AS_OF)})"
+)
+if case is not None and case["exposure_vnd"] > 0 and case["is_exception"]:
+    st.error(f"Số cần đòi: **{vnd(case['exposure_vnd'])}**")
+
+if case is None:
+    st.stop()
+
+st.markdown("#### Bằng chứng")
+st.write(" · ".join(f"`{i}`" for i in case["evidence_ids"]))
+
+# ---------------------------------------------------------------------------
+# Đề xuất + duyệt
+# ---------------------------------------------------------------------------
+st.markdown("#### Đề xuất")
+if not case["actions"]:
+    st.success("Không cần hành động.")
+for action in case["actions"]:
+    with st.container(border=True):
+        st.markdown(
+            f"**{action['type']}** → {action['recipient']} · {vnd(action['amount_vnd'])} · "
+            f"{action['required_approvals']} người duyệt · "
+            f"{'đổi sổ' if action['changes_books'] else 'không đổi sổ'} · "
+            f"trạng thái `{action['status']}`"
+        )
+        if action["draft_text"]:
+            st.text_area(
+                "Nháp (chưa gửi)", action["draft_text"], height=260, disabled=True,
+                key=f"draft-{action['action_id']}",
+            )
+        for a in action["approvals"]:
+            st.caption(f"{a['decision']} bởi {a['approver']} lúc {a['created_at']}")
+        if action["status"] in ("proposed", "approved_1"):
+            with st.form(key=f"approve-{action['action_id']}"):
+                name = st.text_input("Tên người duyệt")
+                comment = st.text_input("Ghi chú (không bắt buộc)")
+                ok, no = st.columns(2)
+                approve = ok.form_submit_button("Duyệt")
+                reject = no.form_submit_button("Từ chối")
+            if approve or reject:
+                try:
+                    api.approve(
+                        action["action_id"], name, merchant_id,
+                        decision="approve" if approve else "reject", comment=comment,
+                    )
+                except ValueError as exc:
+                    st.error(str(exc))
+                else:
+                    st.rerun()
+        elif action["status"] == "ready_manual":
+            st.success("Đủ người duyệt: sẵn sàng thực hiện thủ công ngoài hệ thống.")
+
+st.markdown("#### Nhật ký audit")
+events = api.audit_log(merchant_id, case["case_id"])
+if events:
+    st.dataframe(
+        [
+            {
+                "Thời điểm": e["ts"],
+                "Người": e["actor"],
+                "Vai trò": e["role"],
+                "Việc": e["event"],
+                "Trước → sau": f"{(e['before'] or {}).get('status')} → "
+                f"{(e['after'] or {}).get('status')}",
+                "Bản ghi nguồn": ", ".join(e["source_ids"] or []),
+            }
+            for e in events
+        ],
+        hide_index=True,
+        width="stretch",
+    )
+else:
+    st.caption("Chưa có sự kiện.")
+
+st.divider()
+st.caption(
+    "Hệ thống chỉ đề xuất. Không có nút thực hiện: đủ người duyệt thì người phụ trách "
+    "làm thủ công ngoài hệ thống."
+)

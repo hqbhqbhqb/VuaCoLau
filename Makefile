@@ -52,7 +52,9 @@ pipeline:
 	@echo "TODO DEV-12: python -m mra.cli run --all --report reports/run_summary.json"
 
 demo-slice:
-	@echo "TODO DEV-07: python -m mra.cli case ORD-00047 --merchant MCH-018 && python -m mra.cli case ORD-02186 --merchant MCH-018"
+	$(PY) -m mra.cli case ORD-00047 --merchant MCH-018
+	@echo
+	$(PY) -m mra.cli case ORD-02186 --merchant MCH-018
 
 run:
 	AI_MODE=$(AI_MODE) $(PY) -m streamlit run app/Home.py

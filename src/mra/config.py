@@ -113,6 +113,30 @@ PRIORITY_BY_LOSS_STAGE: dict[str, str] = {
     "none": "P6",
 }
 
+# Tên hiển thị của nhà cung cấp/hãng (người nhận đề xuất). Mã lấy từ provider_code / carrier.
+PROVIDER_NAMES: dict[str, str] = {
+    "JNT": "J&T Express",
+    "GHN": "Giao Hàng Nhanh (GHN)",
+    "GHTK": "Giao Hàng Tiết Kiệm (GHTK)",
+    "MOMO": "MoMo",
+    "ZALOPAY": "ZaloPay",
+    "VNPAY": "VNPAY",
+    "ONEPAY": "OnePay",
+    "VIETQR": "VietQR",
+    "BANK_TRANSFER": "Ngân hàng (chuyển khoản)",
+    "SHOPEE": "Shopee",
+    "LAZADA": "Lazada",
+    "TIKTOK": "TikTok Shop",
+    "GRABFOOD": "GrabFood",
+    "SHOPEEFOOD": "ShopeeFood",
+    "CASH": "Thu ngân tại cửa hàng",
+}
+
+
+def provider_name(code: str | None) -> str:
+    return PROVIDER_NAMES.get(code or "", code or "")
+
+
 # ---------------------------------------------------------------------------
 # AI
 # ---------------------------------------------------------------------------
