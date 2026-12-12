@@ -381,12 +381,13 @@ def test_money_in_transit_is_never_a_book_error(ctx, by_code):
 
 
 @pytest.mark.data
-def test_every_remaining_unclassified_order_names_its_dev10_family(ctx):
-    families = {"CASH_DRAWER_SHORT", "ORDER_MAPPING_ERROR", "CHARGEBACK", "TRANSFER_UNMATCHED",
-                "PAYOUT_NETTING"}
-    for order_id in classifier.unclassified_orders(ctx):
-        reason = classifier.pending_family(ctx, order_id)
-        assert reason and any(f in reason for f in families), order_id
+def test_book_codes_never_hide_a_group_c_order(ctx):
+    # Đơn của nhóm C (DEV-10) có mã riêng; luật phí & sổ không được nuốt chúng.
+    group_c = {"CASH_DRAWER_SHORT", "ORDER_MAPPING_ERROR", "CHARGEBACK", "TRANSFER_UNMATCHED",
+               "PAYOUT_NETTING"}
+    for case in classifier.cases_for(ctx).values():
+        if case.primary_code in BOOK_CODES or case.primary_code in MONEY_CODES:
+            assert not group_c & set(case.secondary_codes), case.case_id
 
 
 @pytest.mark.oracle

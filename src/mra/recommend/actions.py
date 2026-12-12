@@ -26,6 +26,14 @@ Mẫu theo mã (03 §5.2):
 - COMMISSION_NOT_ACCRUED: Nợ 6422 / Có 131. WITHHOLDING_NOT_ACCRUED: Nợ 811 / Có 131.
 - PLATFORM_SUBSIDY_MISSING: Nợ 3387 / Có 511.
 - REFUND_NOT_SYNCED: Nợ 511 + Nợ 3331 / Có 112 (đảo doanh thu và VAT phần đã hoàn).
+- TRANSFER_UNMATCHED: book_correction cấn công nợ Nợ 112 (hoặc 3387 nếu báo có đã treo) / Có 131;
+  không thu khách lần hai. Nhiều dòng báo có ứng viên → investigate để người chọn.
+- CHARGEBACK: claim (hồ sơ khiếu nại gửi cổng thẻ/ngân hàng acquirer, hạn là giả định);
+  book_correction ghi nhận khoản bị trừ Nợ 138 / Có 112.
+- ORDER_MAPPING_ERROR (D-07): book_correction ghi tiền về cho đơn B Nợ 112 / Có 131; book_correction
+  mở lại công nợ đơn A Nợ 131 / Có 112 (+ Có 642… các khoản đã ghi theo giao dịch của B).
+- PAYOUT_NETTING: claim hoàn phạt với sàn, kèm mốc giao hàng.
+- CASH_DRAWER_SHORT: investigate (truy ca thu ngân); book_correction ghi thiếu quỹ Nợ 138 / Có 111.
 """
 
 from __future__ import annotations
@@ -655,6 +663,277 @@ def _refund_not_synced(
     ]
 
 
+# ---------------------------------------------------------------------------
+# Nhóm C (DEV-10): ngân hàng, tiền mặt, sàn
+# ---------------------------------------------------------------------------
+def _transfer_unmatched(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    order_id, amount = primary.order_id, f["customer_payable_vnd"]
+    window = (
+        f"từ ngày đặt đơn {dmy(f['window_start'])} đến {dmy(f['window_end'])} "
+        f"({f['window_business_days']} ngày làm việc)"
+    )
+    if f.get("bank_line_id") is None:
+        shared = (
+            f" Trong đó {', '.join(f['shared_line_ids'])} cũng khớp đơn chờ chuyển khoản khác."
+            if f["shared_line_ids"]
+            else ""
+        )
+        return [
+            make_action(
+                case_id,
+                1,
+                "investigate",
+                owner,
+                "Bộ phận đối soát ngân hàng",
+                amount,
+                [
+                    f"Đề xuất chọn dòng báo có cho đơn {order_id} (shop mã {primary.merchant_id}).",
+                    f"- {f['payment_id']} (chuyển khoản) đang chờ; khách phải trả {vnd(amount)}.",
+                    f"- Có {len(f['candidate_line_ids'])} dòng báo có cùng shop, đúng số tiền, "
+                    f"{window}: {', '.join(f['candidate_line_ids'])}.{shared}",
+                    "- Người đối soát chọn đúng một dòng (đối chiếu chứng từ chuyển khoản), rồi "
+                    "mới ghi Nợ 112 / Có 131. Không thu khách lần hai.",
+                ],
+            )
+        ]
+    debit = f["debit_account"]
+    journal = [(debit, amount, 0), ("131", 0, amount)]
+    parked = (
+        "báo có đang treo ở 3387 nên cấn từ 3387"
+        if debit == "3387"
+        else "sổ chưa ghi khoản này vào 112 hay 3387"
+    )
+    return [
+        make_action(
+            case_id,
+            1,
+            "book_correction",
+            owner,
+            BOOKKEEPER,
+            amount,
+            [
+                f"Đề xuất cấn công nợ chuyển khoản — đơn {order_id} "
+                f"(shop mã {primary.merchant_id}):",
+                *_journal_text(balanced(journal)),
+                f"Căn cứ: {f['bank_line_id']} báo có {vnd(f['bank_amount_vnd'])} ngày "
+                f"{dmy(f['booking_date'])}, cùng shop, đúng số phải trả, {window}; là dòng báo có "
+                "duy nhất khớp và chưa đối ứng đơn nào khác.",
+                f"{f['payment_id']} (chuyển khoản) vẫn ở trạng thái chờ; công nợ đơn còn mở "
+                f"{vnd(f['open_ar_vnd'])}, {parked}.",
+                "Không thu khách lần hai: tiền đã về tài khoản shop. Sau khi ghi, cập nhật OMS "
+                "là đã thu.",
+            ],
+            journal,
+        )
+    ]
+
+
+def _chargeback(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    order_id, amount = primary.order_id, primary.exposure_vnd
+    provider = config.provider_name(f["provider_code"])
+    lines = [
+        f"- {d['bank_line_id']} ngày {dmy(d['booking_date'])}: trừ {vnd(d['debit_vnd'])} = giao "
+        f"dịch {d['provider_txn_id']} {vnd(d['payment_amount_vnd'])} + phí tranh chấp "
+        f"{vnd(d['dispute_fee_vnd'])}; giao dịch đã quyết toán về shop ngày "
+        f"{dmy(d['payout_date'])}."
+        for d in f["debits"]
+    ]
+    deadline = (
+        f"Hạn chuẩn bị hồ sơ: {dmy(f['next_check_date'])} (ngày ghi nợ + {f['response_days']} "
+        "ngày — giả định, chờ xác minh quy định của tổ chức thẻ)."
+    )
+    if f["deadline_passed"]:
+        deadline += (
+            f" Hạn giả định đã qua so với ngày chốt {dmy(ctx.as_of)}: hỏi ngân hàng ngay còn "
+            "kịp khiếu nại không."
+        )
+    journal = [("138", amount, 0), ("112", 0, amount)]
+    return [
+        make_action(
+            case_id,
+            1,
+            "claim",
+            owner,
+            f"{provider} / ngân hàng thanh toán thẻ (acquirer)",
+            amount,
+            [
+                f"Kính gửi {provider} và ngân hàng thanh toán thẻ,",
+                "",
+                f"Shop mã {primary.merchant_id} đề nghị khiếu nại khoản ghi nợ tranh chấp của "
+                f"đơn {order_id}:",
+                *lines,
+                f"- Settlement liên quan: {_stl(f)}.",
+                "- Hồ sơ gửi kèm: hóa đơn/biên lai của đơn, bằng chứng giao hàng, log giao dịch.",
+                f"- Đề nghị hoàn lại {vnd(amount)} nếu khiếu nại thành công.",
+                "",
+                deadline,
+            ],
+        ),
+        make_action(
+            case_id,
+            2,
+            "book_correction",
+            owner,
+            BOOKKEEPER,
+            amount,
+            [
+                f"Đề xuất ghi nhận khoản ngân hàng đã trừ do tranh chấp thẻ — đơn {order_id}:",
+                *_journal_text(balanced(journal)),
+                f"Căn cứ: sao kê {', '.join(f['bank_line_ids'])} ghi nợ {vnd(amount)}; sổ chưa "
+                "ghi khoản này nên số dư 112 trên sổ đang cao hơn thực tế.",
+                "Treo phải thu khác (138) trong lúc khiếu nại. Thắng: Nợ 112 / Có 138 khi tiền về. "
+                "Thua: đảo doanh thu và thuế GTGT của đơn, phí tranh chấp ghi chi phí — đề xuất "
+                "riêng khi có kết quả.",
+            ],
+            journal,
+        ),
+    ]
+
+
+def _mapping(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    a, b = f["oms_order_id"], f["gateway_order_id"]
+    provider = config.provider_name(f["provider_code"])
+    received = f["b_received_vnd"]
+    where = ", ".join([*f["b_settlement_ids"], *f["b_bank_line_ids"]]) or "chưa có quyết toán"
+    fix_b = [("112", received, 0), ("131", 0, received)]
+    booked = list(f["a_booked_receipts"])
+    reopen = sum(value for _, value in booked)
+    fix_a = [("131", reopen, 0), *[(account, 0, value) for account, value in booked]]
+    together = (
+        f"Duyệt cùng đề xuất còn lại của ca: hai bút toán cộng lại không làm đổi số dư 112 nếu sổ "
+        f"đã ghi {a} nhận đúng khoản tiền của {b} (sao kê chỉ có một khoản về)."
+    )
+    actions = [
+        make_action(
+            case_id,
+            1,
+            "book_correction",
+            owner,
+            BOOKKEEPER,
+            received,
+            [
+                f"Đề xuất sửa liên kết giao dịch {f['payment_id']} ({f['provider_txn_id']}, "
+                f"{provider}) về đúng đơn theo mã cổng:",
+                f"- OMS gắn giao dịch vào {a}, nhưng mã đơn phía cổng thuộc {b} — mã phía cổng là "
+                "nguồn đúng.",
+                f"- Tiền đã về đúng {b}: {where}, thực nhận {vnd(received)}; công nợ {b} còn mở "
+                f"{vnd(f['b_open_ar_vnd'])}.",
+                f"Ghi nhận tiền về cho {b} (công nợ chi tiết theo đơn {b}):",
+                *_journal_text(balanced(fix_b)),
+                f"Sửa liên kết payment trên OMS sang {b} và đánh dấu {b} đã thu.",
+                together,
+            ],
+            fix_b,
+        )
+    ]
+    if reopen:
+        actions.append(
+            make_action(
+                case_id,
+                2,
+                "book_correction",
+                owner,
+                BOOKKEEPER,
+                reopen,
+                [
+                    f"Đề xuất mở lại công nợ {a} (bị đóng nhầm bằng giao dịch của {b}):",
+                    *_journal_text(balanced(fix_a)),
+                    f"Căn cứ: sổ đã ghi {a} như đã thu theo {f['payment_id']}, nhưng giao dịch này "
+                    f"thuộc {b}; {a} không có giao dịch thu thành công nào"
+                    + (" khác." if not f["a_has_own_success"] else " (có giao dịch riêng)."),
+                    "Xác minh với thu ngân/kênh bán (biên lai, log POS) trước khi liên hệ khách; "
+                    "không thu khách khi chưa xác minh.",
+                    together,
+                ],
+                fix_a,
+            )
+        )
+    return actions
+
+
+def _payout_netting(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    marketplace = config.provider_name(f["provider_code"]) if f["provider_code"] else None
+    marketplace = marketplace or f["channel_code"]
+    return [
+        make_action(
+            case_id,
+            1,
+            "claim",
+            owner,
+            marketplace,
+            primary.exposure_vnd,
+            [
+                f"Kính gửi {marketplace},",
+                "",
+                f"Shop mã {primary.merchant_id} đề nghị hoàn khoản phạt {vnd(f['penalty_vnd'])} đã "
+                f"trừ trên {_stl(f)} ({', '.join(f['penalty_line_ids'])}) cho đơn "
+                f"{primary.order_id}:",
+                f"- Đơn giao lúc {_time(f['delivered_at'])}, trước hạn hẹn "
+                f"{_time(f['promise_deliver_by'])} (sớm {f['minutes_early']} phút): không trễ hẹn.",
+                f"- Đề nghị hoàn {vnd(primary.exposure_vnd)} vào kỳ quyết toán tới.",
+            ],
+        )
+    ]
+
+
+def _cash_short(
+    ctx: EvalContext, case_id: str, owner: str, primary: Signal
+) -> list[ProposedAction]:
+    f = dict(primary.facts)
+    order_id, shortage = primary.order_id, f["shortage_vnd"]
+    day = dmy(f["business_date"])
+    journal = [("138", shortage, 0), ("111", 0, shortage)]
+    return [
+        make_action(
+            case_id,
+            1,
+            "investigate",
+            owner,
+            "Quản lý cửa hàng (ca thu ngân)",
+            shortage,
+            [
+                f"Đề xuất truy soát thiếu quỹ tiền mặt — shop mã {primary.merchant_id}, "
+                f"ngày {day}:",
+                f"- Biên bản quỹ cuối ngày: phải có {vnd(f['expected_cash_vnd'])} (khớp tổng "
+                f"{len(f['day_payment_ids'])} giao dịch tiền mặt trong ngày: "
+                f"{', '.join(f['day_payment_ids'])}), đếm được {vnd(f['counted_cash_vnd'])}, "
+                f"thiếu {vnd(shortage)}.",
+                f"- Theo quy ước, phần thiếu gắn vào đơn tiền mặt lớn nhất trong ngày: {order_id} "
+                f"({vnd(f['customer_payable_vnd'])}).",
+                "- Đề nghị truy ca thu ngân (sổ giao ca, camera, tiền thối cho khách) và quyết "
+                "định thu ngân bồi hoàn hay ghi nhận thiếu quỹ.",
+            ],
+        ),
+        make_action(
+            case_id,
+            2,
+            "book_correction",
+            owner,
+            BOOKKEEPER,
+            shortage,
+            [
+                f"Đề xuất ghi nhận thiếu quỹ tiền mặt ngày {day} — gắn đơn {order_id}:",
+                *_journal_text(balanced(journal)),
+                f"Căn cứ: {f['drawer_id']} thiếu {vnd(shortage)} so với máy POS; sổ đang ghi quỹ "
+                f"111 đủ {vnd(f['cash_booked_vnd'])} cho đơn.",
+                "Treo phải thu khác chờ xử lý: thu ngân bồi hoàn → Nợ 111 / Có 138; xác định mất "
+                "→ Nợ 811 / Có 138.",
+            ],
+            journal,
+        ),
+    ]
+
+
 Builder = Callable[[EvalContext, str, str, Signal], list[ProposedAction]]
 
 BUILDERS: dict[str, Builder] = {
@@ -673,6 +952,11 @@ BUILDERS: dict[str, Builder] = {
     "WITHHOLDING_NOT_ACCRUED": _withholding,
     "PLATFORM_SUBSIDY_MISSING": _subsidy,
     "REFUND_NOT_SYNCED": _refund_not_synced,
+    "TRANSFER_UNMATCHED": _transfer_unmatched,
+    "CHARGEBACK": _chargeback,
+    "ORDER_MAPPING_ERROR": _mapping,
+    "PAYOUT_NETTING": _payout_netting,
+    "CASH_DRAWER_SHORT": _cash_short,
 }
 
 

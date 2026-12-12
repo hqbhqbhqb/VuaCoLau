@@ -55,7 +55,7 @@ class Signal:
     order_id: str
     merchant_id: str
     exposure_vnd: int  # + shop thiếu, − shop giữ thừa, 0 = chỉ sai sổ / đang về
-    # PAY-, TXN-, STL-, STL-xxxxx-nnn, BNK-, SHP-, JNL-, REF-…, CASH:<merchant>:<date>
+    # PAY-, TXN-, STL-, STL-xxxxx-nnn, BNK-, SHP-, JNL-, RFD-…, cash_drawer_daily:<merchant>/<date>
     evidence_ids: tuple[str, ...]
     facts: Mapping[str, Any]  # số liệu để giải thích (không chứa PII)
     case_key: str | None = None  # gom nhiều đơn vào 1 case (vd. cặp ORDER_MAPPING_ERROR)
@@ -99,3 +99,5 @@ class CaseResult:
     missing_evidence: tuple[str, ...] = ()
     # IN_TRANSIT: số tiền đang về (exposure vẫn 0); mã khác: 0
     in_transit_vnd: int = 0
+    # exposure của từng đơn trong ca (ca nhiều đơn, vd. ORDER_MAPPING_ERROR: B 0, A + phải trả)
+    order_exposures: dict[str, int] = field(default_factory=dict)
