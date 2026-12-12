@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import closing
 from dataclasses import dataclass, field, fields
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import pandas as pd
 
@@ -49,6 +49,8 @@ REFERENCE_TABLES: tuple[str, ...] = (
     "root_causes",
 )
 TABLES: tuple[str, ...] = DATA_TABLES + REFERENCE_TABLES
+
+T = TypeVar("T")
 
 _INT_COLUMN = re.compile(
     r"(_vnd|_bps|^sla_business_days|^cutoff_hour.*|^grace_business_days|^qty|^line_no"
@@ -159,6 +161,7 @@ class Dataset:
     _records: dict[str, list[dict[str, Any]]] = field(
         default_factory=dict, repr=False, compare=False
     )
+    _cache: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
     @property
     def contracts(self) -> pd.DataFrame:
@@ -181,12 +184,18 @@ class Dataset:
             self._records[name] = rows
         return self._records[name]
 
+    def cached(self, key: str, build: Callable[[], T]) -> T:
+        """Giá trị dẫn xuất (chỉ mục hợp đồng, liên kết…) tính một lần cho mỗi Dataset."""
+        if key not in self._cache:
+            self._cache[key] = build()
+        return self._cache[key]
+
     def row_counts(self) -> dict[str, int]:
         return {name: len(self.table(name)) for name in TABLES}
 
     def replace(self, **tables: pd.DataFrame) -> Dataset:
         """Bản sao với một số bảng được thay (dùng cho test xáo dòng)."""
-        values = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "_records"}
+        values = {f.name: getattr(self, f.name) for f in fields(self) if not f.name.startswith("_")}
         values.update(tables)
         return Dataset(**values)
 
