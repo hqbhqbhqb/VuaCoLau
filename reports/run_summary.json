@@ -1,0 +1,357 @@
+{
+  "summary_version": 1,
+  "as_of": "2026-12-02",
+  "generated_at": "2026-12-13T04:13:07+07:00",
+  "commit": "410e2ae6aa827226fcf0660b8684bf84f664fdba",
+  "source_dirty": false,
+  "scope": "all",
+  "runtime_seconds": 0.748,
+  "timings_seconds": {
+    "load": 0.277,
+    "evaluate": 0.404,
+    "store": 0.05,
+    "csv": 0.017
+  },
+  "orders": 2400,
+  "merchants": 40,
+  "cases": 2392,
+  "unclassified": 0,
+  "unclassified_orders": {},
+  "needs_review": {
+    "cases": 4,
+    "orders": 4,
+    "case_ids": [
+      "CASE-ORD-00223",
+      "CASE-ORD-01267",
+      "CASE-ORD-01475",
+      "CASE-ORD-02156"
+    ]
+  },
+  "exceptions": {
+    "orders": 367,
+    "cases": 359
+  },
+  "exposure_positive_vnd": 62569719,
+  "exposure_negative_vnd": -17436254,
+  "in_transit": {
+    "orders": 220,
+    "cases": 220,
+    "amount_vnd": 126448053
+  },
+  "by_primary_code": {
+    "DUPLICATE_CAPTURE": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": -9078128
+    },
+    "CANCEL_NOT_REFUNDED": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": -8358126
+    },
+    "CHARGEBACK": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 4715000,
+      "exposure_negative_vnd": 0
+    },
+    "COD_NOT_REMITTED": {
+      "orders": 25,
+      "cases": 25,
+      "exposure_positive_vnd": 19657460,
+      "exposure_negative_vnd": 0
+    },
+    "SETTLEMENT_LATE": {
+      "orders": 25,
+      "cases": 25,
+      "exposure_positive_vnd": 9743097,
+      "exposure_negative_vnd": 0
+    },
+    "FALSE_PAYMENT_SUCCESS": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 6442000,
+      "exposure_negative_vnd": 0
+    },
+    "PROVIDER_HOLD": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 10560034,
+      "exposure_negative_vnd": 0
+    },
+    "FEE_OVERCHARGE": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 257128,
+      "exposure_negative_vnd": 0
+    },
+    "SHIPPING_OMITTED": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 435000,
+      "exposure_negative_vnd": 0
+    },
+    "PAYOUT_NETTING": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 425000,
+      "exposure_negative_vnd": 0
+    },
+    "PARTIAL_PAYMENT": {
+      "orders": 18,
+      "cases": 18,
+      "exposure_positive_vnd": 1894000,
+      "exposure_negative_vnd": 0
+    },
+    "CASH_DRAWER_SHORT": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 1022000,
+      "exposure_negative_vnd": 0
+    },
+    "TRANSFER_UNMATCHED": {
+      "orders": 25,
+      "cases": 25,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "ORDER_MAPPING_ERROR": {
+      "orders": 16,
+      "cases": 8,
+      "exposure_positive_vnd": 7419000,
+      "exposure_negative_vnd": 0
+    },
+    "FEE_NOT_ACCRUED": {
+      "orders": 30,
+      "cases": 30,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "STALE_FEE_SCHEDULE": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "COMMISSION_NOT_ACCRUED": {
+      "orders": 25,
+      "cases": 25,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "WITHHOLDING_NOT_ACCRUED": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "PLATFORM_SUBSIDY_MISSING": {
+      "orders": 18,
+      "cases": 18,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "REFUND_NOT_SYNCED": {
+      "orders": 20,
+      "cases": 20,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "IN_TRANSIT": {
+      "orders": 220,
+      "cases": 220,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "NONE": {
+      "orders": 1813,
+      "cases": 1813,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "UNCLASSIFIED": {
+      "orders": 0,
+      "cases": 0,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    }
+  },
+  "by_priority": {
+    "P1": {
+      "orders": 30,
+      "cases": 30,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": -17436254
+    },
+    "P2": {
+      "orders": 173,
+      "cases": 173,
+      "exposure_positive_vnd": 55150719,
+      "exposure_negative_vnd": 0
+    },
+    "P3": {
+      "orders": 41,
+      "cases": 33,
+      "exposure_positive_vnd": 7419000,
+      "exposure_negative_vnd": 0
+    },
+    "P4": {
+      "orders": 123,
+      "cases": 123,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "P5": {
+      "orders": 220,
+      "cases": 220,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "P6": {
+      "orders": 1813,
+      "cases": 1813,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    }
+  },
+  "by_loss_stage": {
+    "excess": {
+      "orders": 30,
+      "cases": 30,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": -17436254
+    },
+    "realized": {
+      "orders": 30,
+      "cases": 30,
+      "exposure_positive_vnd": 5737000,
+      "exposure_negative_vnd": 0
+    },
+    "at_risk": {
+      "orders": 143,
+      "cases": 143,
+      "exposure_positive_vnd": 49413719,
+      "exposure_negative_vnd": 0
+    },
+    "unapplied": {
+      "orders": 25,
+      "cases": 25,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "allocation": {
+      "orders": 16,
+      "cases": 8,
+      "exposure_positive_vnd": 7419000,
+      "exposure_negative_vnd": 0
+    },
+    "accounting": {
+      "orders": 123,
+      "cases": 123,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "in_transit": {
+      "orders": 220,
+      "cases": 220,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "none": {
+      "orders": 1813,
+      "cases": 1813,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    }
+  },
+  "by_owner_team": {
+    "-": {
+      "orders": 2033,
+      "cases": 2033,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "bank_recon": {
+      "orders": 25,
+      "cases": 25,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "carrier_ops": {
+      "orders": 25,
+      "cases": 25,
+      "exposure_positive_vnd": 19657460,
+      "exposure_negative_vnd": 0
+    },
+    "marketplace_ops": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 425000,
+      "exposure_negative_vnd": 0
+    },
+    "merchant_finance": {
+      "orders": 156,
+      "cases": 156,
+      "exposure_positive_vnd": 1894000,
+      "exposure_negative_vnd": -8358126
+    },
+    "payment_ops": {
+      "orders": 131,
+      "cases": 123,
+      "exposure_positive_vnd": 39571259,
+      "exposure_negative_vnd": -9078128
+    },
+    "store_ops": {
+      "orders": 15,
+      "cases": 15,
+      "exposure_positive_vnd": 1022000,
+      "exposure_negative_vnd": 0
+    }
+  },
+  "by_aging_bucket": {
+    "trong_han": {
+      "orders": 220,
+      "cases": 220,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "1-7": {
+      "orders": 0,
+      "cases": 0,
+      "exposure_positive_vnd": 0,
+      "exposure_negative_vnd": 0
+    },
+    "8-30": {
+      "orders": 7,
+      "cases": 7,
+      "exposure_positive_vnd": 4287767,
+      "exposure_negative_vnd": 0
+    },
+    ">30": {
+      "orders": 58,
+      "cases": 58,
+      "exposure_positive_vnd": 35672824,
+      "exposure_negative_vnd": 0
+    },
+    "-": {
+      "orders": 2115,
+      "cases": 2107,
+      "exposure_positive_vnd": 22609128,
+      "exposure_negative_vnd": -17436254
+    }
+  },
+  "actions": {
+    "total": 469,
+    "by_type": {
+      "book_correction": 257,
+      "claim": 94,
+      "collect": 18,
+      "investigate": 70,
+      "refund": 30
+    },
+    "two_approvals": 275,
+    "changes_books": 257
+  }
+}
