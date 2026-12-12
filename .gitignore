@@ -236,3 +236,6 @@ data/work/
 !.env.example
 .venv/
 reports/*.csv
+
+# Dự án không dùng Supabase hay database trên cloud (xem AGENTS.md): chặn thư mục `supabase init` tạo ra.
+supabase/

@@ -35,3 +35,8 @@ jobs:
           if git ls-files | grep -E '^data/(raw|work)/|\.sqlite$|\.zip$|(^|/)\.env$'; then
             echo "::error::Dataset, SQLite, ZIP hoặc .env bị commit"; exit 1
           fi
+      - name: Guard - no Supabase folder (dự án không dùng database trên cloud)
+        run: |
+          if git ls-files | grep -E '(^|/)supabase/'; then
+            echo "::error::Dự án không dùng Supabase: bỏ thư mục supabase/ (xem AGENTS.md)"; exit 1
+          fi
