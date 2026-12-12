@@ -58,6 +58,7 @@ Kết quả đúng in `18/18 file khớp md5 + số dòng`. Đã giải nén r�
 | `make test` | Toàn bộ pytest (test cần dữ liệu tự skip nếu thiếu) |
 | `make test-unit` | `pytest -m "not data and not oracle"` (đúng phần CI chạy) |
 | `make oracle` | `pytest -m oracle -q` |
+| `python -m mra.cli forecast --check-practice` | Forecast 2.400 đơn → `reports/forecast.csv` (bị ignore), so với tập luyện tập: `practice match: 50/50` |
 | `make pipeline` | Chạy 2.400 đơn, ghi `reports/run_summary.json` |
 | `make demo-slice` | In kết quả ORD-00047 và ORD-02186 |
 | `make run` | Mở app Streamlit (`AI_MODE=cache`) |
