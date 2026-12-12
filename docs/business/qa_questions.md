@@ -55,5 +55,5 @@ Người soạn: Minh Bùi (BA) · Người duyệt: Duy · Cập nhật: 12/12/
 
 | # | Ngày gửi | Trả lời của BTC (tóm tắt + link) | Ngày trả lời | Mặc định có đổi không | Việc cần sửa (METHOD / oracle / code) |
 |---|---|---|---|---|---|
-| Q15 | Không gửi (đã có trả lời) | [ĐIỀN: tóm tắt trả lời + link nguồn] | [ĐIỀN] | [ĐIỀN: Giữ / Đổi] | [ĐIỀN] |
-| Q17 | Không gửi (đã có trả lời) | [ĐIỀN: tóm tắt trả lời + link nguồn] | [ĐIỀN] | [ĐIỀN: Giữ / Đổi] | [ĐIỀN] |
+| Q15 | Không gửi (Bảo hỏi trực tiếp) | Quy định chỉ cấm để lộ dataset cho người ngoài; được đưa dataset cho trợ lý AI đọc. Trả lời qua tin nhắn, có ảnh chụp | 12/12 | Có: bỏ giới hạn "chỉ schema và vài dòng đã che" cho trợ lý AI. Dùng tài khoản riêng, tắt cho phép huấn luyện, không chia sẻ link chat | Không đổi code; sản phẩm vẫn che PII |
+| Q17 | Không gửi | Không giới hạn dung lượng file nộp; cách nộp link GitHub và video công bố cùng link nộp bài (thông báo chung) | 12/12 | Giữ: MP4 trong ZIP. Chờ hướng dẫn nộp | Không |
