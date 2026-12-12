@@ -40,6 +40,17 @@ Bộ dữ liệu là tài liệu mật của cuộc thi, **không** nằm trong 
 make setup ZIP="<đường dẫn ZIP chính thức>"
 ```
 
+Lệnh này:
+
+1. giải nén ZIP vào `data/raw/` (chặn mục có đường dẫn thoát ra ngoài thư mục);
+2. kiểm 18 file CSV (14 trong `data/`, 4 trong `reference/`) theo `_manifest.json`: md5 và số dòng
+   không tính header — lệch thì dừng và in tên file, giá trị kỳ vọng/thực tế;
+3. kiểm `revenue_assurance.sqlite` đủ bảng, số dòng khớp manifest;
+4. copy SQLite sang `data/work/` (hoặc `MRA_DATA_DIR`); engine chỉ mở bản này ở chế độ chỉ đọc.
+
+Kết quả đúng in `18/18 file khớp md5 + số dòng`. Đã giải nén rồi thì chạy `make setup` (không `ZIP`)
+để kiểm lại. `data/raw/`, `data/work/`, `*.zip`, `*.sqlite` đều nằm trong `.gitignore`.
+
 ## 4. Chạy
 
 | Lệnh | Việc |
