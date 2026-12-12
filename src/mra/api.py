@@ -18,7 +18,7 @@ from mra import config, loader
 from mra.evaluate.classifier import case_for_order, merchant_cases, unclassified_orders
 from mra.evaluate.context import context_for
 from mra.forecast import forecasts_for
-from mra.linking import Links, links_for
+from mra.linking import Links, classify_bank_lines, links_for
 from mra.loader import Dataset
 from mra.store import Store
 from mra.types import CaseResult, Forecast, ScopeError
@@ -27,6 +27,7 @@ __all__ = [
     "ScopeError",
     "approve",
     "audit_log",
+    "bank_lines",
     "case",
     "exception_queue",
     "forecast",
@@ -148,13 +149,23 @@ def _loads(text: str) -> Any:
 
 
 def case(order_id: str, merchant_id: str) -> dict[str, Any]:
-    """Ca của đơn: mã chính, exposure, owner, ưu tiên, tuổi nợ, bằng chứng, đề xuất + trạng thái."""
+    """Ca của đơn: mã chính, exposure, owner, ưu tiên, tuổi nợ, bằng chứng, đề xuất + trạng thái.
+
+    ``exposure_vnd`` là exposure của chính đơn được hỏi; ca nhiều đơn (cặp ORDER_MAPPING_ERROR)
+    có thêm tổng của ca ở ``case_exposure_vnd`` (con số hàng đợi dùng để sắp).
+    """
     result = _case_result(order_id, merchant_id)
     kb = store()
     rows = kb.sync_case(result)
     root = context_for(dataset()).root_cause(result.primary_code)
-    data = {key: _plain(value) for key, value in asdict(result).items() if key != "actions"}
+    data = {
+        key: _plain(value)
+        for key, value in asdict(result).items()
+        if key not in ("actions", "order_exposures")
+    }
     data["order_id"] = order_id
+    data["case_exposure_vnd"] = result.exposure_vnd
+    data["exposure_vnd"] = result.order_exposures.get(order_id, result.exposure_vnd)
     data["primary_name"] = root["name_vi"]
     data["actions"] = [
         _action_view(rows[a.action_id], kb.approvals(a.action_id)) for a in result.actions
@@ -258,6 +269,35 @@ def merchant_overview(merchant_id: str) -> dict[str, Any]:
         "unclassified_count": len(unclassified),
         "top_actions": exception_queue(merchant_id)[:3],
     }
+
+
+def bank_lines(merchant_id: str, kinds: str | list[str] | None = None) -> list[dict[str, Any]]:
+    """Dòng sao kê của merchant đã phân loại (03 §5.4), sắp theo (ngày ghi sổ, mã dòng).
+
+    ``kind``: payout, interest, account_fee, owner_capital, chargeback_debit, unapplied_credit,
+    unknown. ``revenue`` chỉ đúng với payout; ``aml_flag`` đánh dấu tiền vào lớn từ chính chủ.
+    Không trả đối tác, nội dung, số tài khoản (có thể chứa tên người).
+    """
+    require_merchant(merchant_id)
+    links = _links()
+    wanted = None if kinds is None else _wanted(kinds)
+    rows = []
+    for line_id, kind in classify_bank_lines(dataset()).items():
+        line = links.bank_lines[line_id]
+        if line["merchant_id"] != merchant_id or (wanted is not None and kind.kind not in wanted):
+            continue
+        rows.append(
+            {
+                "statement_line_id": line_id,
+                "booking_date": _plain(line["booking_date"]),
+                "amount_vnd": line["amount_vnd"],
+                "kind": kind.kind,
+                "revenue": kind.revenue,
+                "aml_flag": kind.aml_flag,
+                "settlement_id": links.bank_settlement.get(line_id),
+            }
+        )
+    return sorted(rows, key=lambda r: (r["booking_date"] or "", r["statement_line_id"]))
 
 
 def _require_action(action_id: str, merchant_id: str) -> dict[str, Any]:

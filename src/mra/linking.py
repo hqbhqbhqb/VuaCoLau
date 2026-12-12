@@ -260,3 +260,78 @@ def build_links(ds: Dataset) -> Links:
 def links_for(ds: Dataset) -> Links:
     """``build_links`` một lần cho mỗi Dataset."""
     return ds.cached("linking.links", lambda: build_links(ds))
+
+
+# ---------------------------------------------------------------------------
+# Phân loại dòng sao kê (03 §5.4)
+# ---------------------------------------------------------------------------
+PAYOUT = "payout"  # có e2e khớp settlements.bank_reference
+INTEREST = "interest"  # ghi có, không e2e, đối tác = ngân hàng của merchant
+ACCOUNT_FEE = "account_fee"  # ghi nợ, không e2e, đối tác = ngân hàng của merchant
+OWNER_CAPITAL = "owner_capital"  # ghi có, không e2e, đối tác = chủ tài khoản của merchant (AML)
+CHARGEBACK_DEBIT = "chargeback_debit"  # ghi nợ, không e2e, đối tác = nhà cung cấp thẻ
+UNAPPLIED_CREDIT = "unapplied_credit"  # ghi có, không e2e, đối tác khác → TRANSFER_UNMATCHED
+UNKNOWN = "unknown"  # còn lại (e2e không khớp settlement, ghi nợ lạ…): cần người xem
+
+BANK_LINE_KINDS = (
+    PAYOUT, INTEREST, ACCOUNT_FEE, OWNER_CAPITAL, CHARGEBACK_DEBIT, UNAPPLIED_CREDIT, UNKNOWN
+)
+CARD_METHOD = "CARD"
+
+
+@dataclass(frozen=True)
+class BankLineClass:
+    kind: str
+    revenue: bool  # chỉ payout là tiền bán hàng; lãi, phí TK, góp vốn… không phải doanh thu
+    aml_flag: bool = False  # "tiền vào lớn từ chính chủ" [ĐỀ tr.11]
+
+
+def _norm(value: Any) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
+def classify_bank_lines(ds: Dataset) -> dict[str, BankLineClass]:
+    """Loại của mọi dòng sao kê theo dấu số tiền, có/không e2e và đối tác so với dữ liệu chủ.
+
+    Không đọc ``description`` hay tiền tố ``bank_ref`` (03 §5.4) — chúng chỉ để hiển thị.
+    Đối tác so (không phân biệt hoa thường, khoảng trắng) với: ``merchants.bank_name`` (ngân
+    hàng), ``bank_accounts.account_name`` / ``merchants.bank_account_name`` (chính chủ), và nhà
+    cung cấp của hợp đồng thẻ của merchant (``merchant_provider_contracts``).
+    """
+
+    def build() -> dict[str, BankLineClass]:
+        links = links_for(ds)
+        banks: dict[str, str] = {}
+        owners: dict[str, set[str]] = defaultdict(set)
+        for m in ds.records("merchants"):
+            banks[m["merchant_id"]] = _norm(m.get("bank_name"))
+            if m.get("bank_account_name"):
+                owners[m["merchant_id"]].add(_norm(m["bank_account_name"]))
+        for account in ds.records("bank_accounts"):
+            owners[account["merchant_id"]].add(_norm(account.get("account_name")))
+        card_providers: dict[str, set[str]] = defaultdict(set)
+        for c in ds.records("merchant_provider_contracts"):
+            if c["method_code"] == CARD_METHOD:
+                card_providers[c["merchant_id"]].add(_norm(c["provider_code"]))
+        out: dict[str, BankLineClass] = {}
+        for line_id in sorted(links.bank_lines):
+            line = links.bank_lines[line_id]
+            merchant, amount = line["merchant_id"], line["amount_vnd"]
+            party = _norm(line.get("counterparty"))
+            if line_id in links.bank_settlement:
+                out[line_id] = BankLineClass(PAYOUT, revenue=True)
+            elif clean_key(line.get("end_to_end_id")):
+                out[line_id] = BankLineClass(UNKNOWN, revenue=False)
+            elif party and party == banks.get(merchant):
+                out[line_id] = BankLineClass(INTEREST if amount > 0 else ACCOUNT_FEE, False)
+            elif amount > 0 and party in owners[merchant]:
+                out[line_id] = BankLineClass(OWNER_CAPITAL, revenue=False, aml_flag=True)
+            elif amount < 0 and party in card_providers[merchant]:
+                out[line_id] = BankLineClass(CHARGEBACK_DEBIT, revenue=False)
+            elif amount > 0:
+                out[line_id] = BankLineClass(UNAPPLIED_CREDIT, revenue=False)
+            else:
+                out[line_id] = BankLineClass(UNKNOWN, revenue=False)
+        return out
+
+    return ds.cached("linking.bank_line_classes", build)

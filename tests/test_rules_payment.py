@@ -366,9 +366,9 @@ def test_none_evidence_e01(rapi):
         ("ORD-00104", "MCH-040", "CASH_DRAWER_SHORT"),
     ],
 )
-def test_orders_of_pending_rule_families_are_never_none(rapi, order_id, merchant_id, family):
-    with pytest.raises(NotImplementedError, match=family):
-        rapi.case(order_id, merchant_id)
+def test_orders_of_group_c_families_are_never_none(rapi, order_id, merchant_id, family):
+    # Sổ của các đơn này khớp; trước DEV-10 chúng bị chặn khỏi NONE, nay có mã riêng.
+    assert rapi.case(order_id, merchant_id)["primary_code"] == family
 
 
 @pytest.mark.data
