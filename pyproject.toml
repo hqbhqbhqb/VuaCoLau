@@ -12,7 +12,7 @@ dependencies = [
     "pandas>=2.1",
     "streamlit>=1.32",
     "pydantic>=2.5",
-    "anthropic>=0.40",
+    "anthropic>=2.20",
     "pyyaml>=6.0",
     "python-dotenv>=1.0",
 ]

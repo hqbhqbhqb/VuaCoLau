@@ -8,7 +8,8 @@
 - Engine đã đủ 22 mã (nhóm luật A, B, C) và phần quản trị.
 - `make pipeline` chạy 2.400 đơn trong dưới 1 giây: 0 đơn UNCLASSIFIED, 4 ca `needs_review`.
 - App mới có trang chủ và trang Chi tiết ca bản tối thiểu.
-- Chưa có phần AI (`src/mra/ai/`).
+- Phần AI mới có tham số gọi model (`src/mra/ai/config.py`) và lệnh thử khóa `make ai-ping`;
+  chưa có client, cache và prompt (AI-04…06).
 
 ## 2. Chạy từ đầu (máy trống)
 
@@ -16,6 +17,7 @@ Cần:
 
 - Python 3.11 trở lên, GNU make, bash, git. Trên Windows dùng Git Bash hoặc WSL.
 - Không cần API key. Mọi lệnh dưới đây chạy với `AI_MODE=off` hoặc `cache`, không gọi mạng.
+  Chỉ `make ai-ping` và `AI_MODE=live` cần khóa (README, mục Khóa Claude API).
 
 ```bash
 git clone https://github.com/hqbhqbhqb/VuaCoLau.git
@@ -83,7 +85,7 @@ Ghi chú:
 Sau khi merge 4 PR QA đang mở (#1, #3, #8, #5; xem mục 3):
 
 - Đã thử gộp cục bộ trên `ddd203b`: không xung đột.
-- `make test` kỳ vọng `294 passed, 1 xfailed`. Xfail là `tests/test_isolation.py::test_evidence_pack_is_scoped`, chờ AI-05 vì chưa có `mra.ai`.
+- `make test` kỳ vọng `294 passed, 1 xfailed`. Xfail là `tests/test_isolation.py::test_evidence_pack_is_scoped`, chờ AI-05 vì chưa có `mra.ai.evidence`.
 - `make lint` sẽ báo 4 lỗi thứ tự import (mục 5).
 
 ## 3. Nhánh và PR đang mở
@@ -104,7 +106,7 @@ Các nhánh `task/DEV-*` còn trên remote đều đã merge, xóa được.
 | DEV-14 · Trang Chi tiết ca + hộp phê duyệt + panel AI (Đức Anh, hạn 19/12) | ~30% (ước) | (1) Hiện cờ `needs_review` + `missing_evidence`. (2) Hoàn thiện dải 5 cột cho 4 ca demo (ORD-00047, ORD-02186, ORD-00373, ORD-01319). (3) Thêm trang `5_Phe_duyet.py` liệt kê đề xuất đang chờ của merchant. (4) Panel AI, sau AI-06 | `app/pages/3_Chi_tiet_ca.py`; `api.case`, `api.money_path`, `api.approve`, `api.eligible_approvers`, `api.edit_draft`, `api.audit_log` |
 | UI-06 · Trang Audit + Đồng ý (Hiếu) | API đã có, UI chưa làm | Xem các hàm api ngay dưới bảng | `app/pages/6_Audit.py`, `app/pages/7_Dong_y.py`; `src/mra/api.py` |
 | QA-07 · `signal_counts.yaml` (Hiếu) | Chưa có file | Đếm độc lập rồi so với `by_primary_code` trong `reports/run_summary.json`; xác nhận FALSE_PAYMENT_SUCCESS (mục 5) | `tests/oracle/signal_counts.yaml` |
-| AI-04/05/06 (Duy, Hiếu) | Chưa có `src/mra/ai/` | `make check-cache`, `make export-prompts` còn TODO. Test xfail `test_evidence_pack_is_scoped` tự chuyển thành pass khi có `mra.ai` | `Makefile`, `src/mra/ai/` |
+| AI-04/05/06 (Duy, Hiếu) | `src/mra/ai/` mới có `config.py` (model, effort, max_tokens, timeout, fallback, giá) và `ping.py` | `make check-cache`, `make export-prompts` còn TODO. Test xfail `test_evidence_pack_is_scoped` tự chuyển thành pass khi có `mra.ai.evidence.build_pack` | `Makefile`, `src/mra/ai/` |
 
 Hàm api cho UI-06:
 
