@@ -17,7 +17,7 @@ PY ?= $(if $(wildcard $(VENV_BIN)/python*),$(VENV_BIN)/python,python3)
 # Mặc định cho demo và giám khảo: chỉ đọc ai_cache/, không gọi mạng.
 AI_MODE ?= cache
 
-.PHONY: help install setup test test-unit oracle pipeline demo-slice run check-cache export-prompts lint
+.PHONY: help install setup test test-unit oracle pipeline demo-slice run ai-ping check-cache export-prompts lint
 
 help:
 	@echo "make install                 Tạo .venv và cài gói (kèm pytest, ruff)"
@@ -28,6 +28,7 @@ help:
 	@echo "make pipeline                Chạy 2.400 đơn: reports/run_summary.json, order_results.csv, bảng cases"
 	@echo "make demo-slice              In 3 ca demo: ORD-00047, ORD-02186 (MCH-018), ORD-00373 (MCH-011)"
 	@echo "make run                     Mở app Streamlit (AI_MODE=cache)"
+	@echo "make ai-ping                 Thử khóa Claude bằng 1 request rất nhỏ (dưới 0,01 USD)"
 	@echo "make check-cache             Kiểm ai_cache/ khớp hash prompt + schema"
 	@echo "make export-prompts          Sinh Prompt Engineering Document từ code"
 
@@ -60,6 +61,10 @@ demo-slice:
 
 run:
 	AI_MODE=$(AI_MODE) $(PY) -m streamlit run app/Home.py
+
+# Gọi API thật nên tự đặt AI_MODE=live. Cần khóa: xem README, mục Khóa Claude API.
+ai-ping:
+	AI_MODE=live $(PY) -m mra.ai.ping
 
 check-cache:
 	@echo "TODO AI-04: kiểm mọi file trong ai_cache/ khớp hash prompt và schema hiện tại"
