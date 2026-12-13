@@ -62,6 +62,7 @@ Kết quả đúng in `18/18 file khớp md5 + số dòng`. Đã giải nén r�
 | `make pipeline` | Chạy 2.400 đơn (< 60 giây): `reports/run_summary.json` (số đơn theo mã chính và nhóm ưu tiên, exposure dương/âm, IN_TRANSIT, UNCLASSIFIED, commit), `reports/order_results.csv` (bị ignore) và bảng `cases`/`actions` trong `data/work/results.sqlite`. Thoát mã 1 nếu còn đơn UNCLASSIFIED |
 | `make demo-slice` | In 3 ca demo: ORD-00047, ORD-02186 (MCH-018) và ORD-00373 (MCH-011) |
 | `make run` | Mở app Streamlit (`AI_MODE=cache`) |
+| `make ai-ping` | Thử khóa Claude bằng 1 request rất nhỏ, dưới 0,01 USD (cần khóa, xem mục 5) |
 | `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |
 | `make export-prompts` | Sinh Prompt Engineering Document |
 
@@ -69,6 +70,29 @@ Kết quả đúng in `18/18 file khớp md5 + số dòng`. Đã giải nén r�
 
 Sao chép `.env.example` thành `.env`. Tham số nghiệp vụ (ngày chốt, ngưỡng duyệt, ân hạn…) nằm trong
 `src/mra/config.py`.
+Tham số gọi Claude (model, effort, max_tokens, timeout) nằm trong `src/mra/ai/config.py`.
+
+### Khóa Claude API
+
+Chỉ người chạy `AI_MODE=live` (gọi Claude thật, ví dụ để tạo `ai_cache/`) mới cần khóa. App, test,
+CI và giám khảo dùng `AI_MODE=cache` hoặc `off`: không gọi mạng, không cần khóa.
+
+1. Đăng nhập theo một trong hai cách:
+   - `ant auth login`: đăng nhập Claude Console trên trình duyệt, không phải cất khóa; SDK tự dùng
+     tài khoản này. Cài `ant` trên macOS: `brew install anthropics/tap/ant`. Windows chưa có bản
+     cài sẵn: dùng WSL, hoặc dùng cách khóa API bên dưới.
+   - Khóa API: tạo trên Console, mục API keys, đặt tên theo người dùng để thu hồi riêng được. Mở
+     `.env` và điền `ANTHROPIC_API_KEY=<khóa>`, không dấu cách, không ngoặc.
+2. Chạy `make ai-ping`. Kết quả đúng in `Xong: khóa dùng được.` cùng chi phí ước tính. Nếu lỗi, lệnh
+   in nguyên nhân và việc cần làm.
+
+Giữ khóa an toàn:
+
+- Chỉ để khóa trong `.env` của repo. Không đặt khóa làm biến môi trường chung của máy: công cụ khác
+  trên máy có thể dùng khóa và trừ vào credit của nhóm.
+- Không dán khóa vào code, chat, issue, PR hay ảnh chụp màn hình. CI và `make test` báo lỗi nếu
+  repo có chuỗi giống khóa.
+- Lộ khóa thì thu hồi ngay trên Console rồi tạo khóa mới.
 
 ## 6. Cấu trúc repo
 
