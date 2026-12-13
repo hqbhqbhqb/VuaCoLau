@@ -1,7 +1,10 @@
-"""Chi tiết ca (DEV-07, bản tối thiểu — DEV-14 hoàn thiện).
+"""Chi tiết ca (DEV-07, DEV-14).
 
-- Merchant lấy từ ``st.session_state["merchant_id"]`` (UI-01 sẽ khóa phạm vi); chưa có thì chọn tạm.
-- Dải "đường đi của tiền": Đơn → Thu tiền/COD → Settlement → Sao kê → Sổ.
+- Merchant lấy từ ``st.session_state["merchant_id"]`` (UI-01 sẽ khóa phạm vi); chưa có thì chọn tạm
+  (mặc định theo ``?merchant=`` khi mở từ trang Phê duyệt).
+- Ca cần người xem lại thì hiện cờ và phần bằng chứng còn thiếu.
+- Dải "đường đi của tiền": Đơn → Thu tiền/COD → Settlement → Sao kê → Sổ. Đơn chuyển khoản chưa
+  gắn được báo có thì cột Sao kê hiện các dòng báo có ứng viên.
 - Đề xuất + nháp; chọn người duyệt theo luật 03 §5.5 (``api.eligible_approvers``) → trạng thái +
   nhật ký audit. Không có nút "thực hiện".
 - Mọi dữ liệu lấy qua ``mra.api`` kèm ``merchant_id``; trang không đọc SQLite trực tiếp.
@@ -15,7 +18,7 @@ import streamlit as st
 
 from mra import api
 from mra.config import AS_OF
-from mra.fmt import dmy, vnd
+from mra.fmt import action_type, dmy, vnd
 
 st.set_page_config(page_title="Chi tiết ca", layout="wide")
 st.title("Chi tiết ca")
@@ -31,7 +34,8 @@ def _d(text: str | None) -> str:
 merchant_id = st.session_state.get("merchant_id")
 if not merchant_id:
     merchants = api.merchant_ids()
-    default = merchants.index("MCH-018") if "MCH-018" in merchants else 0
+    wanted = st.query_params.get("merchant", "MCH-018")
+    default = merchants.index(wanted) if wanted in merchants else 0
     merchant_id = st.selectbox("Merchant (tạm, UI-01 sẽ khóa phạm vi)", merchants, index=default)
 else:
     st.caption(f"Merchant: **{merchant_id}**")
@@ -73,6 +77,9 @@ else:
     cols[4].metric("Kiểm lại", _d(case["next_check_date"]))
     if case["secondary_codes"]:
         st.caption("Mã phụ: " + ", ".join(case["secondary_codes"]))
+    if case["needs_review"]:
+        missing = "; ".join(case["missing_evidence"]) or "bằng chứng chưa đủ để kết luận"
+        st.warning(f"Cần người xem lại: {missing}.")
 
 # ---------------------------------------------------------------------------
 # Đường đi của tiền
@@ -118,6 +125,17 @@ with stages[3].container(border=True):
         for b in path["bank_lines"]:
             st.write(f"Báo có {vnd(b['amount_vnd'])}")
             st.caption(f"{b['statement_line_id']} · {_d(b['booking_date'])}")
+    elif path["bank_candidates"]:
+        window = path["transfer_window"]
+        st.write("Báo có chưa gắn vào đơn:")
+        for b in path["bank_candidates"]:
+            shared = " · cũng khớp đơn khác" if b["shared"] else ""
+            st.write(f"{b['statement_line_id']}: {vnd(b['amount_vnd'])}")
+            st.caption(f"ngày {_d(b['booking_date'])}{shared}")
+        st.caption(
+            f"Ứng viên: cùng shop, đúng số khách phải trả, từ {_d(window['start'])} "
+            f"đến {_d(window['end'])}"
+        )
     else:
         st.warning("Chưa có báo có")
 
@@ -159,7 +177,8 @@ if not case["actions"]:
 for action in case["actions"]:
     with st.container(border=True):
         st.markdown(
-            f"**{action['type']}** → {action['recipient']} · {vnd(action['amount_vnd'])} · "
+            f"**{action_type(action['type'])}** → {action['recipient']} · "
+            f"{vnd(action['amount_vnd'])} · "
             f"{action['required_approvals']} người duyệt · "
             f"{'đổi sổ' if action['changes_books'] else 'không đổi sổ'} · "
             f"trạng thái `{action['status']}`"

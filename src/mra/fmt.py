@@ -4,6 +4,16 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+# Tên việc của đề xuất bằng lời thường, cho chủ shop (ActionType trong mra.types).
+ACTION_TYPE_VI = {
+    "claim": "Đòi tiền",
+    "refund": "Hoàn tiền cho khách",
+    "book_correction": "Điều chỉnh sổ",
+    "wait": "Chờ",
+    "investigate": "Kiểm tra",
+    "collect": "Thu thêm",
+}
+
 
 def vnd(amount: int | None, signed: bool = False, unit: str = " đ") -> str:
     """``418460`` → ``"418.460 đ"``; ``signed=True`` thêm dấu ``+`` cho số dương."""
@@ -18,3 +28,8 @@ def dmy(value: date | datetime | None) -> str:
     if value is None:
         return "—"
     return value.strftime("%d/%m/%Y")
+
+
+def action_type(code: str) -> str:
+    """``"claim"`` → ``"Đòi tiền"``; mã lạ giữ nguyên."""
+    return ACTION_TYPE_VI.get(code, code)
