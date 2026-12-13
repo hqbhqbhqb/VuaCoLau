@@ -18,6 +18,8 @@ Cần:
 - Python 3.11 trở lên, GNU make, bash, git. Trên Windows dùng Git Bash hoặc WSL.
 - Không cần API key. Mọi lệnh dưới đây chạy với `AI_MODE=off` hoặc `cache`, không gọi mạng.
   Chỉ `make ai-ping` và `AI_MODE=live` cần khóa (README, mục Khóa Claude API).
+  Khóa của nhóm do Đức Anh giữ; `make ai-ping` đã chạy được với khóa này ngày 13/12/2026.
+  Cần khóa thì xin Đức Anh qua tin nhắn riêng rồi lưu vào `.env`.
 
 ```bash
 git clone https://github.com/hqbhqbhqb/VuaCoLau.git
