@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
@@ -28,6 +28,7 @@ class InvestigationCall:
     result: dict[str, Any] | None = None
     error: str | None = None
     violations: tuple[str, ...] = ()
+    estimated_cost_usd: float = 0.0
 
 
 def _fallback(
@@ -55,7 +56,7 @@ def _scope_matches(evidence: dict[str, Any]) -> bool:
 
 def _record(
     store: Store, evidence: dict[str, Any], key: str, response: Any, error: str | None
-) -> None:
+) -> float:
     usage = getattr(response, "usage", None)
     counts = tuple(
         getattr(usage, field, None) or 0
@@ -66,6 +67,7 @@ def _record(
             "cache_read_input_tokens",
         )
     )
+    cost = ai.estimate_usd(usage)
     with store.connect() as conn:
         conn.execute(
             """
@@ -81,10 +83,31 @@ def _record(
                 getattr(response, "model", None) or ai.MODEL,
                 key,
                 *counts,
-                ai.estimate_usd(usage),
+                cost,
                 error,
             ),
         )
+    return cost
+
+
+def review_result(
+    source: Literal["cache", "live"],
+    result: InvestigationResult,
+    evidence: dict[str, Any],
+    pii_directory: Directory | None,
+) -> InvestigationCall:
+    report = check(
+        result.model_dump(mode="json"),
+        evidence,
+        evidence["rule_result"],
+        pii_directory=pii_directory,
+    )
+    # Bất đồng nghiệp vụ được hiển thị cạnh rule để người duyệt quyết định.
+    # Các vi phạm an toàn khác không được hiển thị hoặc lưu như kết quả AI.
+    if report.passed or report.violations == ("G7",):
+        return InvestigationCall(source, report.final, violations=report.violations)
+    error = "cache_guardrail" if source == "cache" else "guardrail"
+    return InvestigationCall("fallback", report.final, error, report.violations)
 
 
 def investigate(
@@ -94,6 +117,7 @@ def investigate(
     directory: Path | None = None,
     client: Any = None,
     store: Store | None = None,
+    prompt: cache.Prompt | None = None,
 ) -> InvestigationCall:
     """Đọc gói từ AI-05; truyền danh bạ cục bộ (không gửi model) khi gọi live.
 
@@ -106,21 +130,13 @@ def investigate(
     if not _scope_matches(evidence) or find_leaks(evidence, pii_directory):
         return _fallback(evidence, "unsafe_evidence", pii_directory)
 
-    prompt = cache.load_prompt()
+    prompt = prompt if prompt is not None else cache.load_prompt()
     key = prompt.identity.key(evidence)
     destination = directory if directory is not None else config.AI_CACHE_DIR
     if mode == "cache":
         cached = cache.get(destination, key, prompt.identity)
         if cached is not None:
-            report = check(
-                cached.model_dump(mode="json"),
-                evidence,
-                evidence["rule_result"],
-                pii_directory=pii_directory,
-            )
-            if report.passed:
-                return InvestigationCall("cache", report.final)
-            return InvestigationCall("fallback", report.final, "cache_guardrail", report.violations)
+            return review_result("cache", cached, evidence, pii_directory)
         return _fallback(evidence, "cache_miss", pii_directory)
 
     if pii_directory is None:
@@ -142,18 +158,7 @@ def investigate(
             outcome = _fallback(evidence, response.stop_reason, pii_directory)
         else:
             parsed = InvestigationResult.model_validate(raw.parse().parsed_output, strict=True)
-            report = check(
-                parsed.model_dump(mode="json"),
-                evidence,
-                evidence["rule_result"],
-                pii_directory=pii_directory,
-            )
-            if report.passed:
-                outcome = InvestigationCall("live", report.final)
-            else:
-                outcome = InvestigationCall(
-                    "fallback", report.final, "guardrail", report.violations
-                )
+            outcome = review_result("live", parsed, evidence, pii_directory)
     except anthropic.APITimeoutError:
         outcome = _fallback(evidence, "timeout", pii_directory)
     except (ValidationError, json.JSONDecodeError):
@@ -161,7 +166,8 @@ def investigate(
     except (anthropic.AnthropicError, TypeError):
         outcome = _fallback(evidence, "api_error", pii_directory)
 
-    _record(run_store, evidence, key, response, outcome.error)
+    cost = _record(run_store, evidence, key, response, outcome.error)
+    outcome = replace(outcome, estimated_cost_usd=cost)
     if outcome.source == "live":
         try:
             cache.save(
@@ -171,5 +177,5 @@ def investigate(
                 InvestigationResult.model_validate(outcome.result),
             )
         except OSError:
-            return InvestigationCall("live", outcome.result, "cache_write_error")
+            return replace(outcome, error="cache_write_error")
     return outcome

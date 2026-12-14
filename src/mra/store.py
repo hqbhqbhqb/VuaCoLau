@@ -1,6 +1,7 @@
 """Kho kết quả + trạng thái app: ``results.sqlite`` (DEV-07).
 
-Bảng: ``cases``, ``actions``, ``approvals``, ``audit_events``, ``consents``, ``ai_runs``.
+Bảng: ``cases``, ``actions``, ``approvals``, ``audit_events``, ``consents``,
+``ai_runs`` và ``ai_results``.
 File riêng nằm trong ``data/work/`` (bị ignore). SQLite gốc của BTC chỉ đọc.
 
 - Ca và đề xuất do engine tính lại mỗi lần; trạng thái duyệt được giữ nguyên.
@@ -115,6 +116,19 @@ CREATE TABLE IF NOT EXISTS ai_runs (
     cache_read_tokens INTEGER NOT NULL,
     estimated_cost_usd REAL NOT NULL,
     error TEXT
+);
+CREATE TABLE IF NOT EXISTS ai_results (
+    merchant_id TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    case_id TEXT NOT NULL,
+    cache_key TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    source TEXT NOT NULL,
+    result_json TEXT,
+    error TEXT,
+    violations_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (merchant_id, order_id, cache_key, mode)
 );
 CREATE INDEX IF NOT EXISTS idx_actions_case ON actions(case_id);
 CREATE INDEX IF NOT EXISTS idx_consents_merchant ON consents(merchant_id, purpose);

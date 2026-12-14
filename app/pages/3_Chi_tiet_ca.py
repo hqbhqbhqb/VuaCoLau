@@ -168,6 +168,40 @@ if case is None:
 st.markdown("#### Bằng chứng")
 st.write(" · ".join(f"`{i}`" for i in case["evidence_ids"]))
 
+st.markdown("#### Phân tích AI")
+analysis = api.ai_analysis(order_id, merchant_id)
+result = analysis["result"]
+if result is None:
+    st.info("Chưa có phân tích AI. Xem bằng chứng và đề xuất của hệ thống bên dưới.")
+else:
+    summary = st.columns(2)
+    summary[0].metric("Kết luận hệ thống", case["primary_code"])
+    summary[1].metric("Kết luận AI", result["primary_root_cause"])
+    if "G7" in analysis["violations"]:
+        st.warning("AI và hệ thống chưa đồng thuận. Kết luận hệ thống là mặc định.")
+    elif result["status"] == "human_review":
+        st.warning("AI đề nghị người duyệt xem lại.")
+    st.text(result["owner_summary_vi"])
+    for step in result["reasoning_steps"]:
+        st.text(step["text_vi"])
+        st.caption(" · ".join(step["evidence_ids"]))
+    draft = result["proposed_action"]["draft_text_vi"]
+    if draft:
+        st.text("Nháp gợi ý từ AI")
+        st.text(draft)
+    request_labels = {
+        "bank_candidates": "Sao kê ứng viên",
+        "cod_waybill": "Vận đơn COD",
+        "refunds_chargebacks": "Hoàn tiền và tranh chấp",
+        "ledger": "Sổ kế toán",
+        "tickets": "Yêu cầu hỗ trợ",
+    }
+    if result["evidence_requests"]:
+        labels = [request_labels[key] for key in result["evidence_requests"]]
+        st.caption("Bằng chứng AI đề nghị người duyệt kiểm thêm: " + " · ".join(labels))
+    for question in result["questions_for_human"]:
+        st.text(question)
+
 # ---------------------------------------------------------------------------
 # Đề xuất + duyệt
 # ---------------------------------------------------------------------------
