@@ -20,7 +20,7 @@ Nguồn viết tắt: [ĐỀ tr.N] = đề Vòng 2, Topic 2 (trang N). [Dataset]
 - Quyết định: Merchant siêu nhỏ và nhỏ bán đa kênh, không có kế toán chuyên trách (hộ kinh doanh là câu chuyện chính); kênh trọng tâm là COD và chuyển khoản/QR. Engine vẫn chạy trên mọi merchant (ADR-001).
 - Lý do (theo đề): Đề cho chọn một phân khúc và yêu cầu giải thích trong BRD [ĐỀ tr.2 §3]; nhóm "household business owners" cần kiểm tra đơn giản, đáng tin, không cần nhân viên kế toán.
 - Quan sát [Dataset], không phải bằng chứng thị trường [ĐỀ tr.3 §4]: 25/38 vận đơn COD chưa nộp đã quá hạn tính đến 02/12 (đã áp ân hạn 1 ngày làm việc); 25 khoản khách chuyển khoản không có mã đơn trên sao kê, khớp 25 đơn đang chờ chuyển khoản.
-- Bằng chứng thị trường: Chưa có. Minh (BA-03/04) bổ sung nguồn có ngày; đến khi đó mọi nhận định về quy mô hay hành vi merchant ghi là [Giả định] trong BRD.
+- Bằng chứng [Thị trường] (14/12/2026): Theo NAPAS (21/11/2025), trong 10 tháng đầu năm 2025, giao dịch VietQR tăng hơn 52% về số lượng và 85% về giá trị so với cùng kỳ 2024. Đây là căn cứ cho việc ưu tiên chuyển khoản/QR trong MVP. Quy mô phân khúc mục tiêu và tỷ trọng COD của nhóm này vẫn ghi là [Giả định] trong BRD. [Nguồn NAPAS](https://napas.com.vn/napas-to-chuc-thanh-cong-hoi-nghi-to-chuc-thanh-vien-nam-2025-182251124111300617.htm) · [Research log L16, BA-04](https://github.com/hqbhqhbqb/VuaCoLau/pull/25)
 - Dự phòng: Đổi phân khúc chỉ ảnh hưởng BRD §1, ca demo và giao diện mặc định; engine không đổi.
 - Đảo ngược: Đổi được đến 14/12.
 
