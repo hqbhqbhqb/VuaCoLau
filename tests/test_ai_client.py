@@ -39,6 +39,22 @@ def response(situation):
     )
 
 
+def _sdk(response):
+    sdk = Mock()
+    raw = sdk.beta.messages.with_raw_response.parse.return_value
+    raw.json.return_value = {
+        "id": "msg-test",
+        "type": "message",
+        "role": "assistant",
+        "content": [],
+        "model": response.model,
+        "stop_reason": response.stop_reason,
+        "usage": vars(response.usage),
+    }
+    raw.parse.return_value = response
+    return sdk
+
+
 def test_off_does_not_load_prompt_or_create_sdk(monkeypatch):
     monkeypatch.setenv("AI_MODE", "off")
     load_prompt = Mock()
@@ -96,13 +112,12 @@ def test_cache_validates_metadata_and_output(situation, tmp_path, capsys):
 def test_live_uses_prompt_schema_and_logs_usage(situation, response, tmp_path, monkeypatch):
     monkeypatch.setenv("AI_MODE", "live")
     pack, result = situation
-    sdk = Mock()
-    sdk.beta.messages.parse.return_value = response
+    sdk = _sdk(response)
     db = Store(tmp_path / "results.sqlite")
     outcome = investigate(pack, pii_directory=Directory(), directory=tmp_path, client=sdk, store=db)
     assert outcome.source == "live"
     assert outcome.result == result.model_dump(mode="json")
-    kwargs = sdk.beta.messages.parse.call_args.kwargs
+    kwargs = sdk.beta.messages.with_raw_response.parse.call_args.kwargs
     assert kwargs["output_format"] is InvestigationResult
     assert "trợ lý" in kwargs["system"].lower()
     assert len(kwargs["messages"]) == 7
@@ -138,15 +153,16 @@ def test_live_bad_response_logs_safe_fallback(
 ):
     monkeypatch.setenv("AI_MODE", "live")
     pack, _ = situation
-    sdk = Mock()
     response.stop_reason = stop_reason
     response.parsed_output = None
-    sdk.beta.messages.parse.return_value = response
+    sdk = _sdk(response)
     db = Store(tmp_path / "results.sqlite")
     outcome = investigate(pack, pii_directory=Directory(), directory=tmp_path, client=sdk, store=db)
     assert outcome.source == "fallback"
     assert outcome.error == error
     assert outcome.result["status"] == "human_review"
+    if stop_reason != "end_turn":
+        sdk.beta.messages.with_raw_response.parse.return_value.parse.assert_not_called()
     assert list(tmp_path.glob("*.json")) == []
     with db.connect() as conn:
         assert conn.execute("SELECT error FROM ai_runs").fetchone()["error"] == error
@@ -155,7 +171,9 @@ def test_live_bad_response_logs_safe_fallback(
 def test_live_timeout_uses_rule_and_logs_only_error_code(situation, tmp_path, monkeypatch):
     monkeypatch.setenv("AI_MODE", "live")
     sdk = Mock()
-    sdk.beta.messages.parse.side_effect = anthropic.APITimeoutError(request=Mock())
+    sdk.beta.messages.with_raw_response.parse.side_effect = anthropic.APITimeoutError(
+        request=Mock()
+    )
     db = Store(tmp_path / "results.sqlite")
     outcome = investigate(
         situation[0], pii_directory=Directory(), directory=tmp_path, client=sdk, store=db
@@ -172,7 +190,7 @@ def test_live_blocks_foreign_record_before_client(situation, monkeypatch):
     sdk = Mock()
     outcome = investigate(pack, pii_directory=Directory(), client=sdk)
     assert outcome.error == "unsafe_evidence"
-    sdk.beta.messages.parse.assert_not_called()
+    sdk.beta.messages.with_raw_response.parse.assert_not_called()
 
 
 def test_live_blocks_pii_before_client(situation, monkeypatch):
@@ -184,15 +202,14 @@ def test_live_blocks_pii_before_client(situation, monkeypatch):
         pack, pii_directory=Directory(people=frozenset({fold("Tên người mua")})), client=sdk
     )
     assert outcome.error == "unsafe_evidence"
-    sdk.beta.messages.parse.assert_not_called()
+    sdk.beta.messages.with_raw_response.parse.assert_not_called()
 
 
 def test_live_does_not_cache_guardrail_failure(situation, response, tmp_path, monkeypatch):
     monkeypatch.setenv("AI_MODE", "live")
     pack, _ = situation
     response.parsed_output.proposed_action.draft_text_vi = "Đã hoàn tiền."
-    sdk = Mock()
-    sdk.beta.messages.parse.return_value = response
+    sdk = _sdk(response)
     outcome = investigate(
         pack,
         pii_directory=Directory(),

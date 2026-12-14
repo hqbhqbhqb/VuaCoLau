@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import anthropic
+from anthropic.types.beta import BetaMessage
 from pydantic import ValidationError
 
 from mra import config
@@ -129,18 +130,18 @@ def investigate(
     response = None
     try:
         sdk = client if client is not None else ai.make_client()
-        response = sdk.beta.messages.parse(
+        raw = sdk.beta.messages.with_raw_response.parse(
             **ai.request_options(),
             system=prompt.system,
             messages=prompt.messages(evidence),
             output_format=InvestigationResult,
         )
+        # Đọc stop_reason trước khi SDK thử phân tích JSON bị từ chối hoặc cắt cụt.
+        response = BetaMessage.model_validate(raw.json())
         if response.stop_reason in ("refusal", "max_tokens"):
             outcome = _fallback(evidence, response.stop_reason, pii_directory)
-        elif response.parsed_output is None:
-            outcome = _fallback(evidence, "invalid_output", pii_directory)
         else:
-            parsed = InvestigationResult.model_validate(response.parsed_output, strict=True)
+            parsed = InvestigationResult.model_validate(raw.parse().parsed_output, strict=True)
             report = check(
                 parsed.model_dump(mode="json"),
                 evidence,
