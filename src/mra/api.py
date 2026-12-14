@@ -380,12 +380,18 @@ def approve(
     }
 
 
-def eligible_approvers(action_id: str, merchant_id: str) -> list[str]:
+def eligible_approvers(
+    action_id: str, merchant_id: str, *, teams: tuple[str, ...] | None = None
+) -> list[str]:
     """Tên người được duyệt ở bước tiếp theo của đề xuất (rỗng nếu đề xuất đã chốt)."""
     row = _require_action(action_id, merchant_id)
-    return governance.eligible_approvers(
+    names = governance.eligible_approvers(
         row, merchant_id, store().approvals(action_id), _loads(row["makers"])
     )
+    if teams is None:
+        return names
+    allowed = {u.name for u in governance.users_for(merchant_id) if u.team in teams}
+    return [name for name in names if name in allowed]
 
 
 def pending_actions(merchant_id: str) -> list[dict[str, Any]]:

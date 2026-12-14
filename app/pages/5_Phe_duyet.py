@@ -1,6 +1,6 @@
 """Phê duyệt (DEV-14): đề xuất của merchant đang chờ duyệt.
 
-- Merchant lấy từ ``st.session_state["merchant_id"]`` (UI-01 sẽ khóa phạm vi); chưa có thì chọn tạm.
+- Merchant lấy từ phiên làm việc đã chọn ở Home.
 - Mỗi đề xuất một khung: ca, việc, người nhận, số tiền, số người đã duyệt trên số người cần.
 - Nút "Xem và duyệt" mở trang Chi tiết ca của đơn. Duyệt chỉ làm ở đó, qua ``api.approve``.
 - Mọi dữ liệu lấy qua ``mra.api`` kèm ``merchant_id``; trang không đọc SQLite trực tiếp.
@@ -9,22 +9,17 @@
 from __future__ import annotations
 
 import streamlit as st
+from session import require_scope
 
 from mra import api
 from mra.fmt import action_type, vnd
 
 st.set_page_config(page_title="Phê duyệt", layout="wide")
+scope = require_scope()
+merchant_id = scope.merchant_id
 st.title("Phê duyệt")
 
-merchant_id = st.session_state.get("merchant_id")
-if not merchant_id:
-    merchants = api.merchant_ids()
-    default = merchants.index("MCH-018") if "MCH-018" in merchants else 0
-    merchant_id = st.selectbox("Merchant (tạm, UI-01 sẽ khóa phạm vi)", merchants, index=default)
-else:
-    st.caption(f"Merchant: **{merchant_id}**")
-
-rows = api.pending_actions(merchant_id)
+rows = [row for row in api.pending_actions(merchant_id) if scope.sees_pending(row)]
 if not rows:
     st.success("Không có đề xuất nào đang chờ duyệt.")
     st.stop()

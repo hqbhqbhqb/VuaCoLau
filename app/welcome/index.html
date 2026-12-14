@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MRA · Chọn phiên làm việc</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="welcome.css">
+  <script type="module" src="welcome.js"></script>
+</head>
+<body>
+  <div class="world">
+    <div class="scenery" aria-hidden="true">
+      <canvas id="water"></canvas>
+      <i class="bubble"></i><i class="bubble"></i><i class="bubble"></i>
+      <i class="bubble"></i><i class="bubble"></i><i class="bubble"></i>
+    </div>
+    <header>
+      <div class="brand">
+        <span class="paw" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        MRA <span class="tagline">Đối soát doanh thu</span>
+      </div>
+      <div class="tools">
+        <span class="demo">Chế độ demo</span>
+        <button id="motion" class="circle"><i class="icon" aria-hidden="true"></i></button>
+      </div>
+    </header>
+
+    <main>
+      <div class="stage">
+        <div class="guide">
+          <div class="speech" aria-live="polite">
+            <strong>Chào bạn, mình là Lộc!</strong>
+            <h1>Bạn muốn làm việc với vai trò nào?</h1>
+          </div>
+          <div class="model still" role="img" aria-label="Lộc, mèo thần tài đang vẫy tay">
+            <div class="ripple"></div>
+            <div class="spark"></div><div class="spark"></div><div class="spark"></div>
+            <canvas id="cat"></canvas>
+          </div>
+        </div>
+        <div id="roles" role="group" aria-label="Chọn vai trò"></div>
+
+        <form id="merchant" hidden>
+          <button type="button" id="back"><i class="icon"></i>Đổi vai trò</button>
+          <h2><i class="icon"></i><span></span></h2>
+          <div id="teams">
+            <label for="team">Đội phê duyệt</label>
+            <select id="team"><option value="">Chọn đội phụ trách</option></select>
+          </div>
+          <label for="shop">Mã cửa hàng</label>
+          <div class="search">
+            <i class="icon"></i>
+            <input id="shop" role="combobox" type="text" autocomplete="off"
+              aria-autocomplete="list" aria-controls="choices" aria-expanded="false"
+              placeholder="Tìm mã, ví dụ MCH-018" spellcheck="false" required>
+            <button type="button" id="toggle" aria-label="Danh sách cửa hàng" tabindex="-1">
+              <i class="icon"></i>
+            </button>
+            <ul id="choices" role="listbox" aria-label="Cửa hàng" hidden></ul>
+          </div>
+          <p id="hint"></p>
+          <button id="start" type="submit" disabled><span>Vào làm việc</span><i class="icon"></i></button>
+        </form>
+      </div>
+      <ol aria-label="Tiến trình" class="steps">
+        <li aria-current="step"><span>1</span>Vai trò</li>
+        <li><span>2</span>Cửa hàng</li>
+      </ol>
+    </main>
+
+    <footer><span id="version"></span><span id="cutoff"></span></footer>
+  </div>
+</body>
+</html>

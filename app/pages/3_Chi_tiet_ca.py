@@ -1,7 +1,6 @@
 """Chi tiết ca (DEV-07, DEV-14).
 
-- Merchant lấy từ ``st.session_state["merchant_id"]`` (UI-01 sẽ khóa phạm vi); chưa có thì chọn tạm
-  (mặc định theo ``?merchant=`` khi mở từ trang Phê duyệt).
+- Phạm vi cửa hàng và đội duyệt lấy từ phiên đã chọn trên Home.
 - Ca cần người xem lại thì hiện cờ và phần bằng chứng còn thiếu.
 - Dải "đường đi của tiền": Đơn → Thu tiền/COD → Settlement → Sao kê → Sổ. Đơn chuyển khoản chưa
   gắn được báo có thì cột Sao kê hiện các dòng báo có ứng viên.
@@ -15,12 +14,15 @@ from __future__ import annotations
 from datetime import date, datetime
 
 import streamlit as st
+from session import require_scope
 
 from mra import api
 from mra.config import AS_OF
 from mra.fmt import action_type, dmy, vnd
 
 st.set_page_config(page_title="Chi tiết ca", layout="wide")
+scope = require_scope()
+merchant_id = scope.merchant_id
 st.title("Chi tiết ca")
 
 
@@ -31,17 +33,9 @@ def _d(text: str | None) -> str:
     return dmy(value)
 
 
-merchant_id = st.session_state.get("merchant_id")
-if not merchant_id:
-    merchants = api.merchant_ids()
-    wanted = st.query_params.get("merchant", "MCH-018")
-    default = merchants.index(wanted) if wanted in merchants else 0
-    merchant_id = st.selectbox("Merchant (tạm, UI-01 sẽ khóa phạm vi)", merchants, index=default)
-else:
-    st.caption(f"Merchant: **{merchant_id}**")
-
-order_id = st.text_input("Mã đơn", value=st.query_params.get("order", "ORD-00047")).strip()
+order_id = st.text_input("Mã đơn", value=st.query_params.get("order", "")).strip().upper()
 if not order_id:
+    st.page_link("pages/5_Phe_duyet.py", label="Xem danh sách đề xuất chờ duyệt")
     st.stop()
 
 try:
@@ -228,7 +222,12 @@ for action in case["actions"]:
             st.caption(f"{a['decision']} bởi {a['approver']} ({a['role']}) lúc {a['created_at']}")
         if action["status"] in ("proposed", "approved_1"):
             step = 1 + sum(a["decision"] == "approve" for a in action["approvals"])
-            names = api.eligible_approvers(action["action_id"], merchant_id)
+            names = api.eligible_approvers(
+                action["action_id"], merchant_id, teams=scope.approval_teams
+            )
+            if not names:
+                st.caption("Phiên hiện tại không có quyền duyệt bước này.")
+                continue
             rule = (
                 f"đội {action['owner_team']}"
                 if step == 1
@@ -246,7 +245,7 @@ for action in case["actions"]:
             if approve or reject:
                 try:
                     api.approve(
-                        action["action_id"], name or "", merchant_id,
+                        action["action_id"], name if name in names else "", merchant_id,
                         decision="approve" if approve else "reject", comment=comment,
                     )
                 except ValueError as exc:
