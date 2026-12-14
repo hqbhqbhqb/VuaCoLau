@@ -62,9 +62,15 @@ Kết quả đúng in `18/18 file khớp md5 + số dòng`. Đã giải nén r�
 | `make pipeline` | Chạy 2.400 đơn (< 60 giây): `reports/run_summary.json` (số đơn theo mã chính và nhóm ưu tiên, exposure dương/âm, IN_TRANSIT, UNCLASSIFIED, commit), `reports/order_results.csv` (bị ignore) và bảng `cases`/`actions` trong `data/work/results.sqlite`. Thoát mã 1 nếu còn đơn UNCLASSIFIED |
 | `make demo-slice` | In 3 ca demo: ORD-00047, ORD-02186 (MCH-018) và ORD-00373 (MCH-011) |
 | `make run` | Mở app Streamlit (`AI_MODE=cache`) |
+| `python -m mra.cli ai --cases demo --mode live` | Điều tra bốn ca demo bằng Claude, ghi kết quả đã kiểm tra và cache. Cần key. |
+| `python -m mra.cli ai --cases demo --mode cache` | Đọc lại cache bốn ca demo và lưu kết quả vào SQLite. Thoát mã 1 nếu còn ca thiếu kết quả. |
 | `make ai-ping` | Thử khóa Claude bằng 1 request rất nhỏ, dưới 0,01 USD (cần khóa, xem mục 5) |
 | `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |
 | `make export-prompts` | Sinh Prompt Engineering Document |
+
+Lệnh AI cũng nhận `--cases hard` cho các mã khó và `--cases all` cho toàn bộ ca ngoại lệ. CLI
+in chi phí ước tính của lượt chạy. Trang chi tiết chỉ đọc cache hoặc kết quả đã lưu và vẫn hiện
+bằng chứng cùng đề xuất của hệ thống nếu thiếu phân tích AI.
 
 ## 5. Cấu hình
 

@@ -8,6 +8,7 @@
   (DEV-12), ghi run_summary.json, order_results.csv (bị ignore) và bảng cases/actions của
   results.sqlite. ``run --merchant <id>``: chỉ kết quả của một merchant. Mã thoát 1 nếu còn đơn
   UNCLASSIFIED (mục tiêu 0).
+- ``ai --cases demo|hard|all [--mode live|cache]``: điều tra và lưu kết quả đã kiểm tra.
 
 Không in tên người mua, tên người trả hay số tài khoản.
 """
@@ -15,8 +16,10 @@ Không in tên người mua, tên người trả hay số tài khoản.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 from mra import api, config, loader, pipeline
@@ -163,6 +166,64 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 1 if summary["unclassified"] else 0
 
 
+def cmd_ai(args: argparse.Namespace) -> int:
+    from mra.ai import config as ai_config
+    from mra.ai.investigator import MODEL_SOURCES, run_case, select_cases
+
+    mode = args.mode or config.ai_mode()
+    if mode == "off":
+        print("AI_MODE=off. Chọn --mode cache hoặc --mode live để chạy điều tra.")
+        return 2
+    previous_mode = os.environ.get("AI_MODE")
+    previous_db = config.DB_PATH
+    os.environ["AI_MODE"] = mode
+    if args.db is not None:
+        config.DB_PATH = args.db
+        api.reset()
+    try:
+        selected = select_cases(args.cases)
+        store = Store(args.results_db)
+        total_cost = 0.0
+        results = needs_review = unavailable = 0
+        session = ai_config.make_client() if mode == "live" else nullcontext()
+        with session as client:
+            for order_id, merchant_id in selected:
+                try:
+                    outcome = run_case(
+                        order_id, merchant_id, store=store, directory=args.cache_dir, client=client
+                    )
+                except (ScopeError, NotImplementedError, ValueError) as exc:
+                    unavailable += 1
+                    print(f"{order_id} · chưa có phân tích AI · {type(exc).__name__}")
+                    continue
+                total_cost += outcome.estimated_cost_usd
+                if outcome.source not in MODEL_SOURCES or outcome.result is None:
+                    unavailable += 1
+                    print(f"{order_id} · chưa có phân tích AI · {outcome.error or outcome.source}")
+                    continue
+                results += 1
+                status = outcome.result["status"]
+                needs_review += status == "human_review"
+                issues = ", ".join(filter(None, [*outcome.violations, outcome.error]))
+                detail = f" · {issues}" if issues else ""
+                print(f"{order_id} · {outcome.source} · {status}{detail}")
+                unavailable += int(outcome.error is not None)
+        print(
+            f"AI_MODE={mode} · {results}/{len(selected)} ca có kết quả · "
+            f"cần người duyệt {needs_review} · lỗi hoặc thiếu cache {unavailable} · "
+            f"chi phí ước tính {total_cost:.6f} USD"
+        )
+        return int(bool(unavailable) or not selected)
+    finally:
+        if previous_mode is None:
+            os.environ.pop("AI_MODE", None)
+        else:
+            os.environ["AI_MODE"] = previous_mode
+        if args.db is not None:
+            config.DB_PATH = previous_db
+            api.reset()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m mra.cli", description=__doc__.splitlines()[0])
     parser.add_argument("--db", type=Path, default=None, help="SQLite (mặc định data/work/)")
@@ -190,6 +251,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rn.add_argument("--no-store", action="store_true", help="không ghi bảng cases/actions")
     rn.set_defaults(func=cmd_run)
+
+    ai = sub.add_parser("ai", help="điều tra ca qua Claude hoặc đọc cache")
+    ai.add_argument("--cases", choices=("demo", "hard", "all"), required=True)
+    ai.add_argument("--mode", choices=("live", "cache"), help="mặc định theo AI_MODE")
+    ai.add_argument("--results-db", type=Path, default=config.RESULTS_DB_PATH)
+    ai.add_argument("--cache-dir", type=Path, default=config.AI_CACHE_DIR)
+    ai.set_defaults(func=cmd_ai)
     return parser
 
 

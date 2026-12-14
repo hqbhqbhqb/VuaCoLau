@@ -35,6 +35,7 @@ __all__ = [
     "ApprovalError",
     "ConsentError",
     "ScopeError",
+    "ai_analysis",
     "approve",
     "audit_log",
     "bank_lines",
@@ -189,6 +190,18 @@ def case(order_id: str, merchant_id: str) -> dict[str, Any]:
         _action_view(rows[a.action_id], kb.approvals(a.action_id)) for a in result.actions
     ]
     return data
+
+
+def ai_analysis(order_id: str, merchant_id: str) -> dict[str, Any]:
+    """Kết quả AI đọc trên UI, luôn trong phạm vi merchant và không gọi mạng."""
+    from mra.ai.investigator import MODEL_SOURCES, analysis_for_order
+
+    outcome = analysis_for_order(order_id, merchant_id)
+    return {
+        "source": outcome.source,
+        "result": outcome.result if outcome.source in MODEL_SOURCES else None,
+        "violations": outcome.violations,
+    }
 
 
 # ---------------------------------------------------------------------------

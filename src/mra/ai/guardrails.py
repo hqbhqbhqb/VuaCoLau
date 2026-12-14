@@ -274,7 +274,7 @@ def check(
 
     if waiting and (
         action["type"] != "wait"
-        or final["status"] != "wait"
+        or final["status"] not in ("wait", "human_review")
         or action["next_check_date"] != rule_result.get("next_check_date")
         or _LOSS.search(text)
     ):
