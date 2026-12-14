@@ -35,8 +35,8 @@ Người soạn: Minh Bùi (BA) · Người duyệt: Duy · Cập nhật: 12/12/
 
 | # | Câu hỏi | Mục đề liên quan | Vì sao phải hỏi | Mặc định nếu chưa có trả lời | Đợt 1 |
 |---|---|---|---|---|---|
-| Q12 | Gợi ý **giữ** kênh sàn (Shopee/TikTok/Lazada) có cần kèm phương án VPBank không, khi sàn không phải dịch vụ thanh toán thuần? | §6.3 [ĐỀ tr.4] | Ảnh hưởng phạm vi REC-01 | Chỉ kèm khi gợi ý gọi tên một dịch vụ thanh toán hoặc thu tiền | ✔ |
-| Q13 | Nếu không có nguồn công khai về phí/SLA của VPBank, team được dùng số giả định có lý do không? BTC có cung cấp thêm thông tin sau Workshop #2 không? | §6.3 [ĐỀ tr.4]; vpbank snapshot [DATA] | Snapshot không có phí và SLA | Dùng nguồn công khai có ngày; không có thì ghi "[GIẢ ĐỊNH]" + lý do; không dùng phí sandbox | |
+| Q12 | Gợi ý **giữ** kênh sàn (Shopee/TikTok/Lazada) có cần kèm phương án VPBank không, khi sàn không phải dịch vụ thanh toán thuần? | §6.3 [ĐỀ tr.4] | Ảnh hưởng phạm vi REC-01 | Chỉ kèm khi gợi ý gọi tên một dịch vụ thanh toán hoặc thu tiền | |
+| Q13 | Nếu không có nguồn công khai về phí/SLA của VPBank, team được dùng số giả định có lý do không? BTC có cung cấp thêm thông tin sau Workshop #2 không? | §6.3 [ĐỀ tr.4]; vpbank snapshot [DATA] | Snapshot không có phí và SLA | Dùng nguồn công khai có ngày; không có thì ghi "[GIẢ ĐỊNH]" + lý do; không dùng phí sandbox | ✔ |
 
 ## D. Nộp bài, công cụ và dữ liệu
 
