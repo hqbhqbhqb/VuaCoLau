@@ -60,5 +60,6 @@ Người soạn: Minh Bùi (BA) · Người duyệt: Duy · Cập nhật: 12/12/
 | Q03 | 13/12 23:57 (như trên) | Chờ trả lời | | | |
 | Q13 | 13/12 23:57 (như trên) | Chờ trả lời | | | |
 | Q14 | 13/12 23:57 (như trên; chỉ hỏi tài khoản GitHub của BTC và thời điểm mời) | Chờ trả lời | | | |
+| Q16 | Không gửi (diễn giả VPBank trả lời trong Workshop #2) | Không giới hạn model, dùng model nào cũng được miễn hiệu quả; có nhắc Bedrock của AWS. Ý kiến diễn giả, chưa phải clarifications log. Xem [ghi chú Workshop #2](workshop2_notes.md) | 14/12 | Không: vẫn Claude API (ADR-003) | Không |
 | Q15 | Không gửi (Bảo hỏi trực tiếp) | Quy định chỉ cấm để lộ dataset cho người ngoài; được đưa dataset cho trợ lý AI đọc. Trả lời qua tin nhắn, có ảnh chụp | 12/12 | Có: bỏ giới hạn "chỉ schema và vài dòng đã che" cho trợ lý AI. Dùng tài khoản riêng, tắt cho phép huấn luyện, không chia sẻ link chat | Không đổi code; sản phẩm vẫn che PII |
 | Q17 | Không gửi | Không giới hạn dung lượng file nộp; cách nộp link GitHub và video công bố cùng link nộp bài (thông báo chung) | 12/12 | Giữ: MP4 trong ZIP. Chờ hướng dẫn nộp | Không |
