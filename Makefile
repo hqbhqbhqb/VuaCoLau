@@ -67,7 +67,7 @@ ai-ping:
 	AI_MODE=live $(PY) -m mra.ai.ping
 
 check-cache:
-	@echo "TODO AI-04: kiểm mọi file trong ai_cache/ khớp hash prompt và schema hiện tại"
+	AI_MODE=off $(PY) -m mra.ai.cache --check
 
 export-prompts:
 	@echo "TODO DOC-06: sinh Prompt Engineering Document từ code"

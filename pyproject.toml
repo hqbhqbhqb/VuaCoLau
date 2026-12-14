@@ -26,6 +26,9 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"mra.ai" = ["prompts/*.md", "prompts/*.json"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
