@@ -126,6 +126,7 @@ def _elapsed(start: date, end: date) -> int:
 
 def _settlement_metrics(ctx: EvalContext, orders: list[str], paid: set[str]) -> dict:
     totals: Counter[str] = Counter()
+    penalty_count = 0
     times = []
     seen = set()
     for oid in orders:
@@ -142,6 +143,8 @@ def _settlement_metrics(ctx: EvalContext, orders: list[str], paid: set[str]) -> 
                 raise ValueError("Dòng quyết toán gắn với nhiều đơn")
             seen.add(line["line_id"])
             kind = line["line_type"]
+            if kind == "penalty":
+                penalty_count += 1
             totals[kind] += line["amount_vnd"]
             if kind != "sale":
                 continue
@@ -172,6 +175,10 @@ def _settlement_metrics(ctx: EvalContext, orders: list[str], paid: set[str]) -> 
             sales, "đ", "Tổng dòng sale đã quyết toán đến ngày chốt", missing=missing
         ),
         "fees_vnd": _metric(fees, "đ", "Phí thanh toán + hoa hồng thực trừ", missing=missing),
+        "penalty_count": _metric(penalty_count, "dòng", "Số dòng phạt theo đơn", missing=missing),
+        "penalties_vnd": _metric(
+            -totals["penalty"], "đ", "Tiền phạt đã tính trong khấu trừ theo đơn", missing=missing
+        ),
         "effective_fee_pct": _percent(
             fees, sales, "100 × (phí thanh toán + hoa hồng) / doanh số quyết toán", missing
         ),
@@ -281,10 +288,18 @@ def merchant_kpis(
 
     overall = summarize(orders)
     adjustments = 0
+    adjustment_count = 0
     for line_id in ctx.links.period_cost_lines:
         line = ctx.links.settlement_lines[line_id]
         if line["merchant_id"] == merchant_id and line["settlement_id"] in paid:
             adjustments += line["amount_vnd"]
+            adjustment_count += 1
+    overall["adjustment_count"] = _metric(
+        adjustment_count,
+        "dòng",
+        "Số điều chỉnh không gắn đơn",
+        missing="" if paid else "chưa có kỳ đã quyết toán đến ngày chốt",
+    )
     overall["period_adjustments_vnd"] = _metric(
         adjustments,
         "đ",

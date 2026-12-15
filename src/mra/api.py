@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from mra import config, loader
+from mra import analyze, config, loader
 from mra.evaluate.classifier import case_for_order, merchant_cases, unclassified_orders
 from mra.evaluate.context import context_for
 from mra.evaluate.rules_bank_cash_mkt import transfer_matches
@@ -46,6 +46,7 @@ __all__ = [
     "exception_queue",
     "forecast",
     "merchant_ids",
+    "merchant_kpis",
     "merchant_overview",
     "money_path",
     "record_consent",
@@ -266,6 +267,13 @@ def exception_queue(
         if all(row[QUEUE_FILTERS[k]] in _wanted(v) for k, v in filters.items()):
             rows.append(row)
     return rows
+
+
+def merchant_kpis(merchant_id: str) -> dict[str, Any]:
+    """KPI tại ngày chốt của cửa hàng đã kiểm tra."""
+    require_merchant(merchant_id)
+    ds = dataset()
+    return analyze.merchant_kpis(ds, merchant_cases(context_for(ds), merchant_id), merchant_id)
 
 
 def merchant_overview(merchant_id: str) -> dict[str, Any]:

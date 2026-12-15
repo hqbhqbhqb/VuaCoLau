@@ -1,0 +1,53 @@
+<div id="reader">
+<aside>
+  <div class="brand"><span class="paw" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MRA</div>
+  <small>Đối soát doanh thu</small>
+  <nav aria-label="Điều hướng">
+    <button id="home" aria-current="page"><i data-icon="layout-dashboard"></i>Tổng quan</button>
+    <button id="all"><i data-icon="list-filter"></i>Ngoại lệ<b id="count"></b></button>
+    <button id="report"><i data-icon="chart-no-axes-combined"></i>Báo cáo</button>
+    <button id="approval"><i data-icon="clipboard-check"></i>Phê duyệt</button>
+  </nav>
+  <div class="profile">
+    <div><i data-icon="store"></i><div><strong id="shop"></strong><small id="role"></small></div></div>
+    <button id="exit"><i data-icon="log-out"></i>Đổi phiên</button>
+  </div>
+</aside>
+<main>
+  <header>
+    <h1 id="pageTitle" tabindex="-1">Tổng quan</h1>
+    <span class="date"><i data-icon="calendar-days"></i><span id="date"></span></span>
+  </header>
+  <section id="hero" class="hero" aria-label="Trợ lý Lộc">
+    <div class="model still"><canvas id="cat" aria-label="Mèo thần tài Lộc"></canvas></div>
+    <div class="guide">
+      <strong class="hello"><i data-icon="sparkles"></i>Chào bạn, Lộc đây!</strong>
+      <div aria-live="polite"><h2 id="headline"></h2><p id="advice"></p></div>
+      <div class="questions">
+        <button id="today"><i data-icon="list-checks"></i>Việc hôm nay</button>
+        <button id="risk"><i data-icon="shield-alert"></i>Có rủi ro gì?</button>
+        <button id="money"><i data-icon="wallet"></i>Tiền về thế nào?</button>
+      </div>
+    </div>
+    <button id="motion"><i></i></button>
+  </section>
+  <div id="tiles"></div>
+  <div id="note"></div>
+  <section class="panel" id="work" tabindex="-1">
+    <div class="heading"><h2 id="title"></h2><button id="more"></button></div>
+    <div id="rows"></div>
+  </section>
+  <section id="finance" hidden aria-label="Báo cáo đối soát"></section>
+  <footer>Phiên demo · Hệ thống chỉ đề xuất. Mọi hành động đều cần người có thẩm quyền phê duyệt.</footer>
+</main>
+</div>
+<div id="companion" hidden>
+  <div id="contents" role="group" aria-label="Mục lục báo cáo"></div>
+  <section id="dock" aria-label="Lộc giải thích báo cáo">
+    <div id="bubble">
+      <div class="hello"><i data-icon="sparkles"></i><strong id="topic"></strong></div>
+      <p id="comment" aria-live="polite" aria-atomic="true"></p>
+    </div>
+    <button id="fold" aria-expanded="true" aria-controls="bubble"><i data-icon="chevron-down"></i></button>
+  </section>
+</div>

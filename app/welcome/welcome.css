@@ -33,13 +33,6 @@ header,footer,.brand,.tools,.demo,.circle,.steps,.steps li,.steps span,.glass,fo
 header,footer { justify-content:space-between; padding-inline:var(--gap); position:relative; z-index:2 }
 header { padding-top:clamp(16px,3.8vh,46px) }
 .brand { gap:11px; font-size:28px; font-weight:1000; letter-spacing:-1px }
-.paw { width:37px; height:36px; display:block; position:relative; transform:rotate(-14deg) }
-.paw::after,.paw i { background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 55%,white),var(--primary) 65%); position:absolute }
-.paw::after { content:""; width:26px; height:19px; bottom:0; left:5px; border-radius:60% 60% 43% 43% / 88% 88% 35% 35% }
-.paw i { top:0; left:9px; width:8px; height:13px; border-radius:50%; transform:rotate(-12deg) }
-.paw i:nth-child(2) { left:20px; transform:rotate(12deg) }
-.paw i:nth-child(3) { top:9px; left:0; height:11px; transform:rotate(-24deg) }
-.paw i:nth-child(4) { top:9px; left:29px; height:11px; transform:rotate(24deg) }
 .tagline { font-size:15px; font-weight:750; letter-spacing:0; margin-left:5px; padding-left:16px; border-left:1px solid #18425b42 }
 .tools { gap:12px }
 .demo,.circle { border:1px solid #ffffffce; background:#ffffff80; height:44px; border-radius:30px; box-shadow:0 3px 8px #3877840d }
@@ -68,8 +61,6 @@ main { flex:1; padding:24px 0; display:flex; flex-direction:column; align-items:
 h1 { font-size:clamp(17px,1.32vw,21px); font-weight:650; margin:3px 0 0; color:var(--muted) }
 .model { width:var(--size); aspect-ratio:1; position:relative; margin-top:clamp(8px,1.6vh,25px) }
 #cat { width:100%; height:100%; display:block; filter:drop-shadow(0 9px 8px #24577517) }
-.still { background:center/contain no-repeat url("assets/loc.png") }
-.still #cat { visibility:hidden }
 .ripple {
   position:absolute; width:91%; height:15%; left:4.5%; bottom:.3%;
   border:2px solid #fff9; border-radius:50%; z-index:-1;

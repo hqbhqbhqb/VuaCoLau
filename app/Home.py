@@ -88,4 +88,4 @@ if selection is not None:
         st.rerun()
     if scope.role == "approver":
         st.switch_page("pages/5_Phe_duyet.py")
-    st.switch_page("pages/3_Chi_tiet_ca.py")
+    st.switch_page("pages/1_Tong_quan.py")

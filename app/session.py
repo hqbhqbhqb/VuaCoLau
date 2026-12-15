@@ -72,7 +72,7 @@ def reset() -> None:
     st.query_params.clear()
 
 
-def require_scope() -> Scope:
+def require_scope(*, overview: bool = False) -> Scope:
     """Đặt trước mọi truy vấn trên trang nghiệp vụ. RM chỉ vào phần tổng hợp ở Home."""
     scope = st.session_state.get("scope")
     if not isinstance(scope, Scope) or scope.role == "bank_rm":
@@ -82,6 +82,13 @@ def require_scope() -> Scope:
         st.error("Liên kết này không thuộc cửa hàng đang chọn.")
         st.page_link("Home.py", label="Đổi phiên làm việc")
         st.stop()
+    if overview:
+        if scope.role not in ("owner", "accountant"):
+            st.switch_page("pages/5_Phe_duyet.py")
+            st.stop()
+        return scope
+    if scope.role in ("owner", "accountant"):
+        st.page_link("pages/1_Tong_quan.py", label="Về tổng quan")
     label = TEAMS[scope.team] if scope.team else ROLES[scope.role]
     st.caption(f"{scope.merchant_id} · {label} · Phiên demo")
     st.page_link("Home.py", label="Đổi vai trò hoặc cửa hàng")

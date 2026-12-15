@@ -1,15 +1,6 @@
+import {motion} from "./mascot.js";
+import {send} from "./bridge.js";
 const $ = selector => document.querySelector(selector);
-const motion = {active: !matchMedia("(prefers-reduced-motion: reduce)").matches};
-function syncMotion(){
-  const label = motion.active ? "Tạm dừng chuyển động" : "Bật chuyển động";
-  $("#motion").title = label;
-  $("#motion").setAttribute("aria-label",label);
-  document.body.classList.toggle("paused", !motion.active);
-  motion.onchange?.();
-}
-$("#motion").onclick = () => {motion.active = !motion.active; syncMotion();};
-syncMotion();
-
 // Static bands of refracted light. Render at half resolution once, not per frame.
 function water(canvas){
   const ctx=canvas.getContext("2d");
@@ -31,20 +22,10 @@ function water(canvas){
 }
 water($("#water"));
 
-// Load the 3D scene separately so selection also works without WebGL.
-import("./cat.js").then(({mountCat}) => mountCat($("#cat"), motion))
-  .catch(()=>{$("#cat").hidden=true; $(".model").classList.add("still");});
-$("#cat").addEventListener("webglcontextlost",()=>$(".model").classList.add("still"));
-$("#cat").addEventListener("webglcontextrestored",()=>$(".model").classList.remove("still"));
-
 const form = $("#merchant"), shop = $("#shop"), choices = $("#choices");
 const team = $("#team"), start = $("#start"), roles = $("#roles");
 const speech = $(".speech"), steps = [...document.querySelectorAll("li")];
 let currentRole, shops, labels, matches, index, busy = false;
-
-function send(type, data = {}){
-  parent.postMessage({isStreamlitMessage:true, type:"streamlit:"+type, ...data}, "*");
-}
 
 function step(next) {
   const second = next !== null;
@@ -154,7 +135,7 @@ form.onsubmit=e=>{
   }});
 };
 
-function init(args) {
+export function init(args) {
   shops=args.merchants;
   labels=args.roles;
   $("#version").textContent=args.version;
@@ -180,8 +161,3 @@ function init(args) {
     roles.append(button);
   }
 }
-window.addEventListener("message",e=>{
-  if(e.source===parent && e.data?.type==="streamlit:render") init(e.data.args);
-});
-send("componentReady",{apiVersion:1});
-send("setFrameHeight",{height:720});

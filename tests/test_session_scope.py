@@ -34,6 +34,26 @@ def ui(monkeypatch):
     return st
 
 
+@pytest.mark.parametrize("role", ["owner", "accountant"])
+def test_overview_uses_selected_shop(ui, role):
+    selected = session.start(dict(role=role, merchant_id="MCH-018"))
+    assert session.require_scope(overview=True) == selected
+    ui.query_params.update(merchant="MCH-011")
+    with pytest.raises(Stopped):
+        session.require_scope(overview=True)
+
+
+@pytest.mark.parametrize(
+    "role,team,target",
+    [("approver", "payment_ops", "pages/5_Phe_duyet.py"), ("bank_rm", None, "Home.py")],
+)
+def test_overview_denies_other_roles(ui, role, team, target):
+    session.start(dict(role=role, team=team, merchant_id="MCH-018"))
+    with pytest.raises(Stopped):
+        session.require_scope(overview=True)
+    assert ui.messages == [target]
+
+
 def test_direct_access_redirects_home(ui):
     ui.query_params.update(order="ORD-00373", merchant="MCH-011")
     with pytest.raises(Stopped):
