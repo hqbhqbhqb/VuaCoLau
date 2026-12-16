@@ -83,7 +83,7 @@ export function showReport(active, kpis){
   $("finance").hidden = $("companion").hidden = !active;
   document.body.classList.toggle("reporting",active);
   $("pageTitle").textContent = active ? "Báo cáo" : "Tổng quan";
-  $("pageTitle").focus({preventScroll:true});
+  if (navigator.userActivation?.isActive) $("pageTitle").focus({preventScroll:true});
   window.scrollTo(0,0);
   reader.scrollTop = 0;
   if (!active) return;

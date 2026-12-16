@@ -23,6 +23,8 @@ from mra.fmt import action_type, dmy, vnd
 
 st.set_page_config(page_title="Chi tiết ca", layout="wide")
 scope = require_scope()
+if scope.role in ("owner", "accountant") and st.query_params.get("source") == "queue":
+    st.page_link("pages/2_Ngoai_le.py", label="Về danh sách đã lọc")
 merchant_id = scope.merchant_id
 st.title("Chi tiết ca")
 

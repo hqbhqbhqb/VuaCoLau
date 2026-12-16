@@ -1,8 +1,8 @@
 import {send} from "./bridge.js";
 
 // Each Streamlit iframe hosts one screen for its lifetime.
-async function load(overview) {
-  const name = overview ? "overview" : "welcome";
+async function load(args) {
+  const name = args.screen === "queue" ? "queue" : args.summary ? "overview" : "welcome";
   const css = document.createElement("link");
   css.rel = "stylesheet";
   css.href = name + ".css";
@@ -11,22 +11,23 @@ async function load(overview) {
     css.onerror = reject;
   });
   document.head.append(css);
-  if (overview) {
+  if (name !== "welcome") {
     const response = await fetch("./overview.html");
     if (!response.ok) throw Error(response.status);
     document.body.innerHTML = await response.text();
-    document.title = "MRA · Tổng quan";
+    document.title = name === "queue" ? "MRA · Việc cần xử lý" : "MRA · Tổng quan";
   }
   await styled;
+  const module = await import("./" + name + ".js");
   document.body.hidden = false;
-  return import("./" + name + ".js");
+  return module;
 }
 
 let screen;
 window.addEventListener("message",async e => {
   if(e.source !== parent || e.data?.type !== "streamlit:render") return;
   try {
-    screen ??= load(Boolean(e.data.args.summary));
+    screen ??= load(e.data.args);
     (await screen).init(e.data.args);
   } catch (error) {
     console.error(error);

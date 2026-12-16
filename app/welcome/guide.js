@@ -7,13 +7,13 @@ export function value(metric) {
 }
 
 export const tiles = [
-  {id:"customer_money", label:"Tiền của khách", icon:"wallet", hint:"Cần đối chiếu",
+  {id:"customer_money", group:"P1", label:"Tiền của khách", icon:"wallet", hint:"Cần đối chiếu",
     match:r => r.priority === "P1"},
-  {id:"at_risk", label:"Tiền có rủi ro", icon:"shield-alert", hint:"Cần theo dõi",
+  {id:"at_risk", group:"P2", label:"Tiền có rủi ro", icon:"shield-alert", hint:"Cần theo dõi",
     match:r => r.priority === "P2" && r.exposure_vnd > 0},
-  {id:"books_to_fix", label:"Sổ cần sửa", icon:"book-open", hint:"Cần điều chỉnh sổ",
+  {id:"books_to_fix", group:"P4", label:"Sổ cần sửa", icon:"book-open", hint:"Cần điều chỉnh sổ",
     match:r => r.priority === "P4"},
-  {id:"in_transit", label:"Đang về", icon:"clock-3", hint:"Trong hạn",
+  {id:"in_transit", group:"P5", label:"Đang về", icon:"clock-3", hint:"Trong hạn",
     match:r => r.primary_code === "IN_TRANSIT"},
 ];
 
