@@ -6,7 +6,6 @@ import pytest
 
 from oracle.loader import check_fields, demo_rows, engine_result, order_merchants
 
-
 pytestmark = pytest.mark.oracle
 ACTION_FIELDS = ("type", "amount_vnd", "required_approvals", "changes_books")
 

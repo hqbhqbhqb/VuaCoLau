@@ -11,7 +11,6 @@ from pathlib import Path
 import pytest
 import yaml
 
-
 ROOT = Path(__file__).resolve().parents[2]
 DATASET_NAME = "ai-merchant-revenue-assurance"
 DB_NAME = "revenue_assurance.sqlite"
