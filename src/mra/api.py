@@ -361,11 +361,15 @@ def approve(
     """Ghi quyết định duyệt/từ chối cho một đề xuất (không thực hiện gì ngoài hệ thống).
 
     Luật 03 §5.5 (``governance.approvals``): người duyệt 1 thuộc ``owner_team``; người duyệt 2 là
-    chủ shop, kế toán trưởng hoặc kế toán dịch vụ, khác người 1 và khác người sửa nháp. Sai luật →
+    chủ shop, kế toán trưởng hoặc kế toán dịch vụ, khác người 1 và khác người sửa nháp. Từ chối bắt
+    buộc có ``comment`` (lý do). Sai luật →
     ``ApprovalError`` (một ``ValueError``) kèm lý do. Đủ người duyệt → ``ready_manual``
     ("sẵn sàng thực hiện thủ công ngoài hệ thống"). Mỗi quyết định ghi đúng một audit_event.
     """
     row = _require_action(action_id, merchant_id)
+    comment = (comment or "").strip()
+    if decision == "reject" and not comment:
+        raise ApprovalError("Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì")
     kb = store()
     result = governance.check_decision(
         row, approver, merchant_id, decision, kb.approvals(action_id), _loads(row["makers"])

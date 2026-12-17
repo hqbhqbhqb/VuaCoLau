@@ -31,4 +31,6 @@ export function setup({summary,role,queue}){
   $("exit").onclick = ()=>go("home");
   $("approval").onclick = ()=>go("approval");
   $("channels").onclick = ()=>go("channels");
+  $("audit").onclick = ()=>go("audit");
+  $("consent").onclick = ()=>go("consent");
 }
