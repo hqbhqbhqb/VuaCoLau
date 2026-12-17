@@ -195,6 +195,15 @@ def test_missing_data_is_not_zero(sample):
     assert k["POS"]["effective_fee_pct"]["value"] == 0
     assert k["POS"]["effective_fee_pct"]["status"] == "available"
     assert k["APP"]["unresolved_cases"]["value"] == 0
+    assert k["APP"]["exception_rate"]["value"] == 0
+
+
+def test_exception_rate_requires_classification_of_every_order(sample):
+    ds, cases = sample
+    k = merchant_kpis(ds, cases[1:], "A")["by_channel"]["WEB"]
+    assert k["exception_rate"]["status"] == "missing_data"
+    assert k["exception_rate"]["value"] is None
+    assert k["order_share"]["value"] == 40
 
 
 def test_missing_evidence_does_not_invent_credits(sample):
@@ -236,6 +245,9 @@ def test_case_count_and_order_exposure_are_different_grains(sample):
     )
     k = merchant_kpis(ds, [pair, pair, *cases[2:]], "A")["by_channel"]["WEB"]
     assert k["unresolved_cases"]["value"] == 1
+    assert k["exception_rate"]["numerator"] == k["exception_rate"]["denominator"] == 2
+    assert k["exception_rate"]["value"] == 100
+    assert k["order_share"]["value"] == 40
     assert k["match_rate"]["denominator"] == 2
     assert k["open_exposure_positive_vnd"]["value"] == 70
 

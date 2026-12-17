@@ -12,7 +12,7 @@ overview = components.declare_component(
 
 
 def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -> None:
-    """Khung chung của Tổng quan và Ngoại lệ. Mọi chuyển trang đều theo phiên hiện tại."""
+    """Khung chung cho các trang của chủ shop và kế toán."""
     merchant = scope.merchant_id
     st.markdown(
         """<style>
@@ -40,6 +40,8 @@ def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -
         st.switch_page("Home.py")
     if action == "approval":
         st.switch_page("pages/5_Phe_duyet.py")
+    if action == "channels" and screen != "channels":
+        st.switch_page("pages/4_Kenh.py")
     if action == "queue":
         group = event.get("group")
         filters = (
