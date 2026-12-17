@@ -70,7 +70,7 @@ check-cache:
 	AI_MODE=off $(PY) -m mra.ai.cache --check
 
 export-prompts:
-	@echo "TODO DOC-06: sinh Prompt Engineering Document từ code"
+	$(PY) tools/export_prompt_doc.py
 
 lint:
 	$(PY) -m ruff check src tests app $(wildcard scripts tools)
