@@ -1,0 +1,34 @@
+# Phương án VPBank gần nhất cho REC-01. Nguồn: docs/business/vpbank_services.md (BA-05).
+# Phí là biểu phí VPBank chưa VAT; KHÔNG dùng phí hợp đồng sandbox của dataset.
+# Sửa câu chữ ở đây (Minh review), không sửa trong code.
+fee_source_s1: &s1
+  url: https://www.vpbank.com.vn/-/media/tin-tuc/2026/BIEU-PHI-CAC-DICH-VU-THANH-TOAN-CHAP-NHAN-THE.pdf
+  date: "2026-07-24"
+services:
+  merchantqr_prepay:
+    service: MerchantQR (VietQR Pay)
+    comparison: >-
+      Khách quét QR trả trước lúc đặt đơn; tiền vào thẳng tài khoản VPBank của shop, phí VietQR Pay
+      0,3% (chưa VAT). Với COD, shop phải chờ hãng vận chuyển nộp tiền và có thể bị giữ tiền.
+    condition: >-
+      Tốt hơn COD khi khách của shop chịu trả trước. Không thay được COD cho khách chỉ muốn trả khi
+      nhận hàng; nên thử trên một nhóm đơn và so số đơn COD bị trễ trước và sau.
+    fee_source: *s1
+  merchantqr_dynamic:
+    service: MerchantQR – QR theo từng đơn
+    comparison: >-
+      Mỗi đơn một mã QR có sẵn số tiền và mã đơn, nên tiền về tự khớp đúng đơn. Chuyển khoản tay
+      thường thiếu nội dung, kế toán phải dò sao kê. Phí VietQR Pay 0,3% (chưa VAT).
+    condition: >-
+      Chỉ hơn cách đang làm nếu VPBank cấp được QR động theo đơn hoặc tài khoản định danh cho shop
+      (đội đang hỏi BTC/VPBank, câu Q13). Nếu chưa có, cách tạm là in mã đơn vào nội dung chuyển khoản.
+    fee_source: *s1
+  ecompay:
+    service: EcomPay (cổng thanh toán thẻ trực tuyến)
+    comparison: >-
+      Cổng thẻ của VPBank cho website: thẻ ghi nợ nội địa 0,7%, thẻ quốc tế 1,4%–2,2% (thẻ phát hành
+      trong nước), cộng phí xử lý cổng nội địa 1.500 đ/giao dịch (chưa VAT).
+    condition: >-
+      Chỉ nên đổi khi lỗi của cổng hiện tại lặp lại và tổng phí EcomPay không cao hơn mức phí hiệu
+      dụng shop đang trả. Một lỗi đơn lẻ thì nên đòi/hoàn tiền trước, chưa cần đổi cổng.
+    fee_source: *s1
