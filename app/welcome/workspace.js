@@ -26,7 +26,9 @@ export function setup({summary,role,queue}){
   $("shop").textContent = summary.merchant_id;
   $("role").textContent = role;
   $("date").textContent = "Ngày chốt " + date(summary.as_of);
-  $("count").textContent = queue.filter(r=>r.is_exception).length;
+  $("count").textContent = "exception_count" in summary
+    ? summary.exception_count ?? "–" : queue.filter(r=>r.is_exception).length;
   $("exit").onclick = ()=>go("home");
   $("approval").onclick = ()=>go("approval");
+  $("channels").onclick = ()=>go("channels");
 }

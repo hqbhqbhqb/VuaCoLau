@@ -1,0 +1,40 @@
+[
+  {
+    "for_channel": "WEB",
+    "action": "add",
+    "channel": "QR trả trước trên website",
+    "reason_vi": "Nếu khách thường trả tiền khi nhận hàng, hãy thử cho họ quét QR ngay lúc đặt đơn. Theo dõi số đơn phải chờ thu hộ trước và sau khi thử.",
+    "option_rank": 1,
+    "vpbank_option": {
+      "service": "MerchantQR",
+      "comparison": "Với thu hộ, cửa hàng chờ đơn vị vận chuyển chuyển tiền. Với MerchantQR, khách có thể quét mã và thanh toán trực tiếp khi đặt đơn.",
+      "condition": "Khi khách sẵn sàng trả trước và tổng phí QR cùng chi phí đối soát thấp hơn chi phí thu hộ cho cùng số đơn.",
+      "fee_source": "ASSUMPTION"
+    }
+  },
+  {
+    "for_channel": "POS",
+    "action": "switch",
+    "channel": "Từ máy POS sang SoftPOS",
+    "reason_vi": "Nếu ít dùng máy POS, hãy so phí thuê máy với chi phí nhận thanh toán chạm trên điện thoại. Nhớ tính cả điều kiện miễn phí theo doanh số.",
+    "option_rank": 2,
+    "vpbank_option": {
+      "service": "SoftPOS",
+      "comparison": "SoftPOS nhận thẻ chạm trên điện thoại Android tương thích. Máy POS riêng vẫn hữu ích nếu khách cần dùng thẻ không hỗ trợ chạm.",
+      "condition": "Khi thiết bị và thẻ của khách tương thích, đồng thời tổng phí duy trì và phí giao dịch sau ưu đãi thấp hơn chi phí máy POS hiện tại.",
+      "option_rank": 2,
+      "fee_source": {
+        "url": "https://www.vpbank.com.vn/-/media/tin-tuc/2026/BIEU-PHI-CAC-DICH-VU-THANH-TOAN-CHAP-NHAN-THE.pdf",
+        "date": "2026-12-14"
+      }
+    }
+  },
+  {
+    "for_channel": "SHOPEE",
+    "action": "keep",
+    "channel": "Kênh bán trên sàn",
+    "reason_vi": "Đối chiếu hoa hồng và các khoản phạt theo kỳ trước khi cân nhắc đổi kênh bán.",
+    "option_rank": 3,
+    "vpbank_option": null
+  }
+]

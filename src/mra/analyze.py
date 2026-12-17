@@ -284,7 +284,15 @@ def merchant_kpis(
     }
 
     def summarize(ids: list[str]) -> dict:
-        return _case_metrics(ctx, ids, index) | _settlement_metrics(ctx, ids, paid)
+        metrics = _case_metrics(ctx, ids, index) | _settlement_metrics(ctx, ids, paid)
+        # Một ca sai ánh xạ có thể chứa hai đơn. Đếm từng đơn của đúng kênh.
+        metrics["exception_rate"] = _percent(
+            sum(oid in index and index[oid].is_exception for oid in ids),
+            len(ids),
+            "100 × số đơn có ngoại lệ / tổng số đơn (không tính đơn đang về là lỗi)",
+            "chưa phân loại đủ đơn" if any(oid not in index for oid in ids) else "",
+        )
+        return metrics
 
     overall = summarize(orders)
     adjustments = 0
@@ -310,6 +318,14 @@ def merchant_kpis(
         "merchant_id": merchant_id,
         "as_of": ctx.as_of.isoformat(),
         "overall": overall,
-        "by_channel": {k: summarize(v) for k, v in sorted(groups.items())},
+        "by_channel": {
+            k: {
+                **summarize(v),
+                "order_share": _percent(
+                    len(v), len(orders), "100 × số đơn của kênh / tổng số đơn của cửa hàng"
+                ),
+            }
+            for k, v in sorted(groups.items())
+        },
         "bank": _bank_metrics(ctx, merchant_id),
     }

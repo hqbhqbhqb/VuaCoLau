@@ -19,6 +19,12 @@ aside>small{margin:3px 0 36px 13px}
 nav button,.profile button{width:100%;font-weight:800;color:var(--muted);border-radius:15px;padding:13px 14px;margin:4px 0;gap:13px}
 nav button:hover,.profile button:hover,.row:hover{background:#f0f9fd}
 nav button[aria-current]{background:#dbf6f5;color:var(--primary)}
+@media(max-width:1190px){.navLong{display:none}}
+@media(min-width:781px) and (max-width:1020px){nav i[data-icon],nav #count{display:none}}
+@media(max-width:480px){
+  aside nav{gap:0}
+  aside nav button{font-size:clamp(11px,3.24vw,14px);padding:4px 2px}
+}
 #count{margin-left:auto;background:#e6f1fa;padding:1px 8px;border-radius:20px;font-size:13px}
 .profile{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
 .profile>div{padding:10px}
