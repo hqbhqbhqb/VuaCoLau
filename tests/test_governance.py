@@ -316,8 +316,12 @@ def test_draft_editor_becomes_maker_and_cannot_approve(rapi):
 def test_reject_closes_the_action(rapi):
     _, by_type = _ord_00373(rapi)
     claim = by_type["claim"]
-    assert rapi.approve(claim["action_id"], "Ops thanh toán 1", "MCH-011", decision="reject")[
-        "status"] == "rejected"
+    with pytest.raises(ApprovalError, match="lý do"):
+        rapi.approve(claim["action_id"], "Ops thanh toán 1", "MCH-011", decision="reject")
+    result = rapi.approve(
+        claim["action_id"], "Ops thanh toán 1", "MCH-011", decision="reject", comment="Sai số"
+    )
+    assert result["status"] == "rejected"
     assert rapi.eligible_approvers(claim["action_id"], "MCH-011") == []
     with pytest.raises(ApprovalError, match="rejected"):
         rapi.approve(claim["action_id"], "Ops thanh toán 2", "MCH-011")
