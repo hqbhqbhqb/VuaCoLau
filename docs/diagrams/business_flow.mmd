@@ -1,0 +1,91 @@
+%% BA-10 · Business flow As-Is và To-Be (đề Phụ lục C, 8 giai đoạn order-to-cash).
+%% MVP phủ giai đoạn 3–7. Mỗi làn (subgraph) là một vai trò. AI và người duyệt nằm ở hai làn riêng.
+flowchart TB
+
+  subgraph ASIS["AS-IS · Đối soát thủ công"]
+    direction TB
+    subgraph A_SHOP["Làn: Chủ shop / thu ngân"]
+      A1["1. Bán và thu tiền<br/>POS, KiotViet, Sapo, sàn<br/>Tiền nằm ở TK ngân hàng, ví, số dư sàn, COD của hãng"]
+      A2["2. Chốt ngày<br/>Đếm tiền mặt, xem báo có ngân hàng"]
+      A8["8. Kê khai thuế<br/>Sổ lệch tiền thì doanh thu, VAT sai"]
+    end
+    subgraph A_KT["Làn: Kế toán"]
+      A3["3. Đối soát bằng Excel, hàng tuần hoặc tháng<br/>Ghép đơn, bảng kê payout, sao kê<br/>Payout gộp, mã tham chiếu khác nhau, biểu phí đổi"]
+      A4{"4. Thấy chênh lệch?"}
+      A4X["Không tách được<br/>tiền đang về và tiền mất"]
+      A5["5. Gọi, nhắn ngân hàng, cổng,<br/>sàn, hãng vận chuyển để tìm nguyên nhân"]
+      A6["6. Xử lý qua email, ticket, nhóm Zalo<br/>Claim, hoàn tiền, sửa hóa đơn<br/>Tự gom chứng từ cho từng claim"]
+      A7["7. Theo dõi ca mở<br/>Hay bỏ dở trước khi lấy lại tiền"]
+    end
+    subgraph A_DT["Làn: Đối tác (cổng, sàn, hãng, ngân hàng)"]
+      A9["Trả lời chậm, không có chi tiết theo đơn"]
+    end
+    A1 --> A2 --> A3 --> A4
+    A4 -- "Có" --> A5 --> A9 --> A6 --> A7 --> A8
+    A4 -- "Không rõ" --> A4X --> A8
+    A4 -- "Không" --> A8
+  end
+
+  subgraph TOBE["TO-BE · Agent đối soát, người duyệt quyết"]
+    direction TB
+    subgraph T_SRC["Làn: Nguồn dữ liệu (có thỏa thuận chia sẻ dữ liệu + consent của merchant)"]
+      S0["Merchant đồng ý chia sẻ dữ liệu<br/>Ngân hàng ký thỏa thuận với từng nguồn"]
+      S1["Phần mềm bán hàng<br/>KiotViet, Sapo"]
+      S2["API sàn<br/>đơn, settlement, phí, khấu trừ"]
+      S3["File tải lên<br/>bảng kê COD, sao kê, settlement cổng"]
+      S4["Sao kê VPBank<br/>dữ liệu sẵn có của ngân hàng"]
+      S0 --> S1 & S2 & S3 & S4
+    end
+    subgraph T_ENG["Làn: Engine tất định (không AI)"]
+      E1["Nạp và nối khóa<br/>đơn, payment, settlement, sao kê, COD, sổ<br/>chỉ dữ liệu của một merchant"]
+      E2["Forecast theo Phụ lục A<br/>net hợp đồng + ngày payout + hết ân hạn"]
+      E3["Evaluate: so dự kiến với thực tế<br/>gán 1 mã chính trong 22 mã, exposure"]
+      E4{"Khớp đủ<br/>tiền và sổ?"}
+      E5{"Đã quá<br/>hạn ân hạn?"}
+      WAIT["CHỜ, KHÔNG LÀM GÌ<br/>IN_TRANSIT, exposure 0, không đòi<br/>Ghi ngày kiểm lại (vd. ORD-02186: 04/12)"]
+      E6["Xếp hàng đợi: tiền của khách trước (P1)<br/>owner, tuổi nợ"]
+      E7["Đề xuất: claim, hoàn tiền, bút toán<br/>số tiền + số người duyệt do code tính"]
+      OK["NONE: doanh thu đã xác minh"]
+    end
+    subgraph T_AI["Làn: AI (Claude, chỉ đọc)"]
+      AI1["Gói bằng chứng đã che PII<br/>đúng merchant"]
+      AI2["Giải thích chuỗi bằng chứng<br/>xếp ứng viên, soạn nháp tiếng Việt<br/>nêu câu hỏi cho người duyệt"]
+      AI3{"Guardrail G1–G9<br/>đạt?"}
+      AI4["Nhãn: chưa có phân tích AI<br/>giữ kết luận và nháp của rule"]
+    end
+    subgraph T_HUM["Làn: Người duyệt (có tên)"]
+      H1["Người duyệt 1<br/>thuộc đội owner của đề xuất"]
+      H2{"Trên 1.000.000 đ<br/>hoặc đổi sổ?"}
+      H3["Người duyệt 2, khác người 1 và người sửa nháp<br/>chủ shop, kế toán trưởng, kế toán dịch vụ"]
+      H4["Sẵn sàng thực hiện thủ công<br/>người duyệt tự gửi claim, hoàn, ghi sổ"]
+      H5["Từ chối"]
+    end
+    subgraph T_AUD["Làn: Audit và ngân hàng"]
+      AU["Audit log: người, vai trò, thời điểm,<br/>bản ghi nguồn, trước và sau"]
+      CS{"Chủ shop đã đồng ý<br/>chia sẻ doanh thu?"}
+      RM["RM xem doanh thu đã xác minh<br/>gợi ý kênh + phương án VPBank"]
+      NO["Khóa, không chia sẻ"]
+    end
+
+    S1 & S2 & S3 & S4 --> E1 --> E2 --> E3 --> E4
+    E4 -- "Có" --> OK
+    E4 -- "Không" --> E5
+    E5 -- "Chưa, còn trong hạn" --> WAIT
+    WAIT -. "đến ngày kiểm lại" .-> E3
+    E5 -- "Rồi, hoặc lỗi không phụ thuộc hạn" --> E6 --> E7
+    E7 --> AI1 --> AI2 --> AI3
+    AI3 -- "Đạt, hoặc chỉ bất đồng với rule" --> H1
+    AI3 -- "Không, lỗi, hết giờ" --> AI4 --> H1
+    E7 --> H1
+    H1 -- "Duyệt" --> H2
+    H1 -- "Từ chối" --> H5
+    H2 -- "Có" --> H3 --> H4
+    H2 -- "Không" --> H4
+    H4 --> AU
+    H5 --> AU
+    OK --> CS
+    CS -- "Có" --> RM --> AU
+    CS -- "Chưa hoặc đã thu hồi" --> NO
+  end
+
+  ASIS ~~~ TOBE

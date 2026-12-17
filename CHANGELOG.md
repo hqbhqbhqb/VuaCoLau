@@ -1,0 +1,46 @@
+# Changelog
+
+Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). Số `#n` là PR trên GitHub.
+
+## Chưa phát hành
+
+- DOC-01/BA-10/DOC-02/DOC-03/DEV-17/DOC-06: sequence diagram, business flow As-Is/To-Be, `docs/API.md`,
+  README §2–8 (cài đặt, chạy, Testing 4 tình huống, 2 merchant view, 28 ca biên), `make export-prompts`
+  sinh `docs/PROMPT_ENGINEERING.md`, CHANGELOG.
+
+## 18/12/2026
+
+- Oracle và kiểm thử: #1 QA-01 oracle 3 ca demo · #3 QA-03 pytest oracle practice và demo · #8 QA-05
+  ca chuyển khoản ORD-01319 và cô lập dữ liệu giữa shop · #5 QA-04 28 ca biên · #51 QA-08 kiểm thử tích
+  hợp, đối chiếu SQL, xáo thứ tự dòng SQLite · #53 sửa CI đỏ sau khi merge oracle.
+- Giao diện: #45 UI-02 KPI theo cửa hàng và kênh · #46 UI-03 tổng quan cửa hàng · #49 UI-04 hàng đợi
+  ngoại lệ · #52 UI-05 kênh thanh toán và phương án VPBank · #26 PO-04 wireframe 7 màn + `docs/ux/DESIGN.md`.
+- Nghiệp vụ: #25 BA-04 research log · #43 BA-05 dịch vụ VPBank · #48 BA-06 bảng tham số METHOD §2 ·
+  #50 BA-07 tham số mô hình tài chính.
+
+## 14/12/2026
+
+- AI: #29 AI-02 che PII (token `KH-XXXX`, che số tài khoản, dò rò rỉ) · #32 AI-01 system prompt và
+  3 ví dụ · #33 AI-03 guardrail G1–G9 · #36 AI-04 client, schema, cache, nhật ký usage · #37 AI-05 gói
+  bằng chứng theo merchant · #38 AI-06 điều tra AI trong CLI và trang chi tiết ca · #30 PO-02
+  `make ai-ping`, chặn commit khóa.
+- Giao diện: #31 DEV-14 cờ cần xem lại, báo có ứng viên, trang Phê duyệt · #39 UI-01 chọn vai trò,
+  cửa hàng, khóa phạm vi phiên.
+- Kiểm thử: #40 QA-07 đếm tín hiệu độc lập bằng SQL.
+- Quản lý: #34, #41, #42 PO-05 Workshop #2 · #35 PO-06 phạm vi MVP · #44 PO-01 bằng chứng thị trường
+  cho ADR-002.
+
+## 13/12/2026
+
+- Engine: #18 DEV-10 nhóm luật C (ngân hàng, tiền mặt, sàn), 0 đơn chưa phân loại · #19 DEV-12 chạy
+  đủ 2.400 đơn, `run_summary.json` · #20 DEV-13 duyệt 1/2 người, maker ≠ checker, audit, đồng ý.
+- Tài liệu: #21 DEV-11 HANDOVER · #23 PO-01 ADR-001..004 · #27 PO-03 thiết kế AI v1 · #28 PM-04 Q&A
+  đợt 1 · #22 chặn Supabase (AGENTS.md, CI).
+
+## 12/12/2026
+
+- Khung và dữ liệu: #6 DEV-01 khung repo + CI · #7 DEV-02 `setup_data` kiểm md5 + số dòng ·
+  #9 DEV-03 lịch ngày làm việc · #10 DEV-04 hợp đồng theo ngày hiệu lực, tuyến thẻ · #11 DEV-05 nối khóa.
+- Engine: #13 DEV-06 forecast đạt 50/50 practice · #14 DEV-07 lát cắt E2E ORD-00047 · #16 DEV-08 luật
+  thanh toán + phân loại + hàng đợi · #17 DEV-09 luật phí và sổ sách + bút toán đề xuất.
+- Tài liệu: #2 QA-02 điểm dễ sai · #12 BA-01 Q&A + glossary · #15 skill thiết kế dùng chung.
