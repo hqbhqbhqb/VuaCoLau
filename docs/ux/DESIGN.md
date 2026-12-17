@@ -248,6 +248,17 @@ Hoặc bị từ chối: con dấu đỏ.
 - người duyệt 2 không phải chủ shop, kế toán trưởng hoặc kế toán dịch vụ;
 - tên không có trong `config/users.yaml` hoặc không được phép với cửa hàng đang chọn.
 
+### Ai được làm gì (khớp UI-01, `app/session.py`)
+
+| Vai trò | Chọn thêm | Thấy | Được duyệt |
+|---|---|---|---|
+| Chủ shop | — | Mọi màn của cửa hàng mình | Bước 2 |
+| Kế toán (kế toán trưởng / kế toán dịch vụ) | — | Mọi màn, mặc định "Xem đầy đủ" | Bước 2 |
+| Người duyệt | **Bắt buộc** chọn 1 trong 6 đội phụ trách | Đề xuất của đội mình đang chờ bước 1 | Bước 1, chỉ đề xuất của đội mình |
+| RM ngân hàng | — | Chỉ doanh thu tổng hợp ở Màn 7 khi cửa hàng **còn** đồng ý; chưa đồng ý hoặc đã thu hồi thì chặn; không mở chi tiết đơn, không thấy Màn 5 | Không |
+
+Bước 2 (trên 1.000.000 đ hoặc đổi sổ) phải khác người duyệt bước 1 và khác người đã sửa nháp.
+
 ### Đồng ý chia sẻ
 
 | Trạng thái | Hiển thị |
