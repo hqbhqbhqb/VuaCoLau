@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from collections import Counter, defaultdict
 from dataclasses import asdict
 from datetime import date, datetime
 from functools import lru_cache
@@ -28,6 +29,7 @@ from mra.governance.approvals import ApprovalError
 from mra.governance.consent import PURPOSE_FINANCING, ConsentError
 from mra.linking import Links, classify_bank_lines, links_for
 from mra.loader import Dataset
+from mra.recommend import channels as channel_rules
 from mra.store import Store, effective_draft
 from mra.types import CaseResult, Forecast, ScopeError
 
@@ -47,6 +49,7 @@ __all__ = [
     "forecast",
     "merchant_ids",
     "merchant_kpis",
+    "channel_recommendations",
     "merchant_overview",
     "money_path",
     "record_consent",
@@ -276,6 +279,28 @@ def merchant_kpis(merchant_id: str) -> dict[str, Any]:
     return analyze.merchant_kpis(ds, merchant_cases(context_for(ds), merchant_id), merchant_id)
 
 
+def channel_recommendations(merchant_id: str) -> list[dict[str, Any]]:
+    """REC-01: gợi ý giữ/đổi/thêm/bỏ kênh của cửa hàng + thẻ VPBank (``recommend.channels``)."""
+    require_merchant(merchant_id)
+    ds = dataset()
+    ctx = context_for(ds)
+    cases = merchant_cases(ctx, merchant_id)
+    by_channel = analyze.merchant_kpis(ds, cases, merchant_id)["by_channel"]
+    facts: dict[str, dict[str, Any]] = defaultdict(
+        lambda: {"orders": 0, "methods": Counter(), "codes": Counter()}
+    )
+    for oid in ctx.merchant_orders(merchant_id):
+        channel = facts[ctx.order(oid)["channel_code"]]
+        channel["orders"] += 1
+        for method in {p["method_code"] for p in ctx.links.payments_for_order(oid)}:
+            channel["methods"][method] += 1
+    for case in cases:
+        facts[ctx.order(case.order_ids[0])["channel_code"]]["codes"][case.primary_code] += 1
+    for code, channel in facts.items():
+        channel["kpi"] = by_channel.get(code, {})
+    return [{**rec, "merchant_id": merchant_id} for rec in channel_rules.recommend(dict(facts))]
+
+
 def merchant_overview(merchant_id: str) -> dict[str, Any]:
     """4 ô tiền của merchant + 3 việc cần làm (từ hàng đợi). KPI theo kênh thuộc UI-02.
 
@@ -361,11 +386,15 @@ def approve(
     """Ghi quyết định duyệt/từ chối cho một đề xuất (không thực hiện gì ngoài hệ thống).
 
     Luật 03 §5.5 (``governance.approvals``): người duyệt 1 thuộc ``owner_team``; người duyệt 2 là
-    chủ shop, kế toán trưởng hoặc kế toán dịch vụ, khác người 1 và khác người sửa nháp. Sai luật →
+    chủ shop, kế toán trưởng hoặc kế toán dịch vụ, khác người 1 và khác người sửa nháp. Từ chối bắt
+    buộc có ``comment`` (lý do). Sai luật →
     ``ApprovalError`` (một ``ValueError``) kèm lý do. Đủ người duyệt → ``ready_manual``
     ("sẵn sàng thực hiện thủ công ngoài hệ thống"). Mỗi quyết định ghi đúng một audit_event.
     """
     row = _require_action(action_id, merchant_id)
+    comment = (comment or "").strip()
+    if decision == "reject" and not comment:
+        raise ApprovalError("Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì")
     kb = store()
     result = governance.check_decision(
         row, approver, merchant_id, decision, kb.approvals(action_id), _loads(row["makers"])

@@ -248,7 +248,7 @@ for action in case["actions"]:
                     f"Người duyệt {step}/{action['required_approvals']} — {rule}",
                     names, index=None, placeholder="Chọn tên người duyệt",
                 )
-                comment = st.text_input("Ghi chú (không bắt buộc)")
+                comment = st.text_input("Lý do / ghi chú (bắt buộc khi từ chối)")
                 ok, no = st.columns(2)
                 approve = ok.form_submit_button("Duyệt")
                 reject = no.form_submit_button("Từ chối")

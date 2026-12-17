@@ -40,6 +40,10 @@ def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -
         st.switch_page("Home.py")
     if action == "approval":
         st.switch_page("pages/5_Phe_duyet.py")
+    if action == "audit":
+        st.switch_page("pages/6_Audit.py")
+    if action == "consent":
+        st.switch_page("pages/7_Dong_y.py")
     if action == "channels" and screen != "channels":
         st.switch_page("pages/4_Kenh.py")
     if action == "queue":

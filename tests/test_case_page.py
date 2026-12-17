@@ -22,7 +22,9 @@ def test_every_action_type_has_a_plain_label():
     assert action_type("mã lạ") == "mã lạ"
 
 
-@pytest.mark.parametrize("page", ["3_Chi_tiet_ca.py", "5_Phe_duyet.py"])
+@pytest.mark.parametrize(
+    "page", ["3_Chi_tiet_ca.py", "5_Phe_duyet.py", "6_Audit.py", "7_Dong_y.py"]
+)
 def test_pages_compile(page):
     py_compile.compile(str(config.ROOT / "app" / "pages" / page), doraise=True)
 
@@ -80,7 +82,8 @@ def test_pending_actions_follow_the_approval_state(rapi):
 
     rapi.approve(mine["refund"]["action_id"], "Ops thanh toán 2", "MCH-011")  # 1 người là đủ
     rapi.approve(book["action_id"], "Ops thanh toán 1", "MCH-011")  # người 1 trên 2
-    rapi.approve(mine["claim"]["action_id"], "Ops thanh toán 1", "MCH-011", decision="reject")
+    rapi.approve(mine["claim"]["action_id"], "Ops thanh toán 1", "MCH-011", decision="reject",
+                 comment="Thiếu biên bản đối soát")
 
     after = _of_order(rapi.pending_actions("MCH-011"), "ORD-00373")
     assert set(after) == {"book_correction"}
