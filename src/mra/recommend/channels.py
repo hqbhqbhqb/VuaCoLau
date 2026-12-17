@@ -129,7 +129,8 @@ def recommend(channels: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
                         else "Mới một lỗi: xử lý ca này trước, theo dõi thêm rồi mới tính đổi cổng."
                     )
                 ),
-                "vpbank_option": _vpbank("ecompay"),
+                # Bán tại quầy so với SoftPOS; bán online so với cổng thẻ EcomPay.
+                "vpbank_option": _vpbank("softpos" if code == "POS" else "ecompay"),
             }))
 
     found.sort(key=lambda item: (-item[0], item[1]["channel"]))

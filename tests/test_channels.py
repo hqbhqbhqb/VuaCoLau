@@ -49,6 +49,11 @@ def test_one_gateway_error_does_not_mean_switch():
     assert "EcomPay" in two[0]["vpbank_option"]["service"]
 
 
+def test_pos_gateway_error_compares_with_softpos_not_web_gateway():
+    [rec] = recommend({"POS": _facts(10, {"CARD": 10}, {"FALSE_PAYMENT_SUCCESS": 2})})
+    assert rec["vpbank_option"]["service"].startswith("SoftPOS")
+
+
 def test_unmatched_transfers_rank_before_marketplace():
     recs = recommend({
         "POS": _facts(10, {"TRANSFER": 4, "CASH": 6}, {"TRANSFER_UNMATCHED": 2}),

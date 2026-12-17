@@ -39,14 +39,15 @@ def test_report_counts_agreement_and_violations(rapi, tmp_path):
     Store(db)  # tạo bảng
     final = {"status": "act"}
     with Store(db).connect() as conn:
-        for order, merchant, violations, status in [
-            ("ORD-00047", "MCH-018", [], "act"),
-            ("ORD-00373", "MCH-011", ["G7", "G3"], "human_review"),
+        for order, merchant, code, violations, status in [
+            ("ORD-00047", "MCH-018", "COD_NOT_REMITTED", ["G7"], "act"),  # đúng mã, lệch loss_stage
+            ("ORD-00373", "MCH-011", "CANCEL_NOT_REFUNDED", ["G7", "G3"], "human_review"),
         ]:
             conn.execute(
                 "INSERT INTO ai_results VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (merchant, order, "c", "k", "live", "live",
-                 json.dumps({**final, "status": status}), None, json.dumps(violations), "t"),
+                 json.dumps({**final, "status": status, "primary_root_cause": code}), None,
+                 json.dumps(violations), "t"),
             )
     data = ai_eval.rows(db, select_cases("eval"))
     done = [r for r in data if r["has_ai"]]

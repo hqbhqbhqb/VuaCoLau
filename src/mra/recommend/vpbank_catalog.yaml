@@ -32,3 +32,13 @@ services:
       Chỉ nên đổi khi lỗi của cổng hiện tại lặp lại và tổng phí EcomPay không cao hơn mức phí hiệu
       dụng shop đang trả. Một lỗi đơn lẻ thì nên đòi/hoàn tiền trước, chưa cần đổi cổng.
     fee_source: *s1
+  softpos:
+    service: SoftPOS (Tap2Phone – nhận thẻ chạm trên điện thoại)
+    comparison: >-
+      Nhận thẻ chạm trên điện thoại Android của shop, cùng biểu phí thẻ với POS: thẻ ghi nợ nội địa
+      0,7%, thẻ quốc tế 1,2%–2,2% (thẻ phát hành trong nước); phí duy trì 50.000 đ/tháng, miễn khi
+      doanh số qua SoftPOS từ 100 triệu đ/tháng (chưa VAT).
+    condition: >-
+      Chỉ nên đổi khi lỗi của máy/đơn vị chấp nhận thẻ hiện tại lặp lại và tổng phí SoftPOS không cao
+      hơn mức phí hiệu dụng shop đang trả. Một lỗi đơn lẻ thì nên đòi tiền trước, chưa cần đổi.
+    fee_source: *s1

@@ -550,6 +550,7 @@ def verified_revenue_share(
     merchant_id: str,
     requested_by: str = "RM ngân hàng (mô phỏng)",
     purpose: str = PURPOSE_FINANCING,
+    role: str = "bank_rm",
 ) -> dict[str, Any]:
     """Bản tóm tắt doanh thu đã xác minh, CHỈ khi merchant đã đồng ý cho đúng mục đích.
 
@@ -565,7 +566,7 @@ def verified_revenue_share(
     event_id = kb.log_event(
         merchant_id=merchant_id,
         actor=who,
-        role="bank_rm",
+        role=role,
         event="verified_revenue_shared",
         source_ids=[f"consent:{grant['consent_id']}"],
         after={"verified_net_vnd": summary["verified_net_vnd"], "purpose": purpose},

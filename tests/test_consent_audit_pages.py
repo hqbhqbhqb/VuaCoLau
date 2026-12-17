@@ -44,8 +44,10 @@ def test_share_locked_until_owner_consents(rapi):
 
     _share_button(at).click().run()
     assert at.metric[0].label == "Doanh thu đã xác minh"
-    events = {e["event"] for e in rapi.audit_log("MCH-018")}
-    assert {"consent_granted", "verified_revenue_shared"} <= events
+    events = {e["event"]: e for e in rapi.audit_log("MCH-018")}
+    assert {"consent_granted", "verified_revenue_shared"} <= set(events)
+    shared = events["verified_revenue_shared"]
+    assert (shared["actor"], shared["role"]) == ("Chủ shop MCH-018", "chu_shop")
 
 
 @pytest.mark.data
