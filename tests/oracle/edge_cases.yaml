@@ -769,8 +769,8 @@
     merchant_id: MCH-040
     forecast:
       contractual_net_vnd: 244000
-      expected_payout_date: null
-      grace_end_date: null
+      expected_payout_date: '2026-09-04'
+      grace_end_date: '2026-09-07'
     case:
       primary_code: CASH_DRAWER_SHORT
       is_exception: true
