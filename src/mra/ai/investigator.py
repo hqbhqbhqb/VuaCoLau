@@ -18,7 +18,7 @@ from mra.evaluate.context import context_for
 from mra.governance.masking import directory_for
 from mra.store import Store, now_iso
 
-CaseSet = Literal["demo", "hard", "all"]
+CaseSet = Literal["demo", "hard", "eval", "all"]
 DEMO_ORDERS = ("ORD-00047", "ORD-00373", "ORD-02186", "ORD-01319")
 HARD_CODES = frozenset(
     {
@@ -30,6 +30,11 @@ HARD_CODES = frozenset(
     }
 )
 MODEL_SOURCES = ("live", "cache")
+# Bộ eval AI-07 (plan 04 §7): 4 ca demo + 2 ca đầu của mỗi mã khó dưới đây + ca biên QA-04
+# E07, E13, E14 (IN_TRANSIT) và E12 (tuyến thẻ mơ hồ).
+EVAL_CODES = ("TRANSFER_UNMATCHED", "ORDER_MAPPING_ERROR", "FALSE_PAYMENT_SUCCESS")
+EVAL_PER_CODE = 2
+EVAL_EDGE_ORDERS = ("ORD-02304", "ORD-02181", "ORD-02190", "ORD-01267")
 
 
 def select_cases(group: CaseSet) -> list[tuple[str, str]]:
@@ -37,17 +42,31 @@ def select_cases(group: CaseSet) -> list[tuple[str, str]]:
     ctx = context_for(api.dataset())
     if group == "demo":
         return [(order_id, ctx.order(order_id)["merchant_id"]) for order_id in DEMO_ORDERS]
+    if group == "eval":
+        fixed = [*DEMO_ORDERS, *EVAL_EDGE_ORDERS]
+        picked = [(order_id, ctx.order(order_id)["merchant_id"]) for order_id in fixed]
+        for code in EVAL_CODES:
+            same = sorted(
+                (_representative(c), c.merchant_id)
+                for c in cases_for(ctx).values()
+                if c.primary_code == code
+            )
+            picked += [pair for pair in same if pair[0] not in fixed][:EVAL_PER_CODE]
+        return picked
     selected = []
     for case in cases_for(ctx).values():
         if not case.is_exception or (group == "hard" and case.primary_code not in HARD_CODES):
             continue
-        # Đơn đứng đầu theo exposure của ca để lệnh batch chọn ổn định cho ca nhiều đơn.
-        order_id = next(
-            (key for key in case.order_ids if case.order_exposures.get(key) == case.exposure_vnd),
-            case.order_ids[0],
-        )
-        selected.append((order_id, case.merchant_id))
+        selected.append((_representative(case), case.merchant_id))
     return sorted(selected)
+
+
+def _representative(case: Any) -> str:
+    """Đơn đứng đầu theo exposure của ca để lệnh batch chọn ổn định cho ca nhiều đơn."""
+    return next(
+        (key for key in case.order_ids if case.order_exposures.get(key) == case.exposure_vnd),
+        case.order_ids[0],
+    )
 
 
 def _store_analysis(

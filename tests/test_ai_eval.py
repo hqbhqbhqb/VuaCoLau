@@ -1,0 +1,60 @@
+"""AI-07: bộ eval đúng plan 04 §7 và báo cáo đếm đúng vi phạm (không gọi mạng)."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+
+import pytest
+
+from mra import api, config
+from mra.ai.investigator import DEMO_ORDERS, EVAL_EDGE_ORDERS, select_cases
+from mra.store import Store
+
+spec = importlib.util.spec_from_file_location("ai_eval", config.ROOT / "scripts" / "ai_eval.py")
+ai_eval = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ai_eval)
+
+
+@pytest.fixture()
+def rapi(db_path, tmp_path, monkeypatch):
+    monkeypatch.setattr(api.config, "DB_PATH", db_path)
+    monkeypatch.setattr(api.config, "RESULTS_DB_PATH", tmp_path / "results.sqlite")
+    api.reset()
+    yield api
+    api.reset()
+
+
+@pytest.mark.data
+def test_eval_set_follows_plan(rapi):
+    cases = select_cases("eval")
+    orders = [o for o, _ in cases]
+    assert orders[: len(DEMO_ORDERS) + len(EVAL_EDGE_ORDERS)] == [*DEMO_ORDERS, *EVAL_EDGE_ORDERS]
+    assert 10 <= len(cases) <= 20 and len(set(orders)) == len(orders)
+
+
+@pytest.mark.data
+def test_report_counts_agreement_and_violations(rapi, tmp_path):
+    db = tmp_path / "eval.sqlite"
+    Store(db)  # tạo bảng
+    final = {"status": "act"}
+    with Store(db).connect() as conn:
+        for order, merchant, violations, status in [
+            ("ORD-00047", "MCH-018", [], "act"),
+            ("ORD-00373", "MCH-011", ["G7", "G3"], "human_review"),
+        ]:
+            conn.execute(
+                "INSERT INTO ai_results VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (merchant, order, "c", "k", "live", "live",
+                 json.dumps({**final, "status": status}), None, json.dumps(violations), "t"),
+            )
+    data = ai_eval.rows(db, select_cases("eval"))
+    done = [r for r in data if r["has_ai"]]
+    assert [(r["order_id"], r["agree"], r["amount_ok"]) for r in done] == [
+        ("ORD-00047", True, True),
+        ("ORD-00373", False, False),
+    ]
+    text = ai_eval.report(data)
+    assert "| Đồng thuận mã chính với rule | 50% (1/2) |" in text
+    assert "| Ca chuyển người xem (human_review) | 1 |" in text
+    assert "chưa chạy" in text  # ca chưa có kết quả vẫn hiện trong bảng

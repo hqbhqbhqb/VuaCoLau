@@ -253,7 +253,7 @@ def build_parser() -> argparse.ArgumentParser:
     rn.set_defaults(func=cmd_run)
 
     ai = sub.add_parser("ai", help="điều tra ca qua Claude hoặc đọc cache")
-    ai.add_argument("--cases", choices=("demo", "hard", "all"), required=True)
+    ai.add_argument("--cases", choices=("demo", "hard", "eval", "all"), required=True)
     ai.add_argument("--mode", choices=("live", "cache"), help="mặc định theo AI_MODE")
     ai.add_argument("--results-db", type=Path, default=config.RESULTS_DB_PATH)
     ai.add_argument("--cache-dir", type=Path, default=config.AI_CACHE_DIR)
