@@ -252,8 +252,8 @@ Giá trị lấy đúng từ `src/mra/config.py` và `docs/METHOD.md` §2 ngày 
 | Thời gian mô hình | 3 năm sau go-live | 3 năm | [Đề] |
 | Chiết khấu | 12%/năm | 12% | [Đề] |
 | Giờ mỗi FTE | 1.760 giờ/năm | 1.760 | [Đề] |
-| Adoption | Năm 1: 20%, năm 2: 50%, năm 3: 80% | 20/50/80% dùng làm 3 kịch bản thấp/cơ sở/cao | [Đề] · **lệch cách dùng**, chờ BA-08 (§7.2) |
-| Đối soát hôm nay | khoảng 6 giờ/merchant/tuần | 6 giờ; trần 312 giờ/năm | [Đề] |
+| Adoption | Năm 1: 20%, năm 2: 50%, năm 3: 80% | Theo năm (B04, B07, B08), giống nhau ở cả 3 kịch bản (BA-08 sửa) | [Đề] |
+| Đối soát hôm nay | khoảng 6 giờ/merchant/tuần | 6 giờ; trần 312 giờ/năm; giờ tiết kiệm ≤ 312 × (1 − phút dùng app ÷ phút làm tay) | [Đề] |
 
 Chưa đổi giá trị mặc định nào của Phụ lục B.
 
@@ -331,30 +331,34 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 
 ### 7.2 Lợi ích tài chính (phiếu A, ROI 7 bước)
 
-**Trạng thái:** `financial_model.xlsx` mới có sheet `Inputs` (BA-07, 16/12). Sheet `CapEx`, `OpEx`, `Benefit`, `Results` (BA-08) **chưa có**, nên BRD chỉ ghi công thức và đầu vào đã có nguồn.
+**Trạng thái:** `financial_model.xlsx` v1 (BA-08) đủ sheet `Inputs`, `CapEx`, `OpEx`, `FTE`, `Benefit`, `Results`; mọi ô kết quả là công thức. Tóm tắt và giả định: `docs/business/financial_model.md`; lý do sửa `Inputs`: sheet `Ghi_chu`.
 
 | Bước | Công thức | Thấp / Cơ sở / Cao | Nhãn |
 |---|---|---|---|
 | 1. Tỷ lệ đơn có vấn đề | 359 ca ngoại lệ ÷ 2.400 đơn | ≈ 15% | [Dataset] |
 | 2. Ca/merchant/tháng | đơn/tháng × bước 1 | Đơn/tháng 300 / 600 / 1.200 | [Giả định] A02 |
 | 3. Phút tiết kiệm mỗi ca | phút làm tay − phút dùng app | Làm tay 30 / 45 / 60; dùng app 5 | [Chuyên gia VPBank 14/12] E01; [Giả định] A01 |
-| 4. Giờ tiết kiệm/merchant/năm | bước 2 × bước 3 ÷ 60 × 12, không vượt 312 giờ | [cần nguồn] chờ BA-08 | — |
+| 4. Giờ tiết kiệm/merchant/năm | MIN(bước 2 × bước 3 ÷ 60 × 12; 312 × (1 − phút dùng app ÷ phút làm tay)) | 224 / 277 / 286 giờ (Cơ sở, Cao bị chặn trần) | [Đề] + công thức, `FTE` F06 |
 | 5. Tiền tiết kiệm | bước 4 × lương giờ kế toán | Lương tháng 7.001.293 / 12.173.819 / 17.346.345 đ → lương giờ ≈ 47.736 / 83.003 / 118.271 đ (× 12 ÷ 1.760) | [Thị trường] WageIndicator 2026 (W1, truy cập 16/12/2026) |
 | 6. Tiền được giữ lại | exposure dương ÷ số merchant × tỷ lệ thu hồi | 62.569.719 ÷ 40 ≈ 1,56 triệu đ/merchant trong kỳ dữ liệu; thu hồi 50 / 70 / 90% | [Dataset]; [Giả định] A03 |
 | 7. Quy mô VPBank | (bước 5 + bước 6) × merchant mục tiêu × adoption | Nháp: 2.000 merchant dùng giải pháp thanh toán VPBank năm 2025 (V1, 03/07/2026); adoption 20 / 50 / 80% | [Thị trường], **nháp chờ chốt** |
 
-**BA-08 cần xử lý trước khi chốt số:**
+**BA-08 đã xử lý:**
 
-1. **Kỳ dữ liệu** (ô D07) còn trống. Đề ghi đơn đặt từ 01/09 đến 02/12/2026 [Đề tr.2 §4]; cần điền trước khi quy bước 6 ra "mỗi tháng".
-2. **Trần 312 giờ.** Với đầu vào hiện tại, bước 4 kịch bản cơ sở ra khoảng 718 giờ/merchant/năm (600 × 14,96% × 40 ÷ 60 × 12), vượt trần; kịch bản cao cũng vượt. Phải áp trần hoặc xem lại A02.
-3. **Adoption** theo năm (Phụ lục B) hay theo kịch bản (`Inputs`): chốt một cách, ghi lý do ở §5.6.
+1. **Kỳ dữ liệu** D07 = 93 ngày ≈ 3,06 tháng (01/09–02/12/2026) [Đề tr.2 §4].
+2. **Trần 312 giờ.** Công thức gốc ra 718 giờ ở kịch bản cơ sở vì tỷ lệ ngoại lệ lấy từ dataset (đề ghi dataset cố ý nhiều ngoại lệ hơn thực tế). Áp trần: giờ tiết kiệm ≤ 312 × (1 − 5 ÷ phút làm tay), vì mỗi ca vẫn còn 5 phút người xem.
+3. **Adoption** theo năm 20 / 50 / 80% ở mọi kịch bản; ba kịch bản khác nhau ở đơn/tháng, phút làm tay, tỷ lệ thu hồi, lương và chi phí (§5.6).
 
 | Chỉ số | Thấp | Cơ sở | Cao |
 |---|---|---|---|
-| CapEx | [cần nguồn] | [cần nguồn] | [cần nguồn] |
-| OpEx/năm (hạ tầng, chi phí Claude từ `ai_runs`, vận hành) | [cần nguồn] | [cần nguồn] | [cần nguồn] |
-| FTE tương đương tiết kiệm | [cần nguồn] | [cần nguồn] | [cần nguồn] |
-| NPV (12%, 3 năm) · ROI | [cần nguồn] | [cần nguồn] | [cần nguồn] |
+| CapEx (năm 0) | 4.600 triệu đ | 2.800 triệu đ | 1.700 triệu đ |
+| OpEx trung bình/năm (hạ tầng, chi phí Claude, vận hành) | 4.527 triệu đ | 3.938 triệu đ | 3.763 triệu đ |
+| FTE tương đương tiết kiệm (năm 1 → năm 3) | 51,0 → 204,0 | 63,0 → 252,1 | 65,0 → 260,0 |
+| Lợi ích trung bình/năm | 13.780 triệu đ | 27.317 triệu đ | 39.351 triệu đ |
+| NPV (12%, 3 năm) · ROI 3 năm | 16.242 triệu đ · 127% | 50.566 triệu đ · 461% | 79.767 triệu đ · 809% |
+| Hoàn vốn sau go-live | 1,3 năm | 0,35 năm | 0,13 năm |
+
+Nguồn: `financial_model.xlsx` sheet `Results`. CapEx và OpEx là [Giả định] của đội (Inputs A04–A14, có lý do từng dòng; chi phí Claude dùng giá ở AI_DESIGN §10, chưa có số thật từ `ai_runs`). Lợi ích chưa gồm giá trị cho VPBank (CASA, phí, cho vay; để 0 vì chưa có nguồn). Kịch bản Thấp vẫn hòa vốn khi có từ 888 merchant mục tiêu (trên 2.000).
 
 Số cuối phải giống nhau ở BRD, deck và model (BA-13).
 
