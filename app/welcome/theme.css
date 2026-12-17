@@ -38,3 +38,13 @@
   --float-time: 5.4s;
   --bounce-time: .54s;
 }
+
+.paw { width:37px; height:36px; display:block; position:relative; transform:rotate(-14deg) }
+.paw::after,.paw i { background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 55%,white),var(--primary) 65%); position:absolute }
+.paw::after { content:""; width:26px; height:19px; bottom:0; left:5px; border-radius:60% 60% 43% 43% / 88% 88% 35% 35% }
+.paw i { top:0; left:9px; width:8px; height:13px; border-radius:50%; transform:rotate(-12deg) }
+.paw i:nth-child(2) { left:20px; transform:rotate(12deg) }
+.paw i:nth-child(3) { top:9px; left:0; height:11px; transform:rotate(-24deg) }
+.paw i:nth-child(4) { top:9px; left:29px; height:11px; transform:rotate(24deg) }
+.still { background:center/contain no-repeat url("assets/loc.png") }
+.still #cat { visibility:hidden }

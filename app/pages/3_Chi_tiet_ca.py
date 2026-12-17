@@ -14,7 +14,8 @@ from __future__ import annotations
 from datetime import date, datetime
 
 import streamlit as st
-from session import require_scope
+from case_tips import case_tip
+from session import TEAMS, require_scope
 
 from mra import api
 from mra.config import AS_OF
@@ -59,13 +60,17 @@ if case is None:
     st.info(f"Chưa phân loại — {pending_reason or 'chưa có luật cho đơn này'}.")
 else:
     st.subheader(f"{case['primary_code']} — {case['primary_name']}")
-    cols = st.columns(5)
+    if tip := case_tip(case):
+        st.info(f"**Lộc gợi ý** · {tip}")
+    cols = st.columns([1.4, 0.7, 1.4, 1, 1])
     if case["primary_code"] == "IN_TRANSIT":
         cols[0].metric("Đang trên đường", vnd(case["in_transit_vnd"]))
     else:
-        cols[0].metric("Exposure", vnd(case["exposure_vnd"], signed=True))
+        cols[0].metric("Chênh lệch", vnd(case["exposure_vnd"], signed=True))
     cols[1].metric("Ưu tiên", case["priority"])
-    cols[2].metric("Owner", case["owner_team"] or "—")
+    team = case["owner_team"]
+    cols[2].caption("Phụ trách")
+    cols[2].write(TEAMS.get(team, team or "—"))
     overdue = case["days_overdue"]
     cols[3].metric("Quá hạn", "—" if overdue is None else f"{overdue} ngày")
     cols[4].metric("Kiểm lại", _d(case["next_check_date"]))
@@ -154,7 +159,10 @@ if case is not None and case["is_exception"]:
     if case["exposure_vnd"] > 0:
         st.error(f"Số cần đòi: **{vnd(case['exposure_vnd'])}**")
     elif case["exposure_vnd"] < 0:
-        st.error(f"Tiền của khách đang giữ, cần trả lại: **{vnd(-case['exposure_vnd'])}**")
+        st.error(
+            f"Chênh lệch đang giữ thừa **{vnd(-case['exposure_vnd'])}**. "
+            "Xem mục Đề xuất để kiểm tra số tiền cần hoàn."
+        )
 
 if case is None:
     st.stop()
