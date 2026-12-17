@@ -90,7 +90,8 @@ bằng chứng cùng đề xuất của hệ thống nếu thiếu phân tích A
 **App (`make run`).** Mở `http://localhost:8501`, chọn vai trò và merchant (phiên bị khóa vào merchant
 đó). Các trang: 1 Tổng quan (4 ô tiền, KPI), 2 Ngoại lệ (hàng đợi), 3 Chi tiết ca (đường đi của tiền,
 bằng chứng, phân tích AI, duyệt, audit), 4 Kênh (KPI theo kênh, gợi ý kênh, phương án VPBank),
-5 Phê duyệt (đề xuất chờ duyệt). Chân trang hiện commit, `AI_MODE` và ngày chốt.
+5 Phê duyệt (đề xuất chờ duyệt), 6 Nhật ký (audit, lọc theo ca/người/việc), 7 Chia sẻ ngân hàng
+(chủ shop ghi/thu hồi đồng ý; nút chia sẻ khóa khi chưa đồng ý). Chân trang hiện commit, `AI_MODE` và ngày chốt.
 
 **Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mất mọi phiếu duyệt,
 audit và đồng ý). `make pipeline` ghi đè `reports/run_summary.json`; nếu chỉ đổi `generated_at`,
@@ -157,7 +158,7 @@ src/mra/
   store.py             results.sqlite: cases, actions, approvals, audit_events, consents, ai_runs
   pipeline.py, cli.py  chạy 2.400 đơn, dòng lệnh
   api.py               facade duy nhất cho UI và test (luôn nhận merchant_id)
-app/                   Streamlit: Home.py, session.py (khóa merchant), pages/1–5
+app/                   Streamlit: Home.py, session.py (khóa merchant), pages/1–7
 config/users.yaml      người duyệt mô phỏng
 tests/                 pytest; tests/oracle/ là số kỳ vọng do QA tính độc lập
 scripts/               setup_data.py, qa_signals.py/.sql (đếm SQL độc lập), qa08_compare.py
@@ -285,8 +286,10 @@ Trang 1 Tổng quan và 4 Kênh của app; số lấy từ `api.merchant_overvie
 - **MCH-011:** hai ca tiền của khách đứng đầu dù số tiền nhỏ hơn ca COD 1.723.585 đ — đúng nguyên tắc
   "tiền của khách trước". Phí hiệu dụng ở sàn cao (SHOPEE 9,97%, TIKTOK 11,99%) so với WEB 1,19%;
   1 dòng phạt payout 15.000 đ (ORD-00655).
-- **Gợi ý kênh + phương án VPBank:** trang 4 Kênh hiện thẻ theo kênh của merchant (ví dụ WEB: thêm QR
-  trả trước, VPBank MerchantQR; POS: SoftPOS; sàn: giữ). Ở commit này thẻ còn là mẫu, chờ REC-01 (§8).
+- **Gợi ý kênh + phương án VPBank:** trang 4 Kênh tính từ số liệu của chính cửa hàng
+  (`api.channel_recommendations`, REC-01). MCH-018 #1: 10/32 đơn WEB là COD, 2 ca hãng đã thu mà
+  chưa nộp → thêm QR trả trước, thẻ VPBank MerchantQR. MCH-011: kênh sàn SHOPEE, TIKTOK → giữ, không
+  gắn thẻ VPBank. Chạy lại: `pytest tests/test_channels.py -q`.
 
 ### 7.4 Ca biên
 
@@ -362,8 +365,8 @@ chưa có.
 - **AI:** tại commit này `ai_cache/` chưa có file nào nên app ở `AI_MODE=cache` hiện "Chưa có phân
   tích AI" cùng bằng chứng và đề xuất của rule. Cần một người có khóa chạy
   `python -m mra.cli ai --cases demo --mode live` rồi commit cache. Chưa có eval AI với model thật.
-- **Gợi ý kênh:** trang Kênh đang dùng thẻ mẫu (`app/fixtures/channel_options.json`) cho tới khi có
-  `api.channel_recommendations` (REC-01). Phí và thời gian tiền về của VPBank lấy từ nguồn công khai
+- **Gợi ý kênh:** luật minh bạch trong `src/mra/recommend/channels.py`; ngưỡng COD 20% là giả định
+  của đội. Phí và thời gian tiền về của VPBank lấy từ nguồn công khai
   có ngày (`docs/business/vpbank_services.md`), không dùng phí của hợp đồng sandbox.
 - **Giới hạn kỹ thuật:** một máy, SQLite, Streamlit; không có API HTTP (FastAPI để sau). Dữ liệu
   2.400 đơn chạy dưới 1 giây; chưa thử với dữ liệu lớn.

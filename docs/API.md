@@ -22,6 +22,7 @@ Quy ước chung:
 | `merchant_overview(merchant_id)` | merchant | 4 ô tiền: đang về, có rủi ro, tiền của khách, sổ cần sửa; `matched_count`, `unclassified_count`, `top_actions` (3 ca đầu hàng đợi) | `ScopeError` |
 | `merchant_kpis(merchant_id)` | merchant | `overall`, `by_channel`, `bank`: tỷ lệ khớp, phí hiệu dụng, khấu trừ, tốc độ settlement, exposure mở, tuổi nợ | `ScopeError` |
 | `exception_queue(merchant_id, include_in_transit=False, **filters)` | lọc `code`, `owner_team`, `priority`, `aging_bucket` (1 giá trị hoặc danh sách) | Ca ngoại lệ theo thứ tự P1 trước, \|exposure\| lớn trước; IN_TRANSIT ẩn mặc định, NONE không bao giờ có | `ScopeError`; bộ lọc lạ → `ValueError` |
+| `channel_recommendations(merchant_id)` | merchant | Đề xuất kênh `keep`/`switch`/`add`/`drop`, `reason_vi` dẫn số đếm của shop, `option_rank`, `vpbank_option` (dịch vụ, so sánh, điều kiện, nguồn phí có ngày) hoặc `None` cho kênh sàn | `ScopeError` |
 | `bank_lines(merchant_id, kinds=None)` | loại dòng sao kê | Dòng sao kê đã phân loại (`payout`, `owner_capital`, `interest`…), cờ `revenue`, `aml_flag`; không có nội dung, số tài khoản | `ScopeError` |
 
 Chạy cả 2.400 đơn ngoài app: `make pipeline` (`mra.pipeline.run`) ghi `reports/run_summary.json` và
@@ -48,7 +49,7 @@ hiện cạnh kết luận rule, rule là mặc định.
 |---|---|---|---|
 | `pending_actions(merchant_id)` | merchant | Đề xuất `proposed`/`approved_1` theo thứ tự hàng đợi, `approvals_done`/`required_approvals` | `ScopeError` |
 | `eligible_approvers(action_id, merchant_id, teams=None)` | đề xuất | Tên được duyệt ở bước tiếp theo (rỗng nếu đã chốt) | `ScopeError` |
-| `approve(action_id, approver, merchant_id, decision="approve", comment="")` | `decision`: `approve` hoặc `reject` | `action`, `status`, `step` (1 hoặc 2), `audit_event_id` | `ScopeError`; `ApprovalError` (thiếu tên, người không có trong `config/users.yaml`, người 1 không thuộc `owner_team`, người 2 không phải chủ shop/kế toán trưởng/kế toán dịch vụ, trùng người, là maker, đề xuất đã chốt) |
+| `approve(action_id, approver, merchant_id, decision="approve", comment="")` | `decision`: `approve` hoặc `reject` | `action`, `status`, `step` (1 hoặc 2), `audit_event_id` | `ScopeError`; `ApprovalError` (từ chối mà không ghi lý do, thiếu tên, người không có trong `config/users.yaml`, người 1 không thuộc `owner_team`, người 2 không phải chủ shop/kế toán trưởng/kế toán dịch vụ, trùng người, là maker, đề xuất đã chốt) |
 | `edit_draft(action_id, editor, merchant_id, draft_text)` | nháp mới | `action`, `status` (về `proposed`), `audit_event_id`; người sửa thành maker | `ScopeError`; `ApprovalError` (đã chốt, nháp rỗng, người lạ) |
 
 Cần 2 người khi số tiền **trên** 1.000.000 đ hoặc đổi sổ. Đủ người → `ready_manual`: "sẵn sàng thực
