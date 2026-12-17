@@ -54,7 +54,9 @@ def rows(db: Path, cases: list[tuple[str, str]]) -> list[dict[str, Any]]:
                 "merchant_id": merchant_id,
                 "rule": rule,
                 "has_ai": has_ai,
-                "agree": has_ai and "G7" not in violations and "G1" not in violations,
+                # G7 còn bật khi chỉ loss_stage/cờ ngoại lệ lệch; G1 = mã đã bị thay bằng mã rule.
+                "agree": has_ai and "G1" not in violations
+                and final["primary_root_cause"] == rule,
                 "amount_ok": has_ai and "G3" not in violations,
                 "violations": violations,
                 "status": final["status"] if final else "—",

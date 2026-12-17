@@ -63,7 +63,7 @@ with right:
         st.caption("Khóa vì chưa có đồng ý còn hiệu lực.")
     if share:
         try:
-            summary = api.verified_revenue_share(merchant_id, requested_by=owner)
+            summary = api.verified_revenue_share(merchant_id, requested_by=owner, role="chu_shop")
         except api.ConsentError as exc:
             st.error(str(exc))
         else:
