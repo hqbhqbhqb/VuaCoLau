@@ -13,7 +13,6 @@ import yaml
 
 from oracle.loader import DB_NAME, ROOT, check_fields, order_merchants
 
-
 pytestmark = pytest.mark.oracle
 
 

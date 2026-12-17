@@ -4,7 +4,6 @@ import pytest
 
 from oracle.loader import check_fields, engine_result, order_merchants, practice_rows
 
-
 pytestmark = pytest.mark.oracle
 
 ROWS = practice_rows()
