@@ -158,15 +158,15 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 | BR-05 | Tiền của khách xếp đầu hàng đợi | Must | P3 | Đã có |
 | BR-06 | Mỗi ngoại lệ có hành động tương xứng, người nhận, bằng chứng, ngày kiểm lại | Must | P4, P5 | Đã có |
 | BR-07 | Duyệt có tên; người thứ hai khi > 1.000.000 đ hoặc sửa sổ; người sửa nháp không được duyệt | Must | P5 | Đã có |
-| BR-08 | Audit nối phát hiện, hành động với bản ghi nguồn và người duyệt | Must | P5 | Đã có trong màn Chi tiết ca; màn Audit riêng đang làm (UI-06) |
-| BR-09 | Ghi đồng ý của chủ shop trước khi dùng doanh thu đã xác minh | Must | P6 | API và màn RM đã có; màn ghi đồng ý cho chủ shop đang làm (UI-06) |
+| BR-08 | Audit nối phát hiện, hành động với bản ghi nguồn và người duyệt | Must | P5 | Đã có: màn Chi tiết ca + màn Nhật ký `6_Audit.py` (UI-06, #54) |
+| BR-09 | Ghi đồng ý của chủ shop trước khi dùng doanh thu đã xác minh | Must | P6 | Đã có: API, màn RM, màn Chia sẻ ngân hàng `7_Dong_y.py` cho chủ shop (UI-06, #54) |
 | BR-10 | Che PII trong prompt, log, cache, video; cô lập theo merchant | Must | P6 | Đã có |
-| BR-11 | Gợi ý kênh (giữ / đổi / thêm / bỏ) kèm phương án VPBank | Must | P7 | Màn Kênh và KPI kênh đã có; đề xuất thật đang làm (REC-01), hiện dùng ví dụ nhãn "Minh họa" |
+| BR-11 | Gợi ý kênh (giữ / đổi / thêm / bỏ) kèm phương án VPBank | Must | P7 | Đã có: đề xuất tính từ số liệu của shop (REC-01, #55) |
 | BR-12 | AI giải thích, soạn nháp có guardrail; mẫu dự phòng khi AI lỗi | Must | P5 | Đã có |
 | BR-13 | KPI theo merchant × kênh: tỷ lệ khớp, khấu trừ, phí hiệu dụng, tốc độ về tiền, chênh lệch chưa xử lý, exposure, tuổi nợ; tách tiền không phải doanh thu | Must | P1, P7 | Đã có |
 | BR-14 | Phân loại dòng sao kê không phải doanh thu; cờ AML cho góp vốn | Should | P6 | Đã có |
 | BR-15 | Theo dõi hạn phản hồi chargeback | Should | P5 | Đã có (số ngày là [Giả định]) |
-| BR-16 | Bắt buộc ghi lý do khi từ chối | Should | P5 | Đang làm (phiếu D) |
+| BR-16 | Bắt buộc ghi lý do khi từ chối | Should | P5 | Đã có (#54) |
 | BR-17…19 | Liên kết ticket (EXT-03); AI xin thêm bằng chứng (EXT-01); thẻ tín hiệu rủi ro cho ngân hàng (EXT-05) | Could | P5, P6 | Ngoài lịch cơ sở |
 
 ### 4.2 Yêu cầu phi chức năng
@@ -427,7 +427,7 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
   - mỗi gợi ý có hành động, lý do từ KPI, thứ hạng;
   - gợi ý gọi tên dịch vụ không phải VPBank → có thẻ VPBank gần nhất, so sánh, điều kiện để VPBank tốt hơn, nguồn phí có ngày hoặc [Giả định]; không dùng phí sandbox;
   - API lỗi → hiện trạng thái lỗi, **không** thay bằng ví dụ.
-- Lưu ý: đề xuất thật cần REC-01; hiện dùng ví dụ nhãn "Minh họa".
+- Ví dụ thật: MCH-005 #1 — 5 đơn POS trả chuyển khoản tay, 2 khoản tiền đã về chưa gắn được vào đơn → thêm QR theo từng đơn (thẻ VPBank MerchantQR); kênh sàn SFOOD → giữ, không thẻ VPBank.
 
 **UC-09 · Chủ shop đồng ý chia sẻ doanh thu đã xác minh**
 - *Là chủ shop, tôi muốn tự quyết khi nào ngân hàng xem được doanh thu đã xác minh, để xin hạn mức mà vẫn rút lại được.*
@@ -436,14 +436,14 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
   - chủ shop ghi đồng ý (mục đích: chia sẻ doanh thu đã xác minh để đánh giá hạn mức) → RM thấy doanh thu và số đơn;
   - thu hồi → RM bị chặn ở lần xem sau;
   - chỉ chủ shop của chính merchant được ghi/thu hồi; mục đích khác bị từ chối; audit có 3 sự kiện đồng ý, chia sẻ, thu hồi, mỗi dòng mang mã đồng ý.
-- Lưu ý: màn ghi đồng ý cho chủ shop thuộc UI-06, đang làm.
+- Màn Chia sẻ ngân hàng (`7_Dong_y.py`): nút "Tạo bản chia sẻ doanh thu" bị khóa cho tới khi chủ shop tick đồng ý; kế toán chỉ xem.
 
 **UC-10 · Duyệt hai bước, từ chối có lý do**
 - *Là kế toán trưởng, tôi muốn mọi sửa sổ có hai người khác nhau duyệt, để không ai tự đề xuất rồi tự duyệt.*
 - Given đề xuất sửa sổ hoặc > 1.000.000 đ. Then:
   - người bước 1 thuộc đội owner; người bước 2 khác người bước 1 và khác người sửa nháp; sửa nháp làm phiếu cũ hết hiệu lực;
   - đúng 1.000.000 đ, không sửa sổ → 1 người;
-  - (BR-16, đang làm) Từ chối khi ô lý do trống → không ghi audit, hiện "Ghi lý do từ chối để lần sau đề xuất tốt hơn".
+  - (BR-16) Từ chối khi ô lý do trống → không ghi audit, hiện "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì".
 
 **UC-11 · Tra nhật ký audit**
 - *Là kiểm soát nội bộ, tôi muốn biết ai làm gì, lúc nào, dựa trên bản ghi nào.*
@@ -464,15 +464,15 @@ Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm trên `ma
 | P3 | BR-05 | `config.PRIORITY_BY_LOSS_STAGE`; `classifier.py` · `queue_sort_key`; `api.exception_queue` | `test_smoke.py::test_priority_by_loss_stage`, `test_exception_queue_page.py::test_customer_money_first` | ORD-00373 đầu hàng đợi MCH-011 |
 | P4, P5 | BR-06 | `recommend/actions.py` · `propose`, `balanced` | `test_demo_cases.py::test_demo_case`, `test_rules_bank_cash_mkt.py::test_team_case_transfer_ord_01319`, `test_rules_payment.py::test_ord_00373_duplicate_capture` | `demo_cases.yaml`, `team_case.yaml` |
 | P5 | BR-07 | `governance/approvals.py` · `required_approvals`, `check_decision`; `api.approve`, `api.edit_draft`; `app/pages/5_Phe_duyet.py` | `test_governance.py` (`test_required_approvals_threshold`, `test_second_approver_is_a_different_checker`, `test_ord_00373_journal_needs_two_different_approvers`), `test_slice.py::test_required_approvals_threshold_is_strictly_greater` | 275 đề xuất 2 người |
-| P5 | BR-08 | `governance/audit.py` · `problems`; `store.py`; `api.audit_log`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_audit_problems_flags_missing_fields`, `test_slice.py::test_approve_by_name_is_ready_manual_with_one_audit_event` | Màn Audit riêng: UI-06 |
-| P6 | BR-09 | `governance/consent.py` · `record`, `revoke`, `require`; `api.record_consent`, `verified_revenue_share`; `app/Home.py` · `bank_summary` | `test_governance.py::test_verified_revenue_needs_an_active_consent` | Màn ghi đồng ý: UI-06 |
+| P5 | BR-08 | `governance/audit.py` · `problems`; `store.py`; `api.audit_log`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_audit_problems_flags_missing_fields`, `test_slice.py::test_approve_by_name_is_ready_manual_with_one_audit_event`, `test_consent_audit_pages.py::test_audit_page_lists_and_filters` | `app/pages/6_Audit.py` |
+| P6 | BR-09 | `governance/consent.py` · `record`, `revoke`, `require`; `api.record_consent`, `verified_revenue_share`; `app/Home.py` · `bank_summary`; `app/pages/7_Dong_y.py` | `test_governance.py::test_verified_revenue_needs_an_active_consent`, `test_consent_audit_pages.py::test_share_locked_until_owner_consents` | Màn Chia sẻ ngân hàng |
 | P6 | BR-10 | `governance/masking.py` · `Masker`, `find_leaks`; `ai/evidence.py` · `build_pack`; `api.require_merchant`; `app/session.py` · `require_scope` | `test_masking.py`, `test_isolation.py`, `test_evidence.py`, `test_session_scope.py`, `test_ai_client.py::test_live_blocks_pii_before_client` | `team_case.yaml` (`must_not_cite`) |
-| P7 | BR-11 | `analyze.py` · `merchant_kpis`; `app/pages/4_Kenh.py`; `app/channel_advice.py` · `recommendations`; `api.channel_recommendations` (REC-01, chưa có) | `test_channel_page.py`, `tests/channels.test.mjs` | `vpbank_services.md`; `app/fixtures/channel_options.json` |
+| P7 | BR-11 | `analyze.py` · `merchant_kpis`; `app/pages/4_Kenh.py`; `app/channel_advice.py` · `recommendations`; `recommend/channels.py` · `recommend`; `api.channel_recommendations` | `test_channels.py`, `test_channel_page.py`, `tests/channels.test.mjs` | `vpbank_services.md`; `recommend/vpbank_catalog.yaml` |
 | P5 | BR-12 | `ai/client.py` · `investigate`; `ai/guardrails.py` · `check`; `ai/cache.py`; `ai/investigator.py` · `run_case` | `test_guardrails.py` (G1–G9), `test_ai_client.py`, `test_investigator.py` | `AI_DESIGN.md` §6; cache 4 ca demo |
 | P1, P7 | BR-13 | `analyze.py` · `merchant_kpis`; `api.merchant_overview`; `app/pages/1_Tong_quan.py` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018, MCH-011 |
 | P6 | BR-14 | `linking.py` · `classify_bank_lines` | `test_rules_bank_cash_mkt.py::test_owner_capital_lines_are_flagged_for_aml`, `test_bank_classification_ignores_description_and_bank_ref` | Test |
 | P5 | BR-15 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
-| P5 | BR-16 | `3_Chi_tiet_ca.py`, `5_Phe_duyet.py` (phiếu D) | [cần nguồn] chưa có test | Đang làm |
+| P5 | BR-16 | `api.approve`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_reject_closes_the_action` | Audit có lý do từ chối |
 | P6 | NFR-03 | `config.ai_mode`; `ai/config.py` · `make_client` | `test_ai_client.py::test_off_does_not_load_prompt_or_create_sdk`, `test_smoke.py::test_ai_mode_is_off_in_tests` | `AI_MODE=cache` mặc định |
 | P5 | NFR-05 | Không có hàm thực thi; G4 | `test_governance.py::test_no_function_executes_anything`, `test_guardrails.py::test_g4_replaces_execution_language` | Trạng thái cuối `ready_manual` |
 | P1 | NFR-07 | Quy tắc không đọc cột mô tả | `test_forecast.py::test_shuffled_rows_give_identical_forecasts`, `test_qa08_sqlite_shuffle.py`, `test_rules_*.py::test_rules_never_read_free_text_columns` | [Đề tr.7] |
