@@ -1,0 +1,53 @@
+# QA-01 working copy. Hiếu verifies independently before Duy reviews.
+- order_id: ORD-00047
+  merchant_id: MCH-018
+  forecast: {contractual_net_vnd: 418460, expected_payout_date: 2026-09-14, grace_end_date: 2026-09-15}
+  case:
+    primary_code: COD_NOT_REMITTED
+    is_exception: true
+    loss_stage: at_risk
+    priority: P2
+    exposure_vnd: 418460
+    owner_team: carrier_ops
+    days_overdue: 78
+  actions:
+    - {type: claim, amount_vnd: 418460, required_approvals: 1, changes_books: false}
+  must_cite: [SHP-000003, PAY-000045]
+  must_not_cite: []
+  source: "Case §7 tr.4, Appendix A tr.8, SQLite CTR-0211"
+
+- order_id: ORD-00373
+  merchant_id: MCH-011
+  forecast: {contractual_net_vnd: 922807, expected_payout_date: 2026-09-15, grace_end_date: 2026-09-16}
+  case:
+    primary_code: DUPLICATE_CAPTURE
+    is_exception: true
+    loss_stage: excess
+    priority: P1
+    exposure_vnd: -922807
+    owner_team: payment_ops
+  actions:
+    # Refund TXN-000363, the later capture.
+    - {type: refund, amount_vnd: 931000, required_approvals: 1, changes_books: false}
+    # Debit 112: 922807, debit 138: 8193, credit 3387: 931000.
+    - {type: book_correction, amount_vnd: 931000, required_approvals: 2, changes_books: true}
+    - {type: claim, amount_vnd: 8193, required_approvals: 1, changes_books: false}
+  must_cite: [TXN-000362, TXN-000363, STL-00203, BNK-000512]
+  must_not_cite: []
+  source: "Case §7 tr.5, Appendix A tr.8, SQLite CTR-0121, QA plan §2.2"
+
+- order_id: ORD-02186
+  merchant_id: MCH-018
+  forecast: {contractual_net_vnd: 120990, expected_payout_date: 2026-12-02, grace_end_date: 2026-12-03}
+  case:
+    primary_code: IN_TRANSIT
+    is_exception: false
+    loss_stage: in_transit
+    exposure_vnd: 0
+    owner_team: null
+    days_overdue: 0
+    next_check_date: 2026-12-04
+  actions: []
+  must_cite: [SHP-000136, PAY-002183]
+  must_not_cite: []
+  source: "Case §7 tr.5, Appendix A tr.8, SQLite CTR-0210"
