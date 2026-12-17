@@ -10,7 +10,7 @@ Nguyên tắc: engine quy tắc tính số tiền và ngày (Phụ lục A của
 
 | # | Quy tắc | Chỗ trong code |
 |---|---|---|
-| R1 | **Hợp đồng áp dụng**: cùng merchant, provider, method, và `effective_from ≤ ngày giao dịch ≤ effective_to` (để trống = còn hiệu lực). Ngày giao dịch = ngày (giờ VN) của `completed_at`, thiếu thì `initiated_at`. | `contracts.py` |
+| R1 | **Hợp đồng áp dụng**: cùng merchant, provider, method, và `effective_from ≤ ngày giao dịch ≤ effective_to` (để trống = còn hiệu lực). Ngày giao dịch = ngày (giờ VN) của `completed_at`, thiếu thì `initiated_at`. Nhiều lần thu thành công → lấy lần sớm nhất theo `completed_at` (thiếu thì `initiated_at`); trùng thời điểm thì theo `payment_id` tăng dần. | `contracts.py` |
 | R2 | **Phí** theo basis point, làm tròn nửa lên trên số nguyên VND: `fee = (số tiền × bps + 5000) // 10000`. Phí cổng = `fee(paid, percent_bps) + fixed_fee_vnd`; phí xử lý = phí cổng + `fee(paid, payment_fee_bps)`. Hoa hồng và khấu trừ tính trên `seller_basis_vnd`. | `contracts.py` |
 | R3 | **Net hợp đồng** = seller_basis + giảm giá sàn chịu + ship khách trả − phí xử lý − hoa hồng − khấu trừ − ship shop chịu. | `forecast.py` |
 | R4 | **Thẻ (ONEPAY CARD)** có hai tuyến CARD_DOM / CARD_INT. Chọn tuyến có phí cổng bằng đúng phí thực thu. Không tuyến nào khớp → `rail_unresolved`, net để trống, ngày vẫn tính, chuyển người xem. | `contracts.py` |
@@ -22,9 +22,9 @@ Nguyên tắc: engine quy tắc tính số tiền và ngày (Phụ lục A của
 
 ### 1.2 Bốn ví dụ số
 
-Số kỳ vọng lấy từ oracle của Hiếu `tests/oracle/edge_cases.yaml` (QA-04, PR #5, các ca không ở trạng thái tentative), đối chiếu thêm với bảng kỳ vọng trong `tests/test_forecast.py` (lấy từ tập luyện tập của BTC). Không tự đặt số. Chỉ ghi mã đơn và số kỳ vọng đã có trong repo; không chép dòng dữ liệu gốc.
+Số kỳ vọng lấy từ oracle QA-04 `tests/oracle/edge_cases.yaml` (các ca không ở trạng thái tentative) và bảng kỳ vọng trong `tests/test_forecast.py`; nguồn ghi riêng cho từng ví dụ, vì không phải ca nào cũng có ở cả hai nơi. Cả sáu đơn minh họa đều **không** thuộc 50 đơn của `practice_t2_payouts.csv`. Không tự đặt số. Chỉ ghi mã đơn và số kỳ vọng đã có trong repo; không chép dòng dữ liệu gốc.
 
-**Ví dụ 1 — COD đặt vào ngày nghỉ** (oracle E16, ORD-02234)
+**Ví dụ 1 — COD đặt vào ngày nghỉ** (ORD-02234; nguồn: oracle E16, không có trong `test_forecast.py`)
 
 | Bước | Giá trị |
 |---|---|
@@ -35,13 +35,13 @@ Số kỳ vọng lấy từ oracle của Hiếu `tests/oracle/edge_cases.yaml` (
 | Net hợp đồng | 1.092.200 đ |
 | Kết quả tại 02/12 | IN_TRANSIT, chưa quá hạn; kiểm lại 11/12/2026 |
 
-Đối chiếu ngày lễ: ORD-00047 (tập luyện tập) đặt đúng 02/09 → ngày gốc 03/09 → +7 ngày làm việc = 14/09, hết ân hạn 15/09, net 418.460 đ. Cùng quy tắc.
+Đối chiếu ngày lễ: ORD-00047 (nguồn: bảng kỳ vọng `tests/test_forecast.py`) đặt đúng 02/09 → ngày gốc 03/09 → +7 ngày làm việc = 14/09, hết ân hạn 15/09, net 418.460 đ. Cùng quy tắc.
 
-**Ví dụ 2 — MoMo trước và sau ngày đổi biểu phí 15/10/2026** (oracle E09 và E28)
+**Ví dụ 2 — MoMo trước và sau ngày đổi biểu phí 15/10/2026** (ORD-01193: oracle E09 + `test_forecast.py`; ORD-01247: chỉ oracle E28)
 
 | | Trước: E09, ORD-01193 | Sau: E28, ORD-01247 |
 |---|---|---|
-| Ngày giao dịch | 14/10/2026, CTR-0169 còn hiệu lực (ngày cuối biểu cũ) | sau 15/10/2026, CTR-0370 (biểu mới) |
+| Ngày giao dịch | 14/10/2026, CTR-0169 còn hiệu lực (ngày cuối biểu cũ) | 16/10/2026, CTR-0370 (biểu mới) |
 | Phí áp dụng (R1, R2) | 110 bps → 4.488 đ | 502.000 × 150 bps = 7.530 đ |
 | Net hợp đồng | 403.512 đ (= 408.000 − 4.488) | 494.470 đ (= 502.000 − 7.530) |
 | Ngày payout / hết ân hạn | 15/10/2026 / 16/10/2026 | 19/10/2026 / 20/10/2026 |
@@ -49,7 +49,7 @@ Số kỳ vọng lấy từ oracle của Hiếu `tests/oracle/edge_cases.yaml` (
 
 Điểm chính: phí lấy theo hợp đồng hiệu lực **vào ngày giao dịch**, không theo ngày payout hay ngày ghi sổ. Hai ví dụ thuộc hai merchant khác nhau (MCH-015, MCH-032).
 
-**Ví dụ 3 — Thẻ quốc tế** (oracle E10, ORD-00049)
+**Ví dụ 3 — Thẻ quốc tế** (ORD-00049; nguồn: oracle E10 + `test_forecast.py`)
 
 | Bước | Giá trị |
 |---|---|
@@ -61,7 +61,7 @@ Số kỳ vọng lấy từ oracle của Hiếu `tests/oracle/edge_cases.yaml` (
 
 Nếu không tuyến nào khớp phí (vd. E11, ORD-00223) thì net để trống, chỉ có số tham chiếu theo CARD_DOM, và ca chuyển người xem.
 
-**Ví dụ 4 — Chuyển khoản hoàn tất sau 15h** (oracle E07, ORD-02304; `test_forecast.py` ghi "chuyển khoản sau 15h, SLA 0")
+**Ví dụ 4 — Chuyển khoản hoàn tất sau 15h** (ORD-02304; nguồn: oracle E07 + `test_forecast.py`, ghi "chuyển khoản sau 15h, SLA 0")
 
 | Bước | Giá trị |
 |---|---|
@@ -74,8 +74,8 @@ Nếu không tuyến nào khớp phí (vd. E11, ORD-00223) thì net để trốn
 
 ### 1.3 Điểm còn mở
 
-- Oracle `edge_cases.yaml` đang ở PR #5 của Hiếu, chưa merge vào main. Số ở trên khớp giữa PR #5 và `tests/test_forecast.py` trên main.
-- E26 (tiền mặt, ORD-00104): oracle để trống ngày, engine ra 04/09 / 07/09 (HANDOVER §5). Không dùng làm ví dụ cho tới khi Hiếu chốt.
+- Oracle `edge_cases.yaml` (PR #5) đã merge vào main ngày 18/12. Với ví dụ có ở cả hai nguồn, số khớp giữa oracle và `tests/test_forecast.py`.
+- E26 (tiền mặt, ORD-00104): Bảo chốt 18/12 theo Phụ lục A — tiền mặt SLA 0, giờ chốt 24 → payout 04/09/2026, hết ân hạn 07/09/2026; oracle đã sửa theo.
 
 ## 2. Bảng tham số
 
