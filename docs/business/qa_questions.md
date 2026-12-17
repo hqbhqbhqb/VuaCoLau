@@ -8,7 +8,7 @@ Người soạn: Minh Bùi (BA) · Người duyệt: Duy · Cập nhật: 12/12/
 
 **Ký hiệu:** [ĐỀ tr.x] case PDF · [BK tr.x] booklet · [DATA] gói dữ liệu. Cột "Đợt 1" đánh dấu các câu ảnh hưởng phạm vi, cần gửi trước (PM-04 yêu cầu ≥ 6 câu).
 
-**Đợt 1 (cập nhật 12/12): 6 câu, gồm Q01, Q02, Q03, Q12, Q14, Q16.** Q15 và Q17 đã có trả lời nên bỏ khỏi đợt gửi (xem bảng "Theo dõi trả lời" cuối file).
+**Đợt 1 (gửi 13/12 23:57): 5 câu, gồm Q01, Q02, Q03, Q13, Q14.** Q15 và Q17 đã có trả lời. Bảo bỏ Q12 (VPBank không phải sàn TMĐT, mặc định đã đủ) và Q16 (đội đã chốt Claude API, ADR-003). Q13 thay vào vì liên quan Workshop #2.
 
 ## A. Quy tắc tính tiền và phân loại
 
@@ -35,8 +35,8 @@ Người soạn: Minh Bùi (BA) · Người duyệt: Duy · Cập nhật: 12/12/
 
 | # | Câu hỏi | Mục đề liên quan | Vì sao phải hỏi | Mặc định nếu chưa có trả lời | Đợt 1 |
 |---|---|---|---|---|---|
-| Q12 | Gợi ý **giữ** kênh sàn (Shopee/TikTok/Lazada) có cần kèm phương án VPBank không, khi sàn không phải dịch vụ thanh toán thuần? | §6.3 [ĐỀ tr.4] | Ảnh hưởng phạm vi REC-01 | Chỉ kèm khi gợi ý gọi tên một dịch vụ thanh toán hoặc thu tiền | ✔ |
-| Q13 | Nếu không có nguồn công khai về phí/SLA của VPBank, team được dùng số giả định có lý do không? BTC có cung cấp thêm thông tin sau Workshop #2 không? | §6.3 [ĐỀ tr.4]; vpbank snapshot [DATA] | Snapshot không có phí và SLA | Dùng nguồn công khai có ngày; không có thì ghi "[GIẢ ĐỊNH]" + lý do; không dùng phí sandbox | |
+| Q12 | Gợi ý **giữ** kênh sàn (Shopee/TikTok/Lazada) có cần kèm phương án VPBank không, khi sàn không phải dịch vụ thanh toán thuần? | §6.3 [ĐỀ tr.4] | Ảnh hưởng phạm vi REC-01 | Chỉ kèm khi gợi ý gọi tên một dịch vụ thanh toán hoặc thu tiền | |
+| Q13 | Nếu không có nguồn công khai về phí/SLA của VPBank, team được dùng số giả định có lý do không? BTC có cung cấp thêm thông tin sau Workshop #2 không? | §6.3 [ĐỀ tr.4]; vpbank snapshot [DATA] | Snapshot không có phí và SLA | Dùng nguồn công khai có ngày; không có thì ghi "[GIẢ ĐỊNH]" + lý do; không dùng phí sandbox | ✔ |
 
 ## D. Nộp bài, công cụ và dữ liệu
 
@@ -55,5 +55,11 @@ Người soạn: Minh Bùi (BA) · Người duyệt: Duy · Cập nhật: 12/12/
 
 | # | Ngày gửi | Trả lời của BTC (tóm tắt + link) | Ngày trả lời | Mặc định có đổi không | Việc cần sửa (METHOD / oracle / code) |
 |---|---|---|---|---|---|
+| Q01 | 13/12 23:57 (Bảo nhắn liên lạc BTC qua Messenger, có ảnh chụp) | Chờ trả lời | | | |
+| Q02 | 13/12 23:57 (như trên) | Chờ trả lời | | | |
+| Q03 | 13/12 23:57 (như trên) | Chờ trả lời | | | |
+| Q13 | 13/12 23:57 (như trên) | Chờ trả lời | | | |
+| Q14 | 13/12 23:57 (như trên; chỉ hỏi tài khoản GitHub của BTC và thời điểm mời) | Chờ trả lời | | | |
+| Q16 | Không gửi (diễn giả VPBank trả lời trong Workshop #2) | Không giới hạn model, dùng model nào cũng được miễn hiệu quả; có nhắc Bedrock của AWS. Ý kiến diễn giả, chưa phải clarifications log. Xem [ghi chú Workshop #2](workshop2_notes.md) | 14/12 | Không: vẫn Claude API (ADR-003) | Không |
 | Q15 | Không gửi (Bảo hỏi trực tiếp) | Quy định chỉ cấm để lộ dataset cho người ngoài; được đưa dataset cho trợ lý AI đọc. Trả lời qua tin nhắn, có ảnh chụp | 12/12 | Có: bỏ giới hạn "chỉ schema và vài dòng đã che" cho trợ lý AI. Dùng tài khoản riêng, tắt cho phép huấn luyện, không chia sẻ link chat | Không đổi code; sản phẩm vẫn che PII |
 | Q17 | Không gửi | Không giới hạn dung lượng file nộp; cách nộp link GitHub và video công bố cùng link nộp bài (thông báo chung) | 12/12 | Giữ: MP4 trong ZIP. Chờ hướng dẫn nộp | Không |

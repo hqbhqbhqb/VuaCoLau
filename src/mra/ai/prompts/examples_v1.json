@@ -1,0 +1,289 @@
+[
+  {
+    "sample_id": "SAMPLE-08",
+    "input": {
+      "as_of": "2026-12-02",
+      "merchant": {
+        "id": "EXAMPLE-SAMPLE-08"
+      },
+      "order": {
+        "id": "SAMPLE-08-ORDER",
+        "rail": "COD"
+      },
+      "forecast": {
+        "contractual_net_vnd": 374135,
+        "expected_payout_date": "2026-11-30",
+        "grace_end_date": "2026-12-01"
+      },
+      "records": [
+        {
+          "id": "SAMPLE-08-ORDER",
+          "type": "order",
+          "fields": {
+            "merchant_id": "EXAMPLE-SAMPLE-08",
+            "attributed_vnd": 0
+          }
+        },
+        {
+          "id": "SAMPLE-08-COD",
+          "type": "cod_waybill",
+          "fields": {
+            "merchant_id": "EXAMPLE-SAMPLE-08",
+            "collection_status": "collected",
+            "remittance_status": "overdue"
+          }
+        }
+      ],
+      "rule_result": {
+        "primary_code": "COD_NOT_REMITTED",
+        "candidate_codes": [
+          "COD_NOT_REMITTED"
+        ],
+        "is_exception": true,
+        "loss_stage": "at_risk",
+        "exposure_vnd": 374135,
+        "owner_team": "carrier_ops",
+        "required_approvals": 1,
+        "changes_books": false,
+        "next_check_date": null,
+        "actions": [
+          {
+            "type": "claim"
+          }
+        ]
+      },
+      "catalogue": [
+        {
+          "code": "COD_NOT_REMITTED",
+          "loss_stage": "at_risk"
+        }
+      ]
+    },
+    "output": {
+      "primary_root_cause": "COD_NOT_REMITTED",
+      "secondary_root_causes": [],
+      "is_exception": true,
+      "loss_stage": "at_risk",
+      "exposure_vnd": 374135,
+      "customer_money_first": false,
+      "status": "act",
+      "reasoning_steps": [
+        {
+          "text_vi": "Vận đơn xác nhận có thu hộ; kết quả đối soát chưa ghi nhận tiền trả cho shop sau hạn.",
+          "evidence_ids": [
+            "SAMPLE-08-ORDER",
+            "SAMPLE-08-COD"
+          ]
+        }
+      ],
+      "evidence_ids": [
+        "SAMPLE-08-ORDER",
+        "SAMPLE-08-COD"
+      ],
+      "proposed_action": {
+        "type": "claim",
+        "owner_team": "carrier_ops",
+        "recipient": "Hãng vận chuyển",
+        "draft_text_vi": "Đề nghị hãng vận chuyển đối chiếu khoản COD 374.135 đ còn thiếu. Chờ người phụ trách duyệt trước khi gửi yêu cầu.",
+        "required_approvals": 1,
+        "next_check_date": null
+      },
+      "confidence": "high",
+      "questions_for_human": [],
+      "evidence_requests": [],
+      "owner_summary_vi": "Hãng vận chuyển đã thu hộ, nhưng khoản 374.135 đ theo hợp đồng vẫn chưa về quá hạn. Shop nên chờ duyệt yêu cầu đối chiếu với hãng."
+    }
+  },
+  {
+    "sample_id": "SAMPLE-09",
+    "input": {
+      "as_of": "2026-12-02",
+      "merchant": {
+        "id": "EXAMPLE-SAMPLE-09"
+      },
+      "order": {
+        "id": "SAMPLE-09-ORDER",
+        "rail": "TRANSFER"
+      },
+      "forecast": {
+        "contractual_net_vnd": 741000,
+        "expected_payout_date": "2026-12-02",
+        "grace_end_date": "2026-12-03"
+      },
+      "records": [
+        {
+          "id": "SAMPLE-09-ORDER",
+          "type": "order",
+          "fields": {
+            "merchant_id": "EXAMPLE-SAMPLE-09",
+            "attributed_vnd": 741000
+          }
+        },
+        {
+          "id": "SAMPLE-09-BANK",
+          "type": "bank_candidates",
+          "fields": {
+            "merchant_id": "EXAMPLE-SAMPLE-09",
+            "matching_candidates": 1,
+            "same_merchant": true,
+            "in_window": true,
+            "amount_vnd": 741000,
+            "reference_present": false
+          }
+        }
+      ],
+      "rule_result": {
+        "primary_code": "TRANSFER_UNMATCHED",
+        "candidate_codes": [
+          "TRANSFER_UNMATCHED"
+        ],
+        "is_exception": true,
+        "loss_stage": "unapplied",
+        "exposure_vnd": 0,
+        "owner_team": "bank_recon",
+        "required_approvals": 2,
+        "changes_books": true,
+        "next_check_date": null,
+        "actions": [
+          {
+            "type": "book_correction"
+          }
+        ]
+      },
+      "catalogue": [
+        {
+          "code": "TRANSFER_UNMATCHED",
+          "loss_stage": "unapplied"
+        }
+      ]
+    },
+    "output": {
+      "primary_root_cause": "TRANSFER_UNMATCHED",
+      "secondary_root_causes": [],
+      "is_exception": true,
+      "loss_stage": "unapplied",
+      "exposure_vnd": 0,
+      "customer_money_first": false,
+      "status": "act",
+      "reasoning_steps": [
+        {
+          "text_vi": "Một khoản báo có cùng merchant, cùng số tiền và trong cửa sổ đối chiếu là ứng viên duy nhất.",
+          "evidence_ids": [
+            "SAMPLE-09-ORDER",
+            "SAMPLE-09-BANK"
+          ]
+        }
+      ],
+      "evidence_ids": [
+        "SAMPLE-09-ORDER",
+        "SAMPLE-09-BANK"
+      ],
+      "proposed_action": {
+        "type": "book_correction",
+        "owner_team": "bank_recon",
+        "recipient": "Kế toán nội bộ",
+        "draft_text_vi": "Đề nghị gắn khoản báo có 741.000 đ vào đơn sau hai lượt duyệt.",
+        "required_approvals": 2,
+        "next_check_date": null
+      },
+      "confidence": "high",
+      "questions_for_human": [],
+      "evidence_requests": [],
+      "owner_summary_vi": "Khoản 741.000 đ đã về tài khoản shop và cần được gắn đúng đơn. Chờ hai người duyệt việc sửa sổ."
+    }
+  },
+  {
+    "sample_id": "SAMPLE-02",
+    "input": {
+      "as_of": "2026-12-02",
+      "merchant": {
+        "id": "EXAMPLE-SAMPLE-02"
+      },
+      "order": {
+        "id": "SAMPLE-02-ORDER",
+        "rail": "CARD_INT"
+      },
+      "forecast": {
+        "contractual_net_vnd": 394835,
+        "expected_payout_date": "2026-12-04",
+        "grace_end_date": "2026-12-07"
+      },
+      "records": [
+        {
+          "id": "SAMPLE-02-ORDER",
+          "type": "order",
+          "fields": {
+            "merchant_id": "EXAMPLE-SAMPLE-02",
+            "attributed_vnd": 0
+          }
+        },
+        {
+          "id": "SAMPLE-02-PAY",
+          "type": "payment",
+          "fields": {
+            "merchant_id": "EXAMPLE-SAMPLE-02",
+            "status": "captured"
+          }
+        }
+      ],
+      "rule_result": {
+        "primary_code": "IN_TRANSIT",
+        "candidate_codes": [
+          "IN_TRANSIT"
+        ],
+        "is_exception": false,
+        "loss_stage": "in_transit",
+        "exposure_vnd": 0,
+        "owner_team": "none",
+        "required_approvals": 1,
+        "changes_books": false,
+        "next_check_date": "2026-12-04",
+        "actions": [
+          {
+            "type": "wait"
+          }
+        ]
+      },
+      "catalogue": [
+        {
+          "code": "IN_TRANSIT",
+          "loss_stage": "in_transit"
+        }
+      ]
+    },
+    "output": {
+      "primary_root_cause": "IN_TRANSIT",
+      "secondary_root_causes": [],
+      "is_exception": false,
+      "loss_stage": "in_transit",
+      "exposure_vnd": 0,
+      "customer_money_first": false,
+      "status": "wait",
+      "reasoning_steps": [
+        {
+          "text_vi": "Khoản thu qua thẻ còn trong thời gian chờ trả tiền theo lịch trong gói.",
+          "evidence_ids": [
+            "SAMPLE-02-ORDER",
+            "SAMPLE-02-PAY"
+          ]
+        }
+      ],
+      "evidence_ids": [
+        "SAMPLE-02-ORDER",
+        "SAMPLE-02-PAY"
+      ],
+      "proposed_action": {
+        "type": "wait",
+        "owner_team": "none",
+        "recipient": "Chủ shop",
+        "draft_text_vi": "Chờ đến ngày kiểm tra trong gói bằng chứng và kiểm tra lại tiền về.",
+        "required_approvals": 1,
+        "next_check_date": "2026-12-04"
+      },
+      "confidence": "high",
+      "questions_for_human": [],
+      "evidence_requests": [],
+      "owner_summary_vi": "Khoản 394.835 đ vẫn trong thời gian chờ thanh toán. Shop chỉ cần chờ và kiểm tra lại ngày 04/12."
+    }
+  }
+]

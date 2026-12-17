@@ -35,6 +35,12 @@ jobs:
           if git ls-files | grep -E '^data/(raw|work)/|\.sqlite$|\.zip$|(^|/)\.env$'; then
             echo "::error::Dataset, SQLite, ZIP hoặc .env bị commit"; exit 1
           fi
+      - name: Guard - no Anthropic API key committed
+        # [a] để chính dòng này không khớp mẫu. Chỉ in tên file, không in khóa ra log.
+        run: |
+          if git grep -lIE 'sk-[a]nt-[A-Za-z0-9_-]{20,}'; then
+            echo "::error::Có chuỗi giống khóa Anthropic: thu hồi khóa trên Console rồi xóa khỏi repo"; exit 1
+          fi
       - name: Guard - no Supabase folder (dự án không dùng database trên cloud)
         run: |
           if git ls-files | grep -E '(^|/)supabase/'; then

@@ -8,7 +8,8 @@
 - Engine đã đủ 22 mã (nhóm luật A, B, C) và phần quản trị.
 - `make pipeline` chạy 2.400 đơn trong dưới 1 giây: 0 đơn UNCLASSIFIED, 4 ca `needs_review`.
 - App mới có trang chủ và trang Chi tiết ca bản tối thiểu.
-- Chưa có phần AI (`src/mra/ai/`).
+- Phần AI mới có tham số gọi model (`src/mra/ai/config.py`) và lệnh thử khóa `make ai-ping`;
+  chưa có client, cache và prompt (AI-04…06).
 
 ## 2. Chạy từ đầu (máy trống)
 
@@ -16,6 +17,9 @@ Cần:
 
 - Python 3.11 trở lên, GNU make, bash, git. Trên Windows dùng Git Bash hoặc WSL.
 - Không cần API key. Mọi lệnh dưới đây chạy với `AI_MODE=off` hoặc `cache`, không gọi mạng.
+  Chỉ `make ai-ping` và `AI_MODE=live` cần khóa (README, mục Khóa Claude API).
+  Khóa của nhóm do Đức Anh giữ; `make ai-ping` đã chạy được với khóa này ngày 13/12/2026.
+  Cần khóa thì xin Đức Anh qua tin nhắn riêng rồi lưu vào `.env`.
 
 ```bash
 git clone https://github.com/hqbhqbhqb/VuaCoLau.git
@@ -83,7 +87,7 @@ Ghi chú:
 Sau khi merge 4 PR QA đang mở (#1, #3, #8, #5; xem mục 3):
 
 - Đã thử gộp cục bộ trên `ddd203b`: không xung đột.
-- `make test` kỳ vọng `294 passed, 1 xfailed`. Xfail là `tests/test_isolation.py::test_evidence_pack_is_scoped`, chờ AI-05 vì chưa có `mra.ai`.
+- `make test` kỳ vọng `294 passed, 1 xfailed`. Xfail là `tests/test_isolation.py::test_evidence_pack_is_scoped`, chờ AI-05 vì chưa có `mra.ai.evidence`.
 - `make lint` sẽ báo 4 lỗi thứ tự import (mục 5).
 
 ## 3. Nhánh và PR đang mở
@@ -101,10 +105,10 @@ Các nhánh `task/DEV-*` còn trên remote đều đã merge, xóa được.
 
 | Task | % xong | Bước tiếp theo cụ thể | File liên quan |
 |---|---|---|---|
-| DEV-14 · Trang Chi tiết ca + hộp phê duyệt + panel AI (Đức Anh, hạn 19/12) | ~30% (ước) | (1) Hiện cờ `needs_review` + `missing_evidence`. (2) Hoàn thiện dải 5 cột cho 4 ca demo (ORD-00047, ORD-02186, ORD-00373, ORD-01319). (3) Thêm trang `5_Phe_duyet.py` liệt kê đề xuất đang chờ của merchant. (4) Panel AI, sau AI-06 | `app/pages/3_Chi_tiet_ca.py`; `api.case`, `api.money_path`, `api.approve`, `api.eligible_approvers`, `api.edit_draft`, `api.audit_log` |
+| DEV-14 · Trang Chi tiết ca + hộp phê duyệt + panel AI (Đức Anh, hạn 19/12) | ~75% (ước) | (1) đến (3) xong ở PR DEV-14: cờ `needs_review` + `missing_evidence`; cột Sao kê hiện báo có ứng viên của đơn chuyển khoản chưa gắn (ORD-01319 → BNK-000234); trang `5_Phe_duyet.py`. Còn (4) panel AI, làm sau AI-06 | `app/pages/3_Chi_tiet_ca.py`, `app/pages/5_Phe_duyet.py`; `api.case`, `api.money_path`, `api.pending_actions`, `api.approve`, `api.eligible_approvers`, `api.edit_draft`, `api.audit_log` |
 | UI-06 · Trang Audit + Đồng ý (Hiếu) | API đã có, UI chưa làm | Xem các hàm api ngay dưới bảng | `app/pages/6_Audit.py`, `app/pages/7_Dong_y.py`; `src/mra/api.py` |
 | QA-07 · `signal_counts.yaml` (Hiếu) | Chưa có file | Đếm độc lập rồi so với `by_primary_code` trong `reports/run_summary.json`; xác nhận FALSE_PAYMENT_SUCCESS (mục 5) | `tests/oracle/signal_counts.yaml` |
-| AI-04/05/06 (Duy, Hiếu) | Chưa có `src/mra/ai/` | `make check-cache`, `make export-prompts` còn TODO. Test xfail `test_evidence_pack_is_scoped` tự chuyển thành pass khi có `mra.ai` | `Makefile`, `src/mra/ai/` |
+| AI-04/05/06 (Duy, Hiếu) | `src/mra/ai/` mới có `config.py` (model, effort, max_tokens, timeout, fallback, giá) và `ping.py` | `make check-cache`, `make export-prompts` còn TODO. Test xfail `test_evidence_pack_is_scoped` tự chuyển thành pass khi có `mra.ai.evidence.build_pack` | `Makefile`, `src/mra/ai/` |
 
 Hàm api cho UI-06:
 
@@ -118,7 +122,6 @@ Hàm api cho UI-06:
 |---|---|---|---|
 | Oracle E26 (ORD-00104, tiền mặt) để trống ngày payout; engine ra 04/09/2026, ân hạn 07/09/2026 | `python -m mra.cli forecast` → dòng ORD-00104 trong `reports/forecast.csv`, so với E26 trong `tests/oracle/edge_cases.yaml` (PR #5) | P2 | Engine theo Phụ lục A: CASH SLA 0, giờ chốt 24. 3 đơn tiền mặt trong practice của BTC đều có ngày. Đề nghị QA sửa oracle; dev không tự sửa oracle |
 | FALSE_PAYMENT_SUCCESS ra 15 đơn: 10 đơn `paid` không có payment, 5 đơn chỉ có payment `failed` | `make pipeline` → `by_primary_code.FALSE_PAYMENT_SUCCESS` | P2, chờ xác nhận | QA-07 đếm độc lập. Nếu chốt 10 thì Minh/Duy quyết mã cho 5 đơn còn lại |
-| Trang ca chưa hiện cờ "cần xem lại". 4 đơn FEE_OVERCHARGE chưa rõ tuyến thẻ: ORD-00223, ORD-01267, ORD-01475, ORD-02156 | `make run` → Chi tiết ca → ORD-00223: không có cảnh báo | P2 | DEV-14: đọc `needs_review`, `missing_evidence` từ `api.case` |
 | Sau khi merge các PR QA, `make lint` báo 4 lỗi I001 (thứ tự import) ở `tests/oracle/loader.py`, `tests/test_demo_cases.py`, `tests/test_isolation.py`, `tests/test_practice_set.py` | Merge #1, #3, #8, #5 rồi chạy `make lint` | P2 (CI không chạy lint nên không đỏ) | `.venv/bin/python -m ruff check --fix tests` |
 
 ## 6. Quyết định tạm (đã ghi DECISIONS.md)

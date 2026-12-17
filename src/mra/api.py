@@ -17,9 +17,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from mra import config, loader
+from mra import analyze, config, loader
 from mra.evaluate.classifier import case_for_order, merchant_cases, unclassified_orders
 from mra.evaluate.context import context_for
+from mra.evaluate.rules_bank_cash_mkt import transfer_matches
 from mra.forecast import forecasts_for
 from mra.governance import approvals as governance
 from mra.governance import consent as consent_rules
@@ -34,6 +35,7 @@ __all__ = [
     "ApprovalError",
     "ConsentError",
     "ScopeError",
+    "ai_analysis",
     "approve",
     "audit_log",
     "bank_lines",
@@ -44,6 +46,7 @@ __all__ = [
     "exception_queue",
     "forecast",
     "merchant_ids",
+    "merchant_kpis",
     "merchant_overview",
     "money_path",
     "record_consent",
@@ -190,6 +193,18 @@ def case(order_id: str, merchant_id: str) -> dict[str, Any]:
     return data
 
 
+def ai_analysis(order_id: str, merchant_id: str) -> dict[str, Any]:
+    """Kết quả AI đọc trên UI, luôn trong phạm vi merchant và không gọi mạng."""
+    from mra.ai.investigator import MODEL_SOURCES, analysis_for_order
+
+    outcome = analysis_for_order(order_id, merchant_id)
+    return {
+        "source": outcome.source,
+        "result": outcome.result if outcome.source in MODEL_SOURCES else None,
+        "violations": outcome.violations,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Hàng đợi ngoại lệ + 4 ô tiền (03 §5.3.4; UI-03, UI-04)
 # ---------------------------------------------------------------------------
@@ -252,6 +267,13 @@ def exception_queue(
         if all(row[QUEUE_FILTERS[k]] in _wanted(v) for k, v in filters.items()):
             rows.append(row)
     return rows
+
+
+def merchant_kpis(merchant_id: str) -> dict[str, Any]:
+    """KPI tại ngày chốt của cửa hàng đã kiểm tra."""
+    require_merchant(merchant_id)
+    ds = dataset()
+    return analyze.merchant_kpis(ds, merchant_cases(context_for(ds), merchant_id), merchant_id)
 
 
 def merchant_overview(merchant_id: str) -> dict[str, Any]:
@@ -366,12 +388,59 @@ def approve(
     }
 
 
-def eligible_approvers(action_id: str, merchant_id: str) -> list[str]:
+def eligible_approvers(
+    action_id: str, merchant_id: str, *, teams: tuple[str, ...] | None = None
+) -> list[str]:
     """Tên người được duyệt ở bước tiếp theo của đề xuất (rỗng nếu đề xuất đã chốt)."""
     row = _require_action(action_id, merchant_id)
-    return governance.eligible_approvers(
+    names = governance.eligible_approvers(
         row, merchant_id, store().approvals(action_id), _loads(row["makers"])
     )
+    if teams is None:
+        return names
+    allowed = {u.name for u in governance.users_for(merchant_id) if u.team in teams}
+    return [name for name in names if name in allowed]
+
+
+def pending_actions(merchant_id: str) -> list[dict[str, Any]]:
+    """Đề xuất của merchant đang chờ duyệt (``proposed``, ``approved_1``), theo thứ tự hàng đợi.
+
+    Mỗi dòng gồm ca (mã chính, ưu tiên, đơn) và đề xuất (loại, người nhận, số tiền, số người đã
+    duyệt trên số người cần, trạng thái). Đề xuất đã đủ người duyệt hoặc đã bị từ chối không có ở
+    đây. Duyệt vẫn đi qua ``approve`` ở trang Chi tiết ca.
+    """
+    require_merchant(merchant_id)
+    ctx = context_for(dataset())
+    names = {code: row["name_vi"] for code, row in ctx.root_causes.items()}
+    kb = store()
+    rows = []
+    for result in merchant_cases(ctx, merchant_id):
+        if not result.actions:
+            continue
+        synced = kb.sync_case(result)
+        for action in result.actions:
+            view = _action_view(synced[action.action_id], kb.approvals(action.action_id))
+            if view["status"] not in OPEN_STATUSES:
+                continue
+            rows.append(
+                {
+                    "action_id": view["action_id"],
+                    "case_id": result.case_id,
+                    "order_id": result.order_ids[0],
+                    "primary_code": result.primary_code,
+                    "primary_name": names.get(result.primary_code, result.primary_code),
+                    "priority": result.priority,
+                    "type": view["type"],
+                    "owner_team": view["owner_team"],
+                    "recipient": view["recipient"],
+                    "amount_vnd": view["amount_vnd"],
+                    "changes_books": view["changes_books"],
+                    "required_approvals": view["required_approvals"],
+                    "approvals_done": sum(a["decision"] == "approve" for a in view["approvals"]),
+                    "status": view["status"],
+                }
+            )
+    return rows
 
 
 def edit_draft(action_id: str, editor: str, merchant_id: str, draft_text: str) -> dict[str, Any]:
@@ -485,7 +554,12 @@ def verified_revenue_share(
 # Đường đi của tiền (dải trên trang chi tiết ca)
 # ---------------------------------------------------------------------------
 def money_path(order_id: str, merchant_id: str) -> dict[str, Any]:
-    """Đơn → Thu tiền/COD → Settlement → Sao kê → Sổ của một đơn (không có PII)."""
+    """Đơn → Thu tiền/COD → Settlement → Sao kê → Sổ của một đơn (không có PII).
+
+    Đơn chờ chuyển khoản chưa gắn được báo có có thêm ``bank_candidates``: các dòng báo có cùng
+    merchant, đúng số khách phải trả, trong cửa sổ ``transfer_window`` (TRANSFER_UNMATCHED).
+    ``shared`` = dòng đó cũng là ứng viên của đơn khác, nên cần người chọn.
+    """
     order = require_order(order_id, merchant_id)
     ctx = context_for(dataset())
     links = ctx.links
@@ -541,6 +615,21 @@ def money_path(order_id: str, merchant_id: str) -> dict[str, Any]:
                     "amount_vnd": line["amount_vnd"],
                 }
             )
+    match = transfer_matches(ctx).get(order_id)
+    candidates = []
+    window = None
+    if match is not None:
+        window = {"start": _plain(match.window_start), "end": _plain(match.window_end)}
+        for line_id in match.candidates:
+            line = links.bank_lines[line_id]
+            candidates.append(
+                {
+                    "statement_line_id": line_id,
+                    "booking_date": _plain(line["booking_date"]),
+                    "amount_vnd": line["amount_vnd"],
+                    "shared": line_id in match.shared,
+                }
+            )
     ar = ctx.ar_by_order.get(order_id)
     books = None
     if ar is not None:
@@ -559,6 +648,8 @@ def money_path(order_id: str, merchant_id: str) -> dict[str, Any]:
         "shipments": shipments,
         "settlement_lines": settlement,
         "bank_lines": bank,
+        "bank_candidates": candidates,
+        "transfer_window": window,
         "books": books,
         "expected_net_vnd": fc.contractual_net_vnd,
         "expected_payout_date": _plain(fc.expected_payout_date),
