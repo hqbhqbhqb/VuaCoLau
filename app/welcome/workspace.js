@@ -22,7 +22,7 @@ export function nav(id){
   });
 }
 
-export function setup({summary,role,queue}){
+export function setup({summary,role,queue,screen}){
   $("shop").textContent = summary.merchant_id;
   $("role").textContent = role;
   $("date").textContent = "Ngày chốt " + date(summary.as_of);
@@ -31,6 +31,7 @@ export function setup({summary,role,queue}){
   $("exit").onclick = ()=>go("home");
   $("approval").onclick = ()=>go("approval");
   $("channels").onclick = ()=>go("channels");
-  $("audit").onclick = ()=>go("audit");
-  $("consent").onclick = ()=>go("consent");
+  for(const id of ["audit","consent"]){
+    $(id).onclick = ()=>id===screen ? $("reader").scrollTo(0,0) : go(id);
+  }
 }

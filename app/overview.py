@@ -11,7 +11,7 @@ overview = components.declare_component(
 )
 
 
-def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -> None:
+def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -> dict | None:
     """Khung chung cho các trang của chủ shop và kế toán."""
     merchant = scope.merchant_id
     st.markdown(
@@ -40,9 +40,25 @@ def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -
         st.switch_page("Home.py")
     if action == "approval":
         st.switch_page("pages/5_Phe_duyet.py")
-    if action == "audit":
+    if action == "audit" and screen != "audit":
         st.switch_page("pages/6_Audit.py")
-    if action == "consent":
+    if action == "case":
+        order = event.get("order")
+        if not any(order in row["order_ids"] for row in queue):
+            st.error("Ca này không có trong danh sách của cửa hàng.")
+            return
+        params = {"order": order, "merchant": merchant}
+        if screen == "audit":
+            params["source"] = "audit"
+        if screen == "queue":
+            params["source"] = "queue"
+            filters = event.get("filters")
+            if isinstance(filters, dict):
+                st.session_state["queue_filters"] = filters
+        st.switch_page("pages/3_Chi_tiet_ca.py", query_params=params)
+    if scope.role not in ("owner", "accountant"):
+        return
+    if action == "consent" and screen != "consent":
         st.switch_page("pages/7_Dong_y.py")
     if action == "channels" and screen != "channels":
         st.switch_page("pages/4_Kenh.py")
@@ -58,15 +74,5 @@ def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -
     if action in ("overview", "report"):
         st.session_state["open_report"] = action == "report"
         st.switch_page("pages/1_Tong_quan.py")
-    if action == "case":
-        order = event.get("order")
-        if not any(order in row["order_ids"] for row in queue):
-            st.error("Ca này không có trong danh sách của cửa hàng.")
-            return
-        params = {"order": order, "merchant": merchant}
-        if screen == "queue":
-            params["source"] = "queue"
-            filters = event.get("filters")
-            if isinstance(filters, dict):
-                st.session_state["queue_filters"] = filters
-        st.switch_page("pages/3_Chi_tiet_ca.py", query_params=params)
+    if screen == "consent" and action == "permission":
+        return event

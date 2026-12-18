@@ -595,9 +595,19 @@ class Store:
         comment: str = "",
         case_id: str | None = None,
         action_id: str | None = None,
+        active_consent_id: int | None = None,
     ) -> int:
         """Ghi một audit_event riêng lẻ (vd. xem gói doanh thu đã xác minh)."""
         with self.connect() as conn:
+            if active_consent_id is not None:
+                # Quyền có thể đã bị thu hồi trong lúc tính doanh thu.
+                conn.execute("BEGIN IMMEDIATE")
+                if not conn.execute(
+                    "SELECT 1 FROM consents WHERE consent_id=? AND merchant_id=? "
+                    "AND revoked_at IS NULL",
+                    (active_consent_id, merchant_id),
+                ).fetchone():
+                    raise PermissionError("Đồng ý không còn hiệu lực")
             return self._audit(
                 conn,
                 merchant_id=merchant_id,
@@ -650,6 +660,12 @@ class Store:
         """Ghi đồng ý + 1 audit_event trong cùng giao dịch."""
         ts = now_iso()
         with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if conn.execute(
+                "SELECT 1 FROM consents WHERE merchant_id=? AND purpose=? AND revoked_at IS NULL",
+                (merchant_id, purpose),
+            ).fetchone():
+                raise ValueError("Đã có đồng ý cho mục đích này")
             cursor = conn.execute(
                 """INSERT INTO consents (merchant_id, granted_by, purpose, granted_at)
                    VALUES (?, ?, ?, ?)""",
@@ -680,6 +696,7 @@ class Store:
     ) -> dict[str, Any]:
         ts = now_iso()
         with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 "SELECT * FROM consents WHERE consent_id = ? AND merchant_id = ?",
                 (consent_id, merchant_id),

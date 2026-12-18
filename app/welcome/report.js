@@ -84,7 +84,6 @@ export function showReport(active, kpis){
   document.body.classList.toggle("reporting",active);
   $("pageTitle").textContent = active ? "Báo cáo" : "Tổng quan";
   if (navigator.userActivation?.isActive) $("pageTitle").focus({preventScroll:true});
-  window.scrollTo(0,0);
   reader.scrollTop = 0;
   if (!active) return;
 

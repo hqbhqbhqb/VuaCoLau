@@ -10,14 +10,18 @@ from __future__ import annotations
 
 import streamlit as st
 from session import require_scope
+from ui_style import style_scrollbars
 
 from mra import api
 from mra.fmt import action_type, vnd
 
 st.set_page_config(page_title="Phê duyệt", layout="wide")
 scope = require_scope()
+style_scrollbars()
 merchant_id = scope.merchant_id
 st.title("Phê duyệt")
+if scope.role in ("owner", "accountant"):
+    st.page_link("pages/6_Audit.py", label="Xem nhật ký hoạt động")
 
 rows = [row for row in api.pending_actions(merchant_id) if scope.sees_pending(row)]
 if not rows:

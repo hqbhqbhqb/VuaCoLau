@@ -7,6 +7,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 from session import ROLES, TEAMS, reset, start
+from ui_style import style_scrollbars
 
 from mra import __version__, api, commit_hash
 from mra.config import AS_OF, ai_mode
@@ -18,6 +19,7 @@ st.set_page_config(
 
 
 def bank_summary(merchant: str) -> None:
+    style_scrollbars()
     st.title("Doanh thu đã xác minh")
     st.caption(f"RM ngân hàng · {merchant} · Ngày chốt {AS_OF:%d/%m/%Y}")
     st.button("Đổi vai trò hoặc cửa hàng", on_click=reset)
