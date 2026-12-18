@@ -16,6 +16,7 @@ from datetime import date, datetime
 import streamlit as st
 from case_tips import case_tip
 from session import TEAMS, require_scope
+from ui_style import style_scrollbars
 
 from mra import api
 from mra.config import AS_OF
@@ -23,6 +24,9 @@ from mra.fmt import action_type, dmy, vnd
 
 st.set_page_config(page_title="Chi tiết ca", layout="wide")
 scope = require_scope()
+style_scrollbars()
+if scope.role in ("owner", "accountant") and st.query_params.get("source") == "audit":
+    st.page_link("pages/6_Audit.py", label="Về nhật ký hoạt động")
 if scope.role in ("owner", "accountant") and st.query_params.get("source") == "queue":
     st.page_link("pages/2_Ngoai_le.py", label="Về danh sách đã lọc")
 merchant_id = scope.merchant_id
@@ -267,6 +271,8 @@ for action in case["actions"]:
 
 st.markdown("#### Nhật ký audit")
 events = api.audit_log(merchant_id, case["case_id"])
+if scope.role == "approver":
+    events = [e for e in events if e["role"] == scope.team and case["owner_team"] == scope.team]
 if events:
     st.dataframe(
         [

@@ -541,9 +541,7 @@ def revoke_consent(merchant_id: str, consent_id: int, by: str) -> dict[str, Any]
 def consents(merchant_id: str) -> list[dict[str, Any]]:
     """Lịch sử đồng ý của merchant (cả bản đã thu hồi)."""
     require_merchant(merchant_id)
-    return [
-        {**row, "active": row["revoked_at"] is None} for row in store().consents(merchant_id)
-    ]
+    return [{**row, "active": row["revoked_at"] is None} for row in store().consents(merchant_id)]
 
 
 def verified_revenue_share(
@@ -551,6 +549,8 @@ def verified_revenue_share(
     requested_by: str = "RM ngân hàng (mô phỏng)",
     purpose: str = PURPOSE_FINANCING,
     role: str = "bank_rm",
+    *,
+    owner_consent_id: int | None = None,
 ) -> dict[str, Any]:
     """Bản tóm tắt doanh thu đã xác minh, CHỈ khi merchant đã đồng ý cho đúng mục đích.
 
@@ -562,16 +562,25 @@ def verified_revenue_share(
         raise ValueError("Cần ghi người yêu cầu")
     kb = store()
     grant = consent_rules.require(kb, merchant_id, purpose)
+    if owner_consent_id is not None:
+        user = governance.require_user(who, merchant_id)
+        if user.team not in consent_rules.GRANTOR_TEAMS or grant["consent_id"] != owner_consent_id:
+            raise ConsentError("Chỉ chủ shop có thể chuẩn bị gói với quyền hiện tại")
+        role, who = user.team, user.name
     summary = consent_rules.verified_revenue(context_for(dataset()), merchant_id)
-    event_id = kb.log_event(
-        merchant_id=merchant_id,
-        actor=who,
-        role=role,
-        event="verified_revenue_shared",
-        source_ids=[f"consent:{grant['consent_id']}"],
-        after={"verified_net_vnd": summary["verified_net_vnd"], "purpose": purpose},
-        comment="Chỉ tạo bản tóm tắt cục bộ, không gửi đi đâu.",
-    )
+    try:
+        event_id = kb.log_event(
+            merchant_id=merchant_id,
+            actor=who,
+            role=role,
+            event="verified_revenue_shared",
+            source_ids=[f"consent:{grant['consent_id']}"],
+            after={"verified_net_vnd": summary["verified_net_vnd"], "purpose": purpose},
+            comment="Chỉ tạo bản tóm tắt cục bộ, không gửi đi đâu.",
+            active_consent_id=grant["consent_id"],
+        )
+    except PermissionError as exc:
+        raise ConsentError("Đồng ý không còn hiệu lực") from exc
     return {
         **summary,
         "purpose": purpose,

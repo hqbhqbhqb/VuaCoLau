@@ -1,0 +1,61 @@
+@import url("channels.css");
+
+#access .access-head,#access .service,#included summary,#history,#findings .primary,#access .read-only{
+  display:flex;align-items:center;gap:9px
+}
+.access-head{flex-wrap:wrap}
+#access .service{width:42px;height:42px;justify-content:center;border-radius:14px;color:var(--primary);background:linear-gradient(135deg,#e8faff,#c5f5ec)}
+#access .service i{width:23px;height:23px}
+.grant-status{border-radius:20px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:900;padding:6px 12px;background:#fff1d6;color:#83491b;margin-left:auto}
+.grant-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.grant-status.active{color:#04684c;background:#d5f8ed}
+.grant-status.revoked{color:#8b3846;background:#ffebef}
+#access>p,#localSummary p{font-size:15px;line-height:1.55;margin:14px 0}
+#included{background:#eef8fc;padding:0 15px;border-radius:16px}
+#included[open]{padding-bottom:1px}
+#included summary,#history,.months summary{text-decoration:none;color:var(--primary);font-size:14px;font-weight:850;min-height:46px}
+#included summary i:last-child{margin-left:auto}
+#included[open] summary i:last-child{transform:rotate(180deg)}
+#grantForm,.grant-history{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+#grantForm label:first-child{display:block;font-weight:900;margin-bottom:7px}
+#grantor{font:inherit;color:var(--ink);background:#fbfdff;border:1px solid #b6d1df;border-radius:13px;min-height:46px;width:100%;padding:8px 12px}
+#grantForm :is(input,select):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.consent-check{display:flex;gap:12px;align-items:flex-start;margin-block:17px;cursor:pointer}
+#agreed{flex:none;width:20px;height:20px;accent-color:var(--primary);margin:1px 0;cursor:pointer}
+#findings .primary,#revoke,#confirm button{
+  border:1px solid transparent;min-height:46px;padding:10px 19px;border-radius:24px;font-weight:900
+}
+#findings .primary{
+  color:white;background:linear-gradient(170deg,var(--primary),#075e70);
+  justify-content:center;box-shadow:inset 0 2px 4px #ffffff50,0 4px 10px #086e8121
+}
+#findings .primary:hover:enabled{filter:brightness(1.09)}
+#findings .primary:disabled{background:#e8f0f5;color:#526d81;box-shadow:none;cursor:not-allowed}
+#grantForm small{margin-top:10px}
+#history:hover,#included summary:hover,.months summary:hover{text-decoration:underline}
+#history i,#included summary i{width:17px;height:17px}
+.grant-history{display:grid;gap:4px;font-variant-numeric:tabular-nums}
+#revoke,#confirmRevoke{color:#963544;background:#ffedf0;margin-top:16px}
+#confirm{margin-top:15px;padding:14px 16px;background:#fff6f4;border-radius:15px}
+#confirm p{margin-bottom:10px}
+#confirmRevoke{margin:0;background:#973847;color:white}
+#cancel{margin-right:8px;background:white}
+#message{padding:12px 18px;border:1px solid white;border-radius:15px;background:#e0f5fa;font-size:14px}
+.revenue{margin:7px 0;display:grid;gap:4px}
+.revenue strong{font-size:28px;letter-spacing:-.03em;color:var(--primary)}
+.months{margin:4px 0 12px}
+.months summary{display:flex;align-items:center;text-decoration:underline dotted;text-underline-offset:4px}
+.months div{display:flex;justify-content:space-between;padding-block:8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+@container(max-width:520px){
+  .grant-status{margin-left:0}
+  #localSummary .heading{flex-wrap:wrap;gap:5px}
+  #findings .primary{width:100%;font-size:14px;padding:10px 14px}
+  #access .service{width:33px;height:33px;border-radius:12px}
+  .access-head h2{flex:1}
+  #grantForm,.grant-history{margin-top:15px;padding-top:14px}
+  #access>p,.consent-check{font-size:14px}
+}
+@media(max-width:620px){
+  #advisor #replies button{font-size:12px}
+  #advisor #speech{font-size:13px}
+}

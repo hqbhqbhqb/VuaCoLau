@@ -133,7 +133,7 @@ let started=false;
 export function init(data) {
   if(!$("consult")) mount();
   setup(data);
-  $("channels").onclick=()=>window.scrollTo(0,0);
+  $("channels").onclick=()=>$("reader").scrollTo(0,0);
   const {channels,advice}=data;
   const options=()=>document.querySelectorAll(".bankOption");
   function ask(topic,move=true,selected) {

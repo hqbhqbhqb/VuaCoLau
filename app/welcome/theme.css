@@ -1,3 +1,14 @@
+@import url("scrollbars.css");
+
+/* Streamlit tắt cuộn của iframe. Mỗi màn hình cần vùng cuộn bên trong.
+   Báo cáo dùng flex để chia chiều cao với phần hướng dẫn của Lộc. */
+body:not(.reporting) #reader {
+  height: 100vh;
+  height: 100dvh;
+  overflow: auto;
+  scroll-padding-block: 10px;
+}
+
 /* UI-01 · Chỉnh bảng màu, phông chữ và chuyển động tại đây. */
 @font-face {
   font-family: Nunito;

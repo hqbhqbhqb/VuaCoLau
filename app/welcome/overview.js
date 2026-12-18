@@ -68,8 +68,11 @@ export function init(data){
   function open(screen){
     closeReport?.();
     closeReport = showReport(screen==="report", k);
-    if (screen==="report") nav("report");
-    else ask(initial);
+    if (screen==="report") {
+      nav("report");
+      // Mở thẳng Báo cáo từ trang khác sẽ bỏ qua list() của Tổng quan.
+      icons();
+    } else ask(initial);
   }
   $("all").onclick=()=>go("queue");
   for(const id of ["home","report"]) $(id).onclick=()=>open(id);
