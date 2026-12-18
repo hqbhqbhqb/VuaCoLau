@@ -13,6 +13,10 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
 - #54 UI-06 trang Nhật ký audit (lọc theo ca/người/việc) + trang Đồng ý chia sẻ (nút chia sẻ khóa khi
   chưa đồng ý); DEV-14 bắt buộc ghi lý do khi từ chối · #55 REC-01 gợi ý kênh từ số liệu của cửa hàng
   + thẻ VPBank.
+- #56 BA-09 BRD · #57 tài liệu kỹ thuật · #58 AI-07 bộ eval 14 ca + `scripts/ai_eval.py` · #59 VID-01
+  kịch bản video · #60 sửa review: kênh POS so với SoftPOS, đếm khớp mã AI, vai trò nhật ký chia sẻ ·
+  #61 BA-08 mô hình tài chính (CapEx/OpEx/FTE/NPV/ROI 3 kịch bản) · #62 đếm khớp mã AI khi chỉ mã phụ
+  sai · #63 DEV-20 biên bản rà code trước tag.
 
 - Oracle và kiểm thử: #1 QA-01 oracle 3 ca demo · #3 QA-03 pytest oracle practice và demo · #8 QA-05
   ca chuyển khoản ORD-01319 và cô lập dữ liệu giữa shop · #5 QA-04 28 ca biên · #51 QA-08 kiểm thử tích

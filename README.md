@@ -343,8 +343,10 @@ export AI_MODE=off
 Kiểm AI không cần khóa: `pytest tests/test_guardrails.py tests/test_ai_client.py tests/test_investigator.py
 tests/test_evidence.py tests/test_masking.py -q` (mock từ chối, hết giờ, `max_tokens`, JSON hỏng, rò PII,
 sai merchant, số tiền lệch, ngôn từ "đã thực hiện"). `tests/test_export_prompt_doc.py` kiểm SHA256 trong
-`docs/PROMPT_ENGINEERING.md` bằng file prompt thật. Báo cáo eval với model thật (`docs/ai_eval.md`)
-chưa có.
+`docs/PROMPT_ENGINEERING.md` bằng file prompt thật. Bộ eval 14 ca (plan 04 §7: 4 ca demo, 4 ca biên,
+2 ca cho mỗi mã TRANSFER_UNMATCHED, ORDER_MAPPING_ERROR, FALSE_PAYMENT_SUCCESS) chạy bằng
+`python -m mra.cli ai --cases eval --mode live`, rồi `python scripts/ai_eval.py` sinh `docs/ai_eval.md`
+(đồng thuận mã chính, số tiền khớp rule, vi phạm G4/G5/G9, chi phí). Báo cáo với model thật chưa có.
 
 ## 8. Giả định và giới hạn
 
@@ -364,10 +366,16 @@ chưa có.
 - **Người duyệt mô phỏng** trong `config/users.yaml`; không có đăng nhập thật.
 - **AI:** tại commit này `ai_cache/` chưa có file nào nên app ở `AI_MODE=cache` hiện "Chưa có phân
   tích AI" cùng bằng chứng và đề xuất của rule. Cần một người có khóa chạy
-  `python -m mra.cli ai --cases demo --mode live` rồi commit cache. Chưa có eval AI với model thật.
+  `python -m mra.cli ai --cases eval --mode live` (gồm 4 ca demo) rồi commit cache. Chưa có eval AI
+  với model thật.
 - **Gợi ý kênh:** luật minh bạch trong `src/mra/recommend/channels.py`; ngưỡng COD 20% là giả định
   của đội. Phí và thời gian tiền về của VPBank lấy từ nguồn công khai
   có ngày (`docs/business/vpbank_services.md`), không dùng phí của hợp đồng sandbox.
+- **Tài nguyên bên thứ ba:** thư viện Python trong `pyproject.toml` (pandas, Streamlit, pydantic,
+  anthropic, PyYAML, python-dotenv; pytest, ruff khi phát triển); trong `app/welcome/assets/`: biểu
+  tượng Lucide (ISC), phông Nunito (OFL), three.js (MIT), giấy phép kèm theo từng thư mục. Mô hình
+  AI: Claude (`claude-opus-5-5`) qua Anthropic API. Biểu phí VPBank: nguồn công khai ghi ngày trong
+  `docs/business/vpbank_services.md`. Số tài chính: `docs/business/financial_model.md`.
 - **Giới hạn kỹ thuật:** một máy, SQLite, Streamlit; không có API HTTP (FastAPI để sau). Dữ liệu
   2.400 đơn chạy dưới 1 giây; chưa thử với dữ liệu lớn.
 
