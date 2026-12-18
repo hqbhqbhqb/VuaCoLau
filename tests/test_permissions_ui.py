@@ -79,13 +79,26 @@ def test_accountant_is_read_only(local, op):
 
 
 def test_only_owner_and_accountant_can_access_shop_audit(local):
-    grant(local)
+    # Dùng sự kiện không có ghi chú để kiểm tra phân quyền độc lập với bộ dữ liệu che PII.
+    api.store().log_event(
+        merchant_id=MID,
+        actor="operator",
+        role="carrier_ops",
+        event="approve",
+        case_id="C",
+        action_id="A",
+        source_ids=["PAY-1"],
+        before={"status": "proposed"},
+        after={"status": "ready_manual"},
+    )
     for scope in (session.Scope(MID, "approver", "carrier_ops"), session.Scope(MID, "bank_rm")):
         with pytest.raises(api.ScopeError):
             audit_data(scope, [])
         with pytest.raises(api.ScopeError):
             consent_view(scope, local)
-    assert audit_data(OWNER, []) == audit_data(BOOKS, [])
+    events, _ = audit_data(OWNER, [])
+    assert [row["actor"] for row in events] == ["operator"]
+    assert events == audit_data(BOOKS, [])[0]
 
 
 def test_revoke_legacy_duplicates_and_regrant(local):
