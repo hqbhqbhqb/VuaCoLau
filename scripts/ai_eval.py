@@ -54,8 +54,9 @@ def rows(db: Path, cases: list[tuple[str, str]]) -> list[dict[str, Any]]:
                 "merchant_id": merchant_id,
                 "rule": rule,
                 "has_ai": has_ai,
-                # G7 còn bật khi chỉ loss_stage/cờ ngoại lệ lệch; G1 = mã đã bị thay bằng mã rule.
-                "agree": has_ai and "G1" not in violations
+                # Mã chính chỉ bị thay bằng mã rule khi G1 (mã ngoài danh sách) và G7 (mã gốc
+                # khác rule) cùng bật; G1 riêng = chỉ mã phụ sai, G7 riêng = lệch loss_stage/cờ.
+                "agree": has_ai and not {"G1", "G7"} <= set(violations)
                 and final["primary_root_cause"] == rule,
                 "amount_ok": has_ai and "G3" not in violations,
                 "violations": violations,

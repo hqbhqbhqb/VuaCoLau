@@ -42,6 +42,8 @@ def test_report_counts_agreement_and_violations(rapi, tmp_path):
         for order, merchant, code, violations, status in [
             ("ORD-00047", "MCH-018", "COD_NOT_REMITTED", ["G7"], "act"),  # đúng mã, lệch loss_stage
             ("ORD-00373", "MCH-011", "CANCEL_NOT_REFUNDED", ["G7", "G3"], "human_review"),
+            ("ORD-02186", "MCH-018", "IN_TRANSIT", ["G1"], "wait"),  # đúng mã, chỉ mã phụ sai
+            ("ORD-01319", "MCH-005", "TRANSFER_UNMATCHED", ["G1", "G7"], "act"),  # mã bị thay
         ]:
             conn.execute(
                 "INSERT INTO ai_results VALUES (?,?,?,?,?,?,?,?,?,?)",
@@ -54,8 +56,10 @@ def test_report_counts_agreement_and_violations(rapi, tmp_path):
     assert [(r["order_id"], r["agree"], r["amount_ok"]) for r in done] == [
         ("ORD-00047", True, True),
         ("ORD-00373", False, False),
+        ("ORD-02186", True, True),
+        ("ORD-01319", False, True),
     ]
     text = ai_eval.report(data)
-    assert "| Đồng thuận mã chính với rule | 50% (1/2) |" in text
+    assert "| Đồng thuận mã chính với rule | 50% (2/4) |" in text
     assert "| Ca chuyển người xem (human_review) | 1 |" in text
     assert "chưa chạy" in text  # ca chưa có kết quả vẫn hiện trong bảng
