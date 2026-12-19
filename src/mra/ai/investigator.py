@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal
 
@@ -99,6 +100,36 @@ def _store_analysis(
         )
 
 
+def _round_two(
+    first: InvestigationCall, pack: dict[str, Any], order_id: str, merchant_id: str
+) -> tuple[dict[str, Any] | None, tuple[str, ...], tuple[str, ...]]:
+    """EXT-01: gói lượt 2 khi AI xin thêm nhóm bằng chứng và app tìm được bản ghi mới.
+
+    Chỉ một lượt: đề nghị ở lượt 2 không kích hoạt lượt 3. Bản ghi mới vẫn trong merchant vì
+    ``build_pack`` kiểm phạm vi như lượt 1.
+    """
+    if first.source not in MODEL_SOURCES or not first.result:
+        return None, (), ()
+    requested = tuple(first.result.get("evidence_requests") or ())
+    if not requested:
+        return None, (), ()
+    second = build_pack(order_id, merchant_id, extra_layers=requested)
+    seen = {record["id"] for record in pack["records"]}
+    added = tuple(record["id"] for record in second["records"] if record["id"] not in seen)
+    return (second if added else None), requested, added
+
+
+def _with_round(
+    first: InvestigationCall,
+    second: InvestigationCall | None,
+    requested: tuple[str, ...],
+    added: tuple[str, ...],
+) -> InvestigationCall:
+    if second is not None and second.source in MODEL_SOURCES:
+        return replace(second, round=2, requested=requested, added=added)
+    return replace(first, requested=requested, added=added)
+
+
 def run_case(
     order_id: str,
     merchant_id: str,
@@ -117,7 +148,20 @@ def run_case(
         pack, pii_directory=pii, directory=directory, client=client, store=store, prompt=prompt
     )
     _store_analysis(store, pack, prompt.identity.key(pack), outcome)
-    return outcome
+    second_pack, requested, added = _round_two(outcome, pack, order_id, merchant_id)
+    second = None
+    if second_pack is not None:
+        second = investigate(
+            second_pack,
+            pii_directory=pii,
+            directory=directory,
+            client=client,
+            store=store,
+            prompt=prompt,
+        )
+        _store_analysis(store, second_pack, prompt.identity.key(second_pack), second)
+    total = outcome.estimated_cost_usd + (second.estimated_cost_usd if second else 0.0)
+    return replace(_with_round(outcome, second, requested, added), estimated_cost_usd=total)
 
 
 def analysis_for_order(order_id: str, merchant_id: str) -> InvestigationCall:
@@ -133,7 +177,14 @@ def analysis_for_order(order_id: str, merchant_id: str) -> InvestigationCall:
         return InvestigationCall("fallback", error="unsafe_evidence")
     pii = directory_for(api.dataset())
     prompt = cache.load_prompt()
+    first = _saved(pack, prompt, pii, mode)
+    second_pack, requested, added = _round_two(first, pack, order_id, merchant_id)
+    second = _saved(second_pack, prompt, pii, mode) if second_pack is not None else None
+    return _with_round(first, second, requested, added)
 
+
+def _saved(pack: dict[str, Any], prompt: cache.Prompt, pii: Any, mode: str) -> InvestigationCall:
+    """Kết quả đã lưu cho đúng gói này (cache file hoặc bảng ai_results), không gọi mạng."""
     if mode == "cache":
         # Không cần results.sqlite đã được tạo sẵn trên máy demo.
         outcome = investigate(pack, pii_directory=pii, prompt=prompt)
@@ -149,7 +200,7 @@ def analysis_for_order(order_id: str, merchant_id: str) -> InvestigationCall:
             SELECT source, result_json, error, violations_json FROM ai_results
             WHERE merchant_id = ? AND order_id = ? AND cache_key = ? AND mode = 'live'
             """,
-            (merchant_id, order_id, prompt.identity.key(pack)),
+            (pack["merchant"]["id"], pack["order"]["id"], prompt.identity.key(pack)),
         ).fetchone()
     if row is None:
         return InvestigationCall("fallback", error="not_run")

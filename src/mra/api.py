@@ -205,6 +205,9 @@ def ai_analysis(order_id: str, merchant_id: str) -> dict[str, Any]:
         "source": outcome.source,
         "result": outcome.result if outcome.source in MODEL_SOURCES else None,
         "violations": outcome.violations,
+        "round": outcome.round,
+        "requested": list(outcome.requested),
+        "added": list(outcome.added),
     }
 
 

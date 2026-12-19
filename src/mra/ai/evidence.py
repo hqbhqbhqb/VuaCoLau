@@ -17,6 +17,8 @@ from mra.linking import Record
 from mra.types import CaseResult, ScopeError
 
 MAX_RECORDS = 40
+# Chỗ thêm cho nhóm bằng chứng AI xin ở lượt 2, để không phải bỏ bản ghi của lượt 1.
+EXTRA_RECORDS = 10
 
 # Chỉ đưa trường cần đối soát vào gói. Bỏ văn bản tự do, địa chỉ, số dư tài khoản và
 # các mã tham chiếu không có quan hệ đã xác minh với ca.
@@ -215,7 +217,11 @@ def _tickets(ctx: EvalContext, order_id: str, merchant_id: str) -> Iterator[_Raw
 
 
 def _supplement(
-    ctx: EvalContext, order_id: str, case: CaseResult, masker: Masker
+    ctx: EvalContext,
+    order_id: str,
+    case: CaseResult,
+    masker: Masker,
+    requested: frozenset[EvidenceLayer] = frozenset(),
 ) -> Iterator[tuple[EvidenceLayer, _Entry]]:
     merchant_id = masker.merchant_id
     layers: list[tuple[EvidenceLayer, Iterable[_RawEvidence]]] = [
@@ -228,7 +234,10 @@ def _supplement(
             yield layer, _entry(kind, record_id, row, masker)
     for entry in _ledger(ctx, order_id, merchant_id, masker):
         yield "ledger", entry
-    if "TRANSFER_UNMATCHED" in (case.primary_code, *case.secondary_codes):
+    if "bank_candidates" in requested or "TRANSFER_UNMATCHED" in (
+        case.primary_code,
+        *case.secondary_codes,
+    ):
         for kind, record_id, row in _bank_candidates(ctx, order_id, merchant_id):
             yield "bank_candidates", _entry(kind, record_id, row, masker)
 
@@ -282,8 +291,17 @@ def _rule_result(case: CaseResult, order_id: str, records: list[_Entry]) -> dict
     }
 
 
-def build_pack(case: CaseResult | Mapping[str, Any] | str, merchant_id: str) -> dict[str, Any]:
-    """Dùng ID từ facade để nạp lại ca chính thức từ engine, không tin số trong payload gọi vào."""
+def build_pack(
+    case: CaseResult | Mapping[str, Any] | str,
+    merchant_id: str,
+    extra_layers: Iterable[EvidenceLayer] = (),
+) -> dict[str, Any]:
+    """Dùng ID từ facade để nạp lại ca chính thức từ engine, không tin số trong payload gọi vào.
+
+    ``extra_layers`` (EXT-01) là nhóm bằng chứng AI đã xin ở lượt 1: các bản ghi này được ưu
+    tiên và có thêm ``EXTRA_RECORDS`` chỗ. Gói lượt 1 giữ nguyên để khóa cache cũ còn đúng.
+    """
+    requested = frozenset(extra_layers)
     order_id = _order_id(case, merchant_id)
     order = api.require_order(order_id, merchant_id)
     ctx = context_for(api.dataset())
@@ -319,17 +337,24 @@ def build_pack(case: CaseResult | Mapping[str, Any] | str, merchant_id: str) -> 
     extras = [
         (layer, entry)
         for key in order_ids
-        for layer, entry in _supplement(ctx, key, current, masker)
+        for layer, entry in _supplement(ctx, key, current, masker, requested)
     ]
-    extras.sort(key=lambda pair: (pair[0] == "bank_candidates", pair[1]["id"] not in needed))
+    extras.sort(
+        key=lambda pair: (
+            pair[0] not in requested,
+            pair[0] == "bank_candidates",
+            pair[1]["id"] not in needed,
+        )
+    )
 
     selected: dict[str, _Entry] = {}
     for entry in direct:
         selected.setdefault(entry["id"], entry)
     selected = dict(list(selected.items())[:MAX_RECORDS])
     included_layers = set()
+    limit = MAX_RECORDS + (EXTRA_RECORDS if requested else 0)
     for layer, entry in extras:
-        if len(selected) >= MAX_RECORDS:
+        if len(selected) >= limit:
             break
         if entry["id"] not in selected:
             selected[entry["id"]] = entry
@@ -366,6 +391,9 @@ def build_pack(case: CaseResult | Mapping[str, Any] | str, merchant_id: str) -> 
         "included_layers": sorted(included_layers),
         "facts": {"received_vnd": ctx.links.received_for_order(order_id, ctx.as_of)},
     }
+    if requested:
+        pack["round"] = 2
+        pack["requested_layers"] = sorted(requested)
     if masker.leaks(pack):
         raise ValueError("Gói bằng chứng còn thông tin cá nhân sau khi che")
     return pack
