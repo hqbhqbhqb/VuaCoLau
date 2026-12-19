@@ -177,22 +177,29 @@ docs/                  API.md, PROMPT_ENGINEERING.md (sinh tự động), AI_DES
 
 ### 7.1 Cách chạy và kết quả đo
 
-Đo trên macOS, Python 3.11, `main` `0d43bd1` (19/12/2026, sau #80), đủ dữ liệu
-(`data/raw/` + `data/work/`), `AI_MODE=off`:
+Đo từ clone sạch tại tag `v1.0.0-rc1` (`85583fb`, 19/12/2026) trên macOS, Python 3.11, đủ dữ liệu
+(`data/raw/` + `data/work/`), `AI_MODE=off`. Sau rc1 code chỉ đổi số phiên bản thành 1.0.0, test vẫn
+như bảng dưới. Từ clone đến hết bảng mất 290 giây (biên bản: [`docs/qa/QA-11.md`](docs/qa/QA-11.md)).
 
 | Lệnh | Kết quả |
 |---|---|
-| `make test` | `550 passed` (khoảng 110 giây) |
+| `make test` | `550 passed` (khoảng 2–3 phút) |
 | `make oracle` | `109 passed, 441 deselected` |
 | `make test-unit` | `275 passed, 275 deselected` (phần CI chạy, không cần dữ liệu) |
 | `node --test tests/*.mjs` | `pass 19, fail 0` (logic giao diện JS) |
 | `make lint` | `All checks passed!` |
+| `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` (35 ca + 3 bản tóm tắt chủ shop) |
 | `python -m mra.cli forecast --check-practice` | `practice match: 50/50` |
 | `make pipeline` | `Chạy 2400 đơn (all) · 2392 ca · UNCLASSIFIED 0 · cần xem lại 4 ca`; exposure `+62.569.719 đ / -17.436.254 đ`; IN_TRANSIT `220 đơn, 126.448.053 đ`; 469 đề xuất; 0,85 giây (macOS; QA-10 đo 2,7–4,7 giây trên Windows) |
 | `python scripts/qa_signals.py --check` | `OK: 25 queries` (25 truy vấn SQL độc lập khớp `tests/oracle/signal_counts.yaml`) |
 | `python scripts/qa08_compare.py --report <run_summary.json>` | `SQL vs pipeline: 14/14`, `Edge orders: 31/31` |
 
 Máy chưa có dữ liệu: test cần dữ liệu tự skip, `make test-unit` vẫn chạy được.
+
+Biên bản kiểm thử trong repo: [`docs/qa/QA-10.md`](docs/qa/QA-10.md) (bấm tay 16 mục trên Windows),
+[`docs/qa/QA-11.md`](docs/qa/QA-11.md) (hồi quy trên rc1), [`docs/qa/DEV-20.md`](docs/qa/DEV-20.md)
+(rà code: không hardcode, cô lập merchant, che PII, không thực thi), [`docs/qa/QA-08.md`](docs/qa/QA-08.md)
+(kiểm thử tích hợp) và [`docs/qa/QA-09.md`](docs/qa/QA-09.md) (kiểm lại lỗi QA-08, cô lập merchant, che PII).
 
 ### 7.2 Bốn tình huống demo
 

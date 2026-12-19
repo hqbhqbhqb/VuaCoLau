@@ -18,6 +18,8 @@ QA-10 lượt đầu 15/16 tại `f4350d5`, mục 02 đạt khi kiểm lại t�
 - #82 QA-10 biên bản kiểm thử M4 (16 mục, lượt đầu 15/16 tại `f4350d5`) và kiểm lại mục 02, 15 tại `003adea`;
   lỗi P1 M4-01 (thiếu cache) không còn tái hiện sau #69. #83 rà code 04 §8 lần 2 (`docs/qa/DEV-20.md`) ·
   #84 QA-11 hồi quy tự động từ clone sạch tại rc1.
+- #85 rà nhất quán deck ↔ BRD ↔ code (PO-09): BRD/README/CHANGELOG sửa số liệu, phiên bản app 1.0.0 ·
+  #86 QA-11 bấm lại 13 mục §6.2 bằng script trình duyệt, đạt 16/16; README §7 Testing chốt theo rc1 (DOC-04).
 - Tính năng mở rộng: #73 EXT-03 ticket vận hành trên Chi tiết ca · #74 EXT-01 AI xin thêm bằng chứng
   một lượt · #75 EXT-05 thẻ Tín hiệu cho ngân hàng · #76 EXT-04 theo dõi ca sau duyệt đến khi engine hết
   thấy lệch + hạn khiếu nại tranh chấp thẻ · #77 EXT-02 server FastAPI bọc `mra.api` · #78 EXT-06 AI
