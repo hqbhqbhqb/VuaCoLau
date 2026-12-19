@@ -6,7 +6,10 @@ let closeReport;
 export function init(data){
   const {summary:s,queue,kpis:k} = data;
   const exceptions = queue.filter(r=>r.is_exception);
-  const initial = exceptions.length ? "today" : "money";
+  const ai = data.ownerSummary;
+  const initial = ai ? "ai" : exceptions.length ? "today" : "money";
+  const topics = ai ? ["ai","today","risk","money"] : ["today","risk","money"];
+  $("ai").hidden = !ai;
   setup(data);
   const nonSales = [
     k.bank.owner_capital_vnd.value && value(k.bank.owner_capital_vnd)+" vốn góp",
@@ -56,15 +59,20 @@ export function init(data){
   for(const t of tiles) $(t.id).onclick=()=>go("queue",{group:t.group});
 
   function ask(id){
-    const [title,description]=guidance(data,id);
+    // EXT-06: chữ của AI chỉ hiện khi đã qua kiểm số; các nút khác là mẫu soạn sẵn.
+    const [title,description]= id==="ai" ? [ai.title_vi, ai.summary_vi+" "+ai.first_step_vi] :
+      guidance(data,id);
     $("headline").textContent=title;
     $("advice").textContent=description;
-    for(const question of ["today","risk","money"]){
+    $("author").textContent = id==="ai" ?
+      "Claude viết từ số liệu của cửa hàng · đã kiểm số tiền, mã đơn và từ ngữ trước khi hiện" :
+      "Lộc soạn theo mẫu từ số liệu hệ thống";
+    for(const question of topics){
       $(question).setAttribute("aria-pressed",question===id);
     }
     list(id==="risk" && s.at_risk_count ? "at_risk" : "top");
   }
-  for(const id of ["today","risk","money"]) $(id).onclick=()=>ask(id);
+  for(const id of topics) $(id).onclick=()=>ask(id);
   function open(screen){
     closeReport?.();
     closeReport = showReport(screen==="report", k);

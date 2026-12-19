@@ -224,6 +224,43 @@ def cmd_ai(args: argparse.Namespace) -> int:
             api.reset()
 
 
+def cmd_ai_summary(args: argparse.Namespace) -> int:
+    """EXT-06: tóm tắt cho chủ shop. live gọi Claude và lưu cache; cache chỉ đọc lại."""
+    from mra.ai import config as ai_config
+    from mra.ai import owner_summary
+
+    mode = args.mode or config.ai_mode()
+    if mode == "off":
+        print("AI_MODE=off. Chọn --mode cache hoặc --mode live.")
+        return 2
+    previous = os.environ.get("AI_MODE")
+    os.environ["AI_MODE"] = mode
+    try:
+        missing, total_cost = 0, 0.0
+        store = Store(args.results_db)
+        session = ai_config.make_client() if mode == "live" else nullcontext()
+        with session as client:
+            for merchant_id in args.merchants:
+                if mode == "live":
+                    result, violations, cost, error = owner_summary.generate(
+                        merchant_id, client=client, store=store
+                    )
+                    total_cost += cost
+                else:
+                    result, violations, error = owner_summary.summary(merchant_id), (), None
+                missing += result is None
+                state = "có tóm tắt" if result else f"dùng mẫu soạn sẵn · {error or 'chưa có'}"
+                issues = f" · {', '.join(violations)}" if violations else ""
+                print(f"{merchant_id} · {state}{issues}")
+        print(f"AI_MODE={mode} · chi phí ước tính {total_cost:.6f} USD")
+        return int(bool(missing))
+    finally:
+        if previous is None:
+            os.environ.pop("AI_MODE", None)
+        else:
+            os.environ["AI_MODE"] = previous
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m mra.cli", description=__doc__.splitlines()[0])
     parser.add_argument("--db", type=Path, default=None, help="SQLite (mặc định data/work/)")
@@ -258,6 +295,12 @@ def build_parser() -> argparse.ArgumentParser:
     ai.add_argument("--results-db", type=Path, default=config.RESULTS_DB_PATH)
     ai.add_argument("--cache-dir", type=Path, default=config.AI_CACHE_DIR)
     ai.set_defaults(func=cmd_ai)
+
+    sm = sub.add_parser("ai-summary", help="tóm tắt AI cho chủ shop (EXT-06)")
+    sm.add_argument("--merchants", nargs="+", default=["MCH-018", "MCH-011", "MCH-005"])
+    sm.add_argument("--mode", choices=("live", "cache"), help="mặc định theo AI_MODE")
+    sm.add_argument("--results-db", type=Path, default=config.RESULTS_DB_PATH)
+    sm.set_defaults(func=cmd_ai_summary)
     return parser
 
 

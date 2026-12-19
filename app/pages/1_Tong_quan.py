@@ -17,5 +17,6 @@ render_workspace(
     summary=api.merchant_overview(merchant),
     kpis=api.merchant_kpis(merchant),
     bankSignals=api.bank_signals(merchant),
+    ownerSummary=api.owner_summary(merchant),
     openReport=st.session_state.pop("open_report", False),
 )

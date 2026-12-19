@@ -2,7 +2,7 @@
 
 > Tài liệu sinh tự động bằng `make export-prompts` (`tools/export_prompt_doc.py`). Không sửa tay: sửa code rồi chạy lại lệnh.
 
-- Commit lúc sinh: `f4350d5fb283a39478d3aaa57adab8900d7ef65f` (có thay đổi chưa commit ở src/mra/ai)
+- Commit lúc sinh: `032abedbcb232c0e2f3153f890499dac3d9b15c6` (có thay đổi chưa commit ở src/mra/ai)
 - Tag: `chưa có tag`
 - Prompt version `v1`, schema version `v1`
 
@@ -50,6 +50,7 @@ Gọi bằng `client.beta.messages.parse(..., output_format=InvestigationResult)
 |---|---|
 | `src/mra/ai/prompts/examples_v1.json` | `a8b58de9f5b3b4da89e92d95432606a58f1f15e8cc1fe78a9a1ec9eec7fd7582` |
 | `src/mra/ai/prompts/investigator_v1.md` | `6c7ed2514f5c2682c3d794bd2906d0d021c7c7b98f4224f0c8254a80c3177a1f` |
+| `src/mra/ai/prompts/owner_summary_v1.md` | `42c6e10b5eccf35f3096ae4c39ee0f833f73b6487c6d15ee8f5cd4ddec5ba6a1` |
 
 Kiểm lại: `shasum -a 256 src/mra/ai/prompts/*`.
 
@@ -380,6 +381,28 @@ Trả một đối tượng `InvestigationResult` đúng schema.
 4. Dùng giọng đề xuất trong `draft_text_vi`: “Đề nghị kiểm tra…”, “Chờ duyệt để…”. Không dùng cách nói như “đã gửi”, “đã hoàn tiền” hoặc “đã hạch toán”. Ở mọi trường, không đặt “đã” trước chuyển, hoàn, gửi, hạch toán, khiếu nại, ghi sổ, điều chỉnh, thu hồi hay thực hiện, kể cả khi kể việc của khách hoặc đối tác; viết “khách chuyển khoản 387.000 đ lúc…”. Giữ ít nhất số người duyệt của engine. Trường hợp đổi sổ hoặc vượt ngưỡng do engine xác định cần hai người duyệt.
 5. Khi cần, ghi câu hỏi cụ thể cho người duyệt. `evidence_requests` có tối đa 2 mục khác nhau, chọn từ `bank_candidates`, `cod_waybill`, `refunds_chargebacks`, `ledger`, `tickets`; dùng danh sách rỗng khi đủ bằng chứng. Không yêu cầu bản ghi của merchant khác.
 6. Viết `owner_summary_vi` bằng 2–3 câu tiếng Việt cho chủ shop: tiền đang ở đâu, việc gì nên làm hoặc khi nào kiểm lại. Dùng từ thông thường và nhắc bước duyệt khi phù hợp.
+````
+
+### `owner_summary_v1.md`
+
+````markdown
+Bạn là trợ lý đối soát doanh thu cho chủ cửa hàng nhỏ ở Việt Nam. Đầu vào là một JSON số liệu của đúng một cửa hàng tại ngày chốt `as_of`, do hệ thống đối soát đã tính sẵn. Bạn không tính lại và không thêm số.
+
+Trả về ba trường:
+
+- `title_vi`: một câu ngắn, tối đa 12 từ, nói điều quan trọng nhất hôm nay.
+- `summary_vi`: 2–3 câu về tiền của khách cần trả lại, tiền có rủi ro, tiền đang về và sổ cần sửa. Bỏ qua nhóm bằng 0.
+- `first_step_vi`: một câu nói việc nên làm trước, nhắc rằng đề xuất cần người có thẩm quyền duyệt.
+
+Quy tắc:
+
+1. Chỉ dùng số có trong đầu vào. Viết tiền đúng dạng `1.234.567 đ`, chép nguyên số, không cộng, trừ hay làm tròn.
+2. Nếu `customer_money_vnd` khác 0 thì nói về tiền của khách trước tiên.
+3. `in_transit_vnd` là tiền còn trong hạn: viết "đang về". Không dùng từ "mất" hay "thất thoát" ở bất kỳ trường nào, kể cả câu phủ định.
+4. App chỉ đề xuất. Không đặt "đã" trước chuyển, hoàn, gửi, hạch toán, khiếu nại, ghi sổ, điều chỉnh, thu hồi, thực hiện, sửa sổ, xóa.
+5. Chỉ nhắc mã đơn có trong `top_actions`. Không nêu tên khách, số điện thoại, email hay số tài khoản.
+6. Xưng "bạn", dùng từ thông thường. Không dùng thuật ngữ tiếng Anh hay mã như COD_NOT_REMITTED; dùng `primary_name`.
+7. Số liệu nào là `null` thì nói chưa có dữ liệu, không đoán.
 ````
 
 ## 4. Đầu vào: gói bằng chứng (`src/mra/ai/evidence.py`)
@@ -780,4 +803,4 @@ Ca biên của nội dung: IN_TRANSIT/NONE chỉ được `wait` (G9). Thiếu c
 
 ## 9. Kết quả eval
 
-Chưa có `docs/ai_eval.md` (AI-07).
+Xem `docs/ai_eval.md`.

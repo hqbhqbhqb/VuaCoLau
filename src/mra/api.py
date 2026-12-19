@@ -235,6 +235,13 @@ def ai_analysis(order_id: str, merchant_id: str) -> dict[str, Any]:
     }
 
 
+def owner_summary(merchant_id: str) -> dict[str, Any] | None:
+    """EXT-06: tóm tắt AI cho chủ shop đã qua kiểm tra; None thì UI dùng mẫu soạn sẵn."""
+    from mra.ai.owner_summary import summary
+
+    return summary(merchant_id)
+
+
 # ---------------------------------------------------------------------------
 # Hàng đợi ngoại lệ + 4 ô tiền (03 §5.3.4; UI-03, UI-04)
 # ---------------------------------------------------------------------------
