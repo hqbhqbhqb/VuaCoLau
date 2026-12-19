@@ -18,6 +18,7 @@ from ui_style import style_scrollbars
 from mra import api
 from mra.fmt import action_type, dmy, vnd
 from mra.followup import deadline_text
+from mra.governance.approvals import team_label
 
 st.set_page_config(page_title="Phê duyệt", layout="wide")
 scope = require_scope()
@@ -54,7 +55,7 @@ for row in rows:
         books = "đổi sổ" if row["changes_books"] else "không đổi sổ"
         middle.caption(
             f"Đã duyệt {row['approvals_done']}/{row['required_approvals']} · {books} · "
-            f"đội {row['owner_team']}"
+            f"đội {team_label(row['owner_team'])}"
         )
         right.page_link(
             "pages/3_Chi_tiet_ca.py",

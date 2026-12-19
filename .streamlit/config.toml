@@ -5,3 +5,8 @@ gatherUsageStats = false
 # Ẩn nút Deploy và menu nhà phát triển trên app demo.
 [client]
 toolbarMode = "viewer"
+
+# Luôn nền sáng: các khung tự viết (Tổng quan, Ngoại lệ…) chỉ có bản sáng, máy để chế độ tối
+# thì trang Streamlit gốc sẽ tối, lệch màu với các khung đó.
+[theme]
+base = "light"

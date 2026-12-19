@@ -291,9 +291,11 @@ for action in case["actions"]:
             f"{action_status(action['status'])}"
         )
         if action["draft_text"]:
+            # Cao theo nội dung (~90 ký tự một dòng) để không cắt mất các dòng cuối của nháp.
+            rows = sum(len(line) // 90 + 1 for line in action["draft_text"].splitlines())
             st.text_area(
-                "Nháp (chưa gửi)", action["draft_text"], height=260, disabled=True,
-                key=f"draft-{action['action_id']}",
+                "Nháp (chưa gửi)", action["draft_text"], height=min(900, 40 + 26 * rows),
+                disabled=True, key=f"draft-{action['action_id']}",
             )
         if action["draft_edited"]:
             st.caption(f"Nháp đã sửa bởi {', '.join(action['makers'])} (maker, không được duyệt)")
@@ -308,7 +310,7 @@ for action in case["actions"]:
                 st.caption("Phiên hiện tại không có quyền duyệt bước này.")
                 continue
             rule = (
-                f"đội {action['owner_team']}"
+                f"đội {TEAMS.get(action['owner_team'], action['owner_team'])}"
                 if step == 1
                 else "chủ shop, kế toán trưởng hoặc kế toán dịch vụ (khác người 1, người sửa nháp)"
             )
