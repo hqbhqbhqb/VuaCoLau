@@ -346,7 +346,12 @@ sai merchant, số tiền lệch, ngôn từ "đã thực hiện"). `tests/test_
 `docs/PROMPT_ENGINEERING.md` bằng file prompt thật. Bộ eval 14 ca (plan 04 §7: 4 ca demo, 4 ca biên,
 2 ca cho mỗi mã TRANSFER_UNMATCHED, ORDER_MAPPING_ERROR, FALSE_PAYMENT_SUCCESS) chạy bằng
 `python -m mra.cli ai --cases eval --mode live`, rồi `python scripts/ai_eval.py` sinh `docs/ai_eval.md`
-(đồng thuận mã chính, số tiền khớp rule, vi phạm G4/G5/G9, chi phí). Báo cáo với model thật chưa có.
+(đồng thuận mã chính, số tiền khớp rule, vi phạm G4/G5/G9, chi phí). Kết quả với Claude Opus 5.5
+ngày 19/12/2026: 14/14 ca qua guardrail, khớp mã chính và số tiền 14/14, 0 vi phạm G4/G5/G9, 2 ca
+chuyển người xem, ~1,21 USD. Lượt chạy đầu chỉ 7/14 qua: G3 gộp nhầm số tài khoản với số tiền
+("Nợ 112 922.807 đ") và prompt chưa cấm "thất thoát" trong câu phủ định, "khách đã chuyển",
+số tiền lấy từ `records`. Đã sửa regex G3 và prompt rồi chạy lại cùng 14 ca, nên 14/14 là trên
+chính bộ dùng để sửa prompt, chưa phải tập kiểm độc lập.
 
 ## 8. Giả định và giới hạn
 
@@ -364,10 +369,10 @@ sai merchant, số tiền lệch, ngôn từ "đã thực hiện"). `tests/test_
 - **Doanh thu đã xác minh** chỉ gồm đơn khớp đầu-cuối (NONE), không gồm góp vốn, lãi tiền gửi, tiền
   đang về. Chỉ có một mục đích đồng ý (chia sẻ cho ngân hàng, mô phỏng); bản tóm tắt không gửi đi đâu.
 - **Người duyệt mô phỏng** trong `config/users.yaml`; không có đăng nhập thật.
-- **AI:** tại commit này `ai_cache/` chưa có file nào nên app ở `AI_MODE=cache` hiện "Chưa có phân
-  tích AI" cùng bằng chứng và đề xuất của rule. Cần một người có khóa chạy
-  `python -m mra.cli ai --cases eval --mode live` (gồm 4 ca demo) rồi commit cache. Chưa có eval AI
-  với model thật.
+- **AI:** `ai_cache/` có kết quả đã qua guardrail cho 14 ca eval (gồm 4 ca demo). Ca khác ở
+  `AI_MODE=cache` hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Đổi prompt hoặc
+  schema thì cache cũ không còn khớp: chạy lại `python -m mra.cli ai --cases eval --mode live`.
+  Eval 14 ca là mẫu nhỏ, xem `docs/ai_eval.md`.
 - **Gợi ý kênh:** luật minh bạch trong `src/mra/recommend/channels.py`; ngưỡng COD 20% là giả định
   của đội. Phí và thời gian tiền về của VPBank lấy từ nguồn công khai
   có ngày (`docs/business/vpbank_services.md`), không dùng phí của hợp đồng sandbox.
