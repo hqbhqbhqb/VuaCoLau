@@ -11,11 +11,13 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
 ## v1.0.0-rc1 · 19/12/2026
 
 Đóng băng tính năng (DEV-16). Từ đây chỉ sửa lỗi P0. `make test` 550 passed, `make check-cache` 38 file 0 lỗi,
-QA-10 đạt 16/16 (#82), rà code 04 §8 đạt 12/12 (`docs/qa/DEV-20.md`).
+QA-10 lượt đầu 15/16 tại `f4350d5`, mục 02 đạt khi kiểm lại tại `003adea` (#82), rà code 04 §8 đạt 12/12 (`docs/qa/DEV-20.md`).
 
 ## 19/12/2026
 
-- #82 QA-10 biên bản kiểm thử M4 (16 mục) và kiểm lại cache AI; lỗi P1 M4-01 không còn tái hiện sau #69.
+- #82 QA-10 biên bản kiểm thử M4 (16 mục, lượt đầu 15/16 tại `f4350d5`) và kiểm lại mục 02, 15 tại `003adea`;
+  lỗi P1 M4-01 (thiếu cache) không còn tái hiện sau #69. #83 rà code 04 §8 lần 2 (`docs/qa/DEV-20.md`) ·
+  #84 QA-11 hồi quy tự động từ clone sạch tại rc1.
 - Tính năng mở rộng: #73 EXT-03 ticket vận hành trên Chi tiết ca · #74 EXT-01 AI xin thêm bằng chứng
   một lượt · #75 EXT-05 thẻ Tín hiệu cho ngân hàng · #76 EXT-04 theo dõi ca sau duyệt đến khi engine hết
   thấy lệch + hạn khiếu nại tranh chấp thẻ · #77 EXT-02 server FastAPI bọc `mra.api` · #78 EXT-06 AI
@@ -27,8 +29,10 @@ QA-10 đạt 16/16 (#82), rà code 04 §8 đạt 12/12 (`docs/qa/DEV-20.md`).
 - #67 DOC-06/AI-07 kiểm hash prompt, báo cáo cache rỗng · #69 AI-07 chạy Claude thật 14 ca: `ai_cache/`,
   `docs/ai_eval.md`; G3 không gộp số tài khoản với số tiền; prompt cấm "thất thoát" ở ca chờ, "đã
   chuyển" ở mọi trường, số tiền lấy từ `records`.
-- #70 trạng thái đề xuất bằng tiếng Việt ("Chờ duyệt"), ẩn nút Deploy
-  của Streamlit · BRD §7.1 điền số đồng thuận AI.
+- #70 trạng thái đề xuất bằng tiếng Việt ("Chờ duyệt"), ẩn nút Deploy của Streamlit · #71 BRD §7.1 điền số
+  đồng thuận AI · #72 kịch bản video có khung AI của 4 ca demo.
+- #64 UI-06 hoàn thiện Nhật ký và trang Quyền chia sẻ · #65 README lệnh eval AI, tài nguyên bên thứ ba ·
+  #66 kịch bản video cảnh đồng ý theo giao diện mới.
 
 ## 18/12/2026
 

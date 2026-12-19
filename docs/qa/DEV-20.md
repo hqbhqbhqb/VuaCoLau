@@ -1,7 +1,7 @@
 # DEV-20 · Biên bản rà code theo checklist 04 §8
 
 **12/12 mục đạt tại `main` `0a16fee` (19/12/2026, sau #82).** Không có P0. Người rà: Bảo (làm thay Đức Anh), chờ Đức Anh và Hiếu xem lại.
-Rà lại một lần nữa tại tag `v1.0.0-round2` nếu có commit code sau `0a16fee`.
+Lượt 1 (18/12, trước các tính năng mở rộng): `docs/review/DEV-20_ra_soat.md` (#63). Rà lại một lần nữa tại tag `v1.0.0-round2` nếu có commit code sau `0a16fee`.
 
 | # | Mục | Lệnh / cách kiểm | Kết quả |
 | --- | --- | --- | --- |
