@@ -20,7 +20,7 @@ from ui_style import style_scrollbars
 
 from mra import api
 from mra.config import AS_OF
-from mra.fmt import action_type, dmy, vnd
+from mra.fmt import action_status, action_type, dmy, vnd
 
 st.set_page_config(page_title="Chi tiết ca", layout="wide")
 scope = require_scope()
@@ -223,7 +223,7 @@ for action in case["actions"]:
             f"{vnd(action['amount_vnd'])} · "
             f"{action['required_approvals']} người duyệt · "
             f"{'đổi sổ' if action['changes_books'] else 'không đổi sổ'} · "
-            f"trạng thái `{action['status']}`"
+            f"{action_status(action['status'])}"
         )
         if action["draft_text"]:
             st.text_area(

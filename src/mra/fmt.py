@@ -14,6 +14,15 @@ ACTION_TYPE_VI = {
     "collect": "Thu thêm",
 }
 
+# Trạng thái đề xuất (ActionStatus), cùng cách gọi với trang Nhật ký (privacy-model.js).
+ACTION_STATUS_VI = {
+    "proposed": "Chờ duyệt",
+    "approved_1": "Đã duyệt lần một",
+    "approved": "Đã duyệt",
+    "rejected": "Đã từ chối",
+    "ready_manual": "Sẵn sàng xử lý thủ công",
+}
+
 
 def vnd(amount: int | None, signed: bool = False, unit: str = " đ") -> str:
     """``418460`` → ``"418.460 đ"``; ``signed=True`` thêm dấu ``+`` cho số dương."""
@@ -33,3 +42,8 @@ def dmy(value: date | datetime | None) -> str:
 def action_type(code: str) -> str:
     """``"claim"`` → ``"Đòi tiền"``; mã lạ giữ nguyên."""
     return ACTION_TYPE_VI.get(code, code)
+
+
+def action_status(code: str) -> str:
+    """``"proposed"`` → ``"Chờ duyệt"``; mã lạ giữ nguyên."""
+    return ACTION_STATUS_VI.get(code, code)

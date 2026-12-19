@@ -12,14 +12,19 @@ from typing import get_args
 import pytest
 
 from mra import api, config
-from mra.fmt import ACTION_TYPE_VI, action_type
-from mra.types import ActionType
+from mra.fmt import ACTION_STATUS_VI, ACTION_TYPE_VI, action_status, action_type
+from mra.types import ActionStatus, ActionType
 
 
 def test_every_action_type_has_a_plain_label():
     assert set(ACTION_TYPE_VI) == set(get_args(ActionType))
     assert action_type("claim") == "Đòi tiền"
     assert action_type("mã lạ") == "mã lạ"
+
+
+def test_every_action_status_has_a_plain_label():
+    assert set(ACTION_STATUS_VI) == set(get_args(ActionStatus))
+    assert action_status("proposed") == "Chờ duyệt"
 
 
 @pytest.mark.parametrize(
