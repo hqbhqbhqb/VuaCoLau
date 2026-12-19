@@ -4,6 +4,7 @@ Chạy sau khi đã có kết quả AI:
     AI_MODE=live python -m mra.cli ai --cases eval --mode live   # gọi Claude thật (tốn tiền)
     python -m mra.cli ai --cases eval --mode cache               # chạy lại từ cache: phải tái lập
     python scripts/ai_eval.py
+    python -m mra.cli ai --cases holdout --mode live && python scripts/ai_eval.py --cases holdout
 
 Không gọi mạng. Đọc ``ai_results``/``ai_runs`` trong results.sqlite và mã chính của engine.
 Vi phạm guardrail được ghi lúc chạy: G7 = mã/cờ của AI khác rule, G3 = số tiền khác rule,
@@ -21,7 +22,16 @@ from typing import Any
 from mra import api, commit_hash, config
 from mra.ai.investigator import select_cases
 
-OUT = config.ROOT / "docs" / "ai_eval.md"
+OUT = {
+    "eval": config.ROOT / "docs" / "ai_eval.md",
+    "holdout": config.ROOT / "docs" / "ai_eval_holdout.md",
+}
+SET_VI = {
+    "eval": "ca theo plan 04 §7",
+    "holdout": "ca độc lập (mỗi mã gốc một ca, không trùng bộ eval, prompt không đổi)",
+}
+# Phần dưới dòng này do người viết tay (kết luận, giới hạn) và được giữ khi sinh lại bảng.
+KEEP = "<!-- Viết tay dưới dòng này: giữ nguyên khi chạy lại scripts/ai_eval.py -->"
 
 
 def _latest(db: Path, order_id: str, merchant_id: str) -> tuple[dict | None, dict | None]:
@@ -69,7 +79,7 @@ def rows(db: Path, cases: list[tuple[str, str]]) -> list[dict[str, Any]]:
     return out
 
 
-def report(data: list[dict[str, Any]]) -> str:
+def report(data: list[dict[str, Any]], group: str = "eval") -> str:
     done = [r for r in data if r["has_ai"]]
     n = len(done)
 
@@ -83,9 +93,9 @@ def report(data: list[dict[str, Any]]) -> str:
     review = [r for r in done if r["status"] == "human_review"]
     review_count = str(len(review)) if n else "—"
     lines = [
-        "# Eval AI (AI-07)",
+        "# Eval AI (AI-07)" if group == "eval" else "# Eval AI độc lập (holdout)",
         "",
-        f"Commit `{commit_hash()}` · {len(data)} ca theo plan 04 §7 · {n} ca có kết quả AI. "
+        f"Commit `{commit_hash()}` · {len(data)} {SET_VI[group]} · {n} ca có kết quả AI. "
         "Sinh bằng `python scripts/ai_eval.py`, không sửa tay.",
         "",
         "| Chỉ số | Kết quả | Mục tiêu |",
@@ -115,19 +125,30 @@ def report(data: list[dict[str, Any]]) -> str:
         "",
         "Cách đọc: guardrail đã sửa mọi kết quả vi phạm về số của engine và chuyển người xem "
         "trước khi hiện lên app, nên vi phạm ở đây là lỗi của model đã bị chặn, không phải lỗi "
-        "người dùng nhìn thấy. Kết luận và giới hạn: Duy viết dưới đây sau khi đọc bảng.",
+        "người dùng nhìn thấy.",
+        "",
+        KEEP,
         "",
     ]
     return "\n".join(lines)
 
 
+def write(path: Path, text: str) -> None:
+    """Ghi bảng mới, giữ nguyên phần viết tay dưới ``KEEP`` của file cũ nếu có."""
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    kept = old.split(KEEP, 1)[1].lstrip("\n") if KEEP in old else ""
+    path.write_text(text + kept, encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--results-db", type=Path, default=config.RESULTS_DB_PATH)
-    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--cases", choices=tuple(OUT), default="eval")
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
-    data = rows(args.results_db, select_cases("eval"))
-    args.out.write_text(report(data), encoding="utf-8")
+    data = rows(args.results_db, select_cases(args.cases))
+    args.out = args.out or OUT[args.cases]
+    write(args.out, report(data, args.cases))
     print(f"→ {args.out} · {sum(r['has_ai'] for r in data)}/{len(data)} ca có kết quả AI")
     return 0
 

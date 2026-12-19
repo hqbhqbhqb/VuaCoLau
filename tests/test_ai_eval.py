@@ -16,6 +16,16 @@ ai_eval = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ai_eval)
 
 
+def test_rewrite_keeps_hand_written_conclusions(tmp_path):
+    out = tmp_path / "ai_eval.md"
+    ai_eval.write(out, ai_eval.report([]))
+    out.write_text(out.read_text(encoding="utf-8") + "## Kết luận\n\nDuy viết.\n", encoding="utf-8")
+    ai_eval.write(out, ai_eval.report([], "holdout"))
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("# Eval AI độc lập (holdout)")
+    assert text.count(ai_eval.KEEP) == 1 and text.endswith("## Kết luận\n\nDuy viết.\n")
+
+
 def test_empty_report_marks_model_metrics_unmeasured():
     text = ai_eval.report([])
     assert "| Số tiền khớp rule | — | 100% |" in text
@@ -70,3 +80,15 @@ def test_report_counts_agreement_and_violations(rapi, tmp_path):
     assert "| Đồng thuận mã chính với rule | 50% (2/4) |" in text
     assert "| Ca chuyển người xem (human_review) | 1 |" in text
     assert "chưa chạy" in text  # ca chưa có kết quả vẫn hiện trong bảng
+
+
+@pytest.mark.data
+def test_holdout_is_disjoint_from_eval_and_covers_every_root_cause(rapi):
+    from mra.evaluate.classifier import cases_for
+    from mra.evaluate.context import context_for
+
+    holdout = select_cases("holdout")
+    eval_orders = {o for o, _ in select_cases("eval")}
+    codes = {c.primary_code for c in cases_for(context_for(rapi.dataset())).values()} - {"NONE"}
+    assert len(holdout) == len(codes) and not eval_orders & {o for o, _ in holdout}
+    assert {rapi.case(o, m)["primary_code"] for o, m in holdout} == codes
