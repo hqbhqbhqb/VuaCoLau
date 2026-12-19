@@ -12,6 +12,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
+from pydantic import BaseModel
+
 from mra import config
 from mra.ai import config as ai
 from mra.ai.schemas import InvestigationResult
@@ -83,7 +85,9 @@ def load_prompt() -> Prompt:
     )
 
 
-def _read(path: Path, identity: CacheIdentity) -> InvestigationResult:
+def _read(
+    path: Path, identity: CacheIdentity, model: type[BaseModel] = InvestigationResult
+) -> BaseModel:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not _CACHE_KEY.fullmatch(path.stem):
         raise ValueError("tên hoặc định dạng cache không hợp lệ")
@@ -91,19 +95,24 @@ def _read(path: Path, identity: CacheIdentity) -> InvestigationResult:
         raise ValueError("khóa cache hoặc dấu vân tay model, prompt, schema đã thay đổi")
     if set(data) != {"key", "identity", "result"}:
         raise ValueError("cache có trường ngoài định dạng")
-    return InvestigationResult.model_validate(data["result"], strict=True)
+    return model.model_validate(data["result"], strict=True)
 
 
-def get(directory: Path, key: str, identity: CacheIdentity) -> InvestigationResult | None:
+def get(
+    directory: Path,
+    key: str,
+    identity: CacheIdentity,
+    model: type[BaseModel] = InvestigationResult,
+) -> Any:
     if not _CACHE_KEY.fullmatch(key):
         return None
     try:
-        return _read(directory / f"{key}.json", identity)
+        return _read(directory / f"{key}.json", identity, model)
     except (OSError, ValueError):
         return None
 
 
-def save(directory: Path, key: str, identity: CacheIdentity, result: InvestigationResult) -> None:
+def save(directory: Path, key: str, identity: CacheIdentity, result: BaseModel) -> None:
     """Ghi kết quả đã kiểm tra bằng cách thay thế file nguyên tử."""
     if not _CACHE_KEY.fullmatch(key):
         raise ValueError("khóa cache không hợp lệ")
@@ -136,6 +145,16 @@ def main(argv: list[str] | None = None) -> int:
             _read(entry, identity)
         except (OSError, ValueError):
             print(f"Cache không hợp lệ: {entry.name}")
+            failures += 1
+    from mra.ai import owner_summary
+
+    summary = owner_summary.load_prompt().identity
+    for entry in sorted((args.directory / owner_summary.CACHE_SUBDIR).glob("*.json")):
+        entries.append(entry)
+        try:
+            _read(entry, summary, owner_summary.OwnerSummary)
+        except (OSError, ValueError):
+            print(f"Cache không hợp lệ: {owner_summary.CACHE_SUBDIR}/{entry.name}")
             failures += 1
     print(f"Kiểm tra {len(entries)} file cache, lỗi {failures}.")
     return int(bool(failures))
