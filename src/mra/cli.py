@@ -8,7 +8,7 @@
   (DEV-12), ghi run_summary.json, order_results.csv (bị ignore) và bảng cases/actions của
   results.sqlite. ``run --merchant <id>``: chỉ kết quả của một merchant. Mã thoát 1 nếu còn đơn
   UNCLASSIFIED (mục tiêu 0).
-- ``ai --cases demo|hard|all [--mode live|cache]``: điều tra và lưu kết quả đã kiểm tra.
+- ``ai --cases demo|hard|eval|holdout|all [--mode live|cache]``: điều tra, lưu kết quả đã kiểm.
 
 Không in tên người mua, tên người trả hay số tài khoản.
 """
@@ -290,7 +290,7 @@ def build_parser() -> argparse.ArgumentParser:
     rn.set_defaults(func=cmd_run)
 
     ai = sub.add_parser("ai", help="điều tra ca qua Claude hoặc đọc cache")
-    ai.add_argument("--cases", choices=("demo", "hard", "eval", "all"), required=True)
+    ai.add_argument("--cases", choices=("demo", "hard", "eval", "holdout", "all"), required=True)
     ai.add_argument("--mode", choices=("live", "cache"), help="mặc định theo AI_MODE")
     ai.add_argument("--results-db", type=Path, default=config.RESULTS_DB_PATH)
     ai.add_argument("--cache-dir", type=Path, default=config.AI_CACHE_DIR)

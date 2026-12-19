@@ -19,7 +19,7 @@ from mra.evaluate.context import context_for
 from mra.governance.masking import directory_for
 from mra.store import Store, now_iso
 
-CaseSet = Literal["demo", "hard", "eval", "all"]
+CaseSet = Literal["demo", "hard", "eval", "holdout", "all"]
 DEMO_ORDERS = ("ORD-00047", "ORD-00373", "ORD-02186", "ORD-01319")
 HARD_CODES = frozenset(
     {
@@ -54,6 +54,16 @@ def select_cases(group: CaseSet) -> list[tuple[str, str]]:
             )
             picked += [pair for pair in same if pair[0] not in fixed][:EVAL_PER_CODE]
         return picked
+    if group == "holdout":
+        # Bộ kiểm độc lập: mỗi mã gốc một ca (mã đơn lớn nhất), không trùng bộ eval, prompt giữ
+        # nguyên. Ca ở đây chưa từng dùng để chỉnh prompt nên đo được AI trên ca lạ.
+        used = {order_id for order_id, _ in select_cases("eval")}
+        by_code: dict[str, list[tuple[str, str]]] = {}
+        for case in cases_for(ctx).values():
+            pair = (_representative(case), case.merchant_id)
+            if case.primary_code != "NONE" and pair[0] not in used:
+                by_code.setdefault(case.primary_code, []).append(pair)
+        return [max(pairs) for _, pairs in sorted(by_code.items())]
     selected = []
     for case in cases_for(ctx).values():
         if not case.is_exception or (group == "hard" and case.primary_code not in HARD_CODES):
