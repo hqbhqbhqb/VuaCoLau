@@ -27,6 +27,7 @@ from mra.governance import approvals as governance
 from mra.governance import consent as consent_rules
 from mra.governance.approvals import ApprovalError
 from mra.governance.consent import PURPOSE_FINANCING, ConsentError
+from mra.governance.masking import masker_for
 from mra.linking import Links, classify_bank_lines, links_for
 from mra.loader import Dataset
 from mra.recommend import channels as channel_rules
@@ -43,6 +44,7 @@ __all__ = [
     "bank_lines",
     "bank_signals",
     "case",
+    "case_tickets",
     "consents",
     "edit_draft",
     "eligible_approvers",
@@ -195,6 +197,27 @@ def case(order_id: str, merchant_id: str) -> dict[str, Any]:
         _action_view(rows[a.action_id], kb.approvals(a.action_id)) for a in result.actions
     ]
     return data
+
+
+def case_tickets(order_id: str, merchant_id: str) -> list[dict[str, Any]]:
+    """Ticket vận hành (``ops_tickets``) của mọi đơn trong ca, đã che PII, sắp theo ngày mở.
+
+    Ca nhiều đơn (cặp ORDER_MAPPING_ERROR) gồm ticket của từng đơn. Chỉ đọc, không tạo ticket.
+    Tên người trong ``symptom``/``latest_note`` thành token; ô văn bản còn số điện thoại hay số
+    tài khoản sau khi che thì ẩn hẳn.
+    """
+    orders = set(_case_result(order_id, merchant_id).order_ids)
+    masker = masker_for(dataset(), merchant_id)
+    rows = []
+    for row in dataset().records("ops_tickets"):
+        if row["merchant_id"] != merchant_id or row["order_id"] not in orders:
+            continue
+        out = {key: _plain(value) for key, value in masker.record(row).items()}
+        for key in ("symptom", "latest_note"):
+            if masker.leaks(out.get(key)):
+                out[key] = "(đã ẩn vì có thông tin cá nhân)"
+        rows.append(out)
+    return sorted(rows, key=lambda r: (r["opened_at"] or "", r["ticket_id"]))
 
 
 def ai_analysis(order_id: str, merchant_id: str) -> dict[str, Any]:

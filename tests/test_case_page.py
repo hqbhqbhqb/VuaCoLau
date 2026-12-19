@@ -7,13 +7,18 @@ tên người duyệt mô phỏng lấy từ config/users.yaml.
 from __future__ import annotations
 
 import py_compile
+from datetime import datetime
+from types import SimpleNamespace
 from typing import get_args
 
 import pytest
+from session import Scope
+from streamlit.testing.v1 import AppTest
 
 from mra import api, config
 from mra.fmt import ACTION_STATUS_VI, ACTION_TYPE_VI, action_status, action_type
-from mra.types import ActionStatus, ActionType
+from mra.governance.masking import Directory, Masker, directory_for, find_leaks, fold
+from mra.types import ActionStatus, ActionType, ScopeError
 
 
 def test_every_action_type_has_a_plain_label():
@@ -116,3 +121,82 @@ def test_pending_actions_are_scoped_to_the_merchant(rapi):
         rapi.require_order(row["order_id"], "MCH-005")  # đơn của merchant khác sẽ báo ScopeError
     book = _of_order(rows, "ORD-01319")["book_correction"]
     assert (book["amount_vnd"], book["required_approvals"]) == (178_000, 2)  # ADR-004
+
+
+# ---------------------------------------------------------------------------
+# EXT-03: ticket vận hành của ca
+# ---------------------------------------------------------------------------
+def test_case_tickets_cover_every_order_of_the_case_masked_and_scoped(monkeypatch):
+    owner = "SHOP-1"
+
+    def ticket(ticket_id, order_id, day, merchant=owner, note="Chờ kiểm tra hồ sơ."):
+        opened = datetime(2026, 10, day, 9, 30)
+        return {
+            "ticket_id": ticket_id,
+            "merchant_id": merchant,
+            "order_id": order_id,
+            "opened_at": opened,
+            "updated_at": opened,
+            "status": "open",
+            "priority": "low",
+            "assigned_team": "merchant_finance",
+            "symptom": "Kiểm tra đơn",
+            "amount_claimed_vnd": 150_000,
+            "latest_note": note,
+        }
+
+    tickets = [
+        ticket("TKT-A", "ORD-A", 5, note="Nguyễn Văn Mẫu đã gửi chứng từ"),
+        ticket("TKT-B", "ORD-B", 1, note="Gọi lại số 0912345678"),
+        ticket("TKT-OTHER-ORDER", "ORD-C", 2),
+        ticket("TKT-FOREIGN", "ORD-A", 3, merchant="SHOP-2"),
+    ]
+
+    def case_result(order_id, merchant_id):
+        if merchant_id != owner or order_id not in ("ORD-A", "ORD-B"):
+            raise ScopeError("Sai merchant")
+        return SimpleNamespace(order_ids=("ORD-A", "ORD-B"))
+
+    directory = Directory(people=frozenset({fold("Nguyễn Văn Mẫu")}))
+    ds = SimpleNamespace(records={"ops_tickets": tickets}.__getitem__)
+    monkeypatch.setattr(api, "_case_result", case_result)
+    monkeypatch.setattr(api, "dataset", lambda: ds)
+    monkeypatch.setattr(api, "masker_for", lambda _, shop: Masker(shop, directory))
+
+    rows = api.case_tickets("ORD-B", owner)
+    assert [r["ticket_id"] for r in rows] == ["TKT-B", "TKT-A"]  # cả 2 đơn, mở trước lên trước
+    assert rows[0]["opened_at"] == "2026-10-01T09:30:00"
+    assert rows[0]["latest_note"] == "(đã ẩn vì có thông tin cá nhân)"  # còn số điện thoại
+    assert rows[1]["latest_note"].startswith("KH-") and "Mẫu" not in repr(rows)
+    assert rows[1]["amount_claimed_vnd"] == 150_000
+    with pytest.raises(ScopeError):
+        api.case_tickets("ORD-A", "SHOP-2")
+
+
+@pytest.mark.data
+def test_case_tickets_of_a_two_order_case_are_scoped(rapi):
+    tickets = rapi.case_tickets("ORD-00219", "MCH-015")  # cặp ORDER_MAPPING_ERROR
+    assert tickets and tickets == rapi.case_tickets("ORD-00220", "MCH-015")
+    assert all(t["merchant_id"] == "MCH-015" for t in tickets)
+    assert not find_leaks(tickets, directory_for(rapi.dataset()))
+    with pytest.raises(ScopeError):
+        rapi.case_tickets("ORD-00219", "MCH-018")
+
+
+def _case_page(merchant_id, order_id):
+    at = AppTest.from_file(str(config.ROOT / "app" / "Home.py"), default_timeout=60)
+    at.session_state["scope"] = Scope(merchant_id, "owner", None)
+    at.query_params["order"] = order_id
+    return at.switch_page("pages/3_Chi_tiet_ca.py").run()
+
+
+@pytest.mark.data
+def test_case_page_lists_tickets_and_warns_against_a_duplicate_claim(rapi):
+    at = _case_page("MCH-001", "ORD-01219")  # ca có đề xuất chờ duyệt và ticket đang mở
+    assert not at.exception
+    assert any(m.value == "#### Yêu cầu hỗ trợ liên quan" for m in at.markdown)
+    assert any("yêu cầu đòi tiền trùng" in i.value for i in at.info)
+
+    at = _case_page("MCH-018", "ORD-00047")  # ca demo không có ticket
+    assert not at.exception
+    assert any("Chưa có yêu cầu hỗ trợ" in c.value for c in at.caption)
