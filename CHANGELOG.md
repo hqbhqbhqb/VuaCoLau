@@ -10,6 +10,14 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
 
 ## 19/12/2026
 
+- Tính năng mở rộng: #73 EXT-03 ticket vận hành trên Chi tiết ca · #74 EXT-01 AI xin thêm bằng chứng
+  một lượt · #75 EXT-05 thẻ Tín hiệu cho ngân hàng · #76 EXT-04 theo dõi ca sau duyệt đến khi engine hết
+  thấy lệch + hạn khiếu nại tranh chấp thẻ · #77 EXT-02 server FastAPI bọc `mra.api` · #78 EXT-06 AI
+  tóm tắt cho chủ shop (kiểm S1–S5) · #79 EXT-07 nháp cao theo nội dung, nền sáng, tên đội tiếng Việt,
+  thêm 4 route chỉ đọc.
+- #80 AI-07 eval độc lập 21 ca (mỗi mã gốc một ca chưa dùng để sửa prompt): 21/21 khớp mã chính và số
+  tiền, 0 vi phạm G1–G9; `docs/ai_eval.md` có mục Kết luận và giới hạn.
+- #68 QA-09 kiểm lại E26, cô lập merchant và che PII.
 - #67 DOC-06/AI-07 kiểm hash prompt, báo cáo cache rỗng · #69 AI-07 chạy Claude thật 14 ca: `ai_cache/`,
   `docs/ai_eval.md`; G3 không gộp số tài khoản với số tiền; prompt cấm "thất thoát" ở ca chờ, "đã
   chuyển" ở mọi trường, số tiền lấy từ `records`.

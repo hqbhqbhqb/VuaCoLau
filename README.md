@@ -76,6 +76,8 @@ qua nếu thiếu.
 | `make run` | Mở app Streamlit (`AI_MODE=cache`) |
 | `python -m mra.cli ai --cases demo --mode live` | Điều tra bốn ca demo bằng Claude, ghi kết quả đã kiểm tra và cache. Cần key. |
 | `python -m mra.cli ai --cases demo --mode cache` | Đọc lại cache bốn ca demo và lưu kết quả vào SQLite. Thoát mã 1 nếu còn ca thiếu kết quả. |
+| `python -m mra.cli ai-summary --mode live` | AI tóm tắt cho chủ shop 3 cửa hàng demo (MCH-018, MCH-011, MCH-005), chỉ lưu bản qua kiểm S1–S5. Cần key |
+| `make api` | Server FastAPI ở `http://127.0.0.1:8000/docs` (chỉ đọc + duyệt, xem `docs/API.md` §6) |
 | `make ai-ping` | Thử khóa Claude bằng 1 request rất nhỏ, dưới 0,01 USD (cần khóa, xem mục 5) |
 | `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |
 | `make export-prompts` | Sinh `docs/PROMPT_ENGINEERING.md` từ code (prompt, SHA256, model, schema, guardrail, che PII, commit) |
@@ -88,9 +90,9 @@ in chi phí ước tính của lượt chạy. Trang chi tiết chỉ đọc cac
 bằng chứng cùng đề xuất của hệ thống nếu thiếu phân tích AI.
 
 **App (`make run`).** Mở `http://localhost:8501`, chọn vai trò và merchant (phiên bị khóa vào merchant
-đó). Các trang: 1 Tổng quan (4 ô tiền, KPI), 2 Ngoại lệ (hàng đợi), 3 Chi tiết ca (đường đi của tiền,
-bằng chứng, phân tích AI, duyệt, audit), 4 Kênh (KPI theo kênh, gợi ý kênh, phương án VPBank),
-5 Phê duyệt (đề xuất chờ duyệt), 6 Nhật ký (audit, lọc theo ca/người/việc), 7 Chia sẻ ngân hàng
+đó). Các trang: 1 Tổng quan (4 ô tiền, KPI, AI tóm tắt, thẻ Tín hiệu cho ngân hàng), 2 Ngoại lệ (hàng đợi), 3 Chi tiết ca (đường đi của tiền,
+bằng chứng, phân tích AI, ticket vận hành, hạn khiếu nại tranh chấp thẻ, duyệt, audit), 4 Kênh (KPI theo kênh, gợi ý kênh, phương án VPBank),
+5 Phê duyệt (đề xuất chờ duyệt, ca đang theo dõi đến khi đóng), 6 Nhật ký (audit, lọc theo ca/người/việc), 7 Chia sẻ ngân hàng
 (chủ shop ghi/thu hồi đồng ý; nút chia sẻ khóa khi chưa đồng ý). Chân trang hiện commit, `AI_MODE` và ngày chốt.
 
 **Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mất mọi phiếu duyệt,
@@ -151,17 +153,20 @@ src/mra/
   forecast.py          net hợp đồng + ngày payout (Phụ lục A)
   evaluate/            rules_payment, rules_fees_books, rules_bank_cash_mkt, rules_cod; classifier
   recommend/actions.py đề xuất, người nhận, bút toán, số người duyệt
-  analyze.py           KPI theo merchant và kênh
+  analyze.py           KPI theo merchant và kênh; tín hiệu cho ngân hàng (EXT-05)
+  followup.py          theo dõi ca sau duyệt, hạn khiếu nại tranh chấp thẻ (EXT-04)
   governance/          approvals (1/2 người, maker ≠ checker), audit, consent, masking (che PII)
-  ai/                  evidence (gói bằng chứng), client, cache, guardrails G1–G9, investigator,
-                       prompts/ (system prompt + few-shot), schemas, config, ping
+  ai/                  evidence (gói bằng chứng, lượt 2), client, cache, guardrails G1–G9, investigator,
+                       owner_summary (tóm tắt cho chủ shop, kiểm S1–S5), prompts/, schemas, config, ping
   store.py             results.sqlite: cases, actions, approvals, audit_events, consents, ai_runs
   pipeline.py, cli.py  chạy 2.400 đơn, dòng lệnh
   api.py               facade duy nhất cho UI và test (luôn nhận merchant_id)
+  server.py            FastAPI bọc api.py (EXT-02); schema ở docs/openapi.json
 app/                   Streamlit: Home.py, session.py (khóa merchant), pages/1–7
 config/users.yaml      người duyệt mô phỏng
 tests/                 pytest; tests/oracle/ là số kỳ vọng do QA tính độc lập
-scripts/               setup_data.py, qa_signals.py/.sql (đếm SQL độc lập), qa08_compare.py
+scripts/               setup_data.py, qa_signals.py/.sql (đếm SQL độc lập), qa08_compare.py, ai_eval.py
+ai_cache/              kết quả AI đã qua guardrail (35 ca + owner_summary/ 3 shop), kiểm bằng make check-cache
 tools/                 export_prompt_doc.py (DOC-06)
 reports/               run_summary.json (có commit); *.csv bị ignore
 docs/                  API.md, PROMPT_ENGINEERING.md (sinh tự động), AI_DESIGN.md, METHOD.md,
@@ -172,14 +177,15 @@ docs/                  API.md, PROMPT_ENGINEERING.md (sinh tự động), AI_DES
 
 ### 7.1 Cách chạy và kết quả đo
 
-Đo trên macOS, Python 3.11, commit gốc `44f3481` (main 18/12/2026) cộng PR này, đủ dữ liệu
+Đo trên macOS, Python 3.11, `main` `0d43bd1` (19/12/2026, sau #80), đủ dữ liệu
 (`data/raw/` + `data/work/`), `AI_MODE=off`:
 
 | Lệnh | Kết quả |
 |---|---|
-| `make test` | `466 passed` (khoảng 60 giây) |
-| `make oracle` | `109 passed, 357 deselected` |
-| `make test-unit` | `216 passed, 250 deselected` (phần CI chạy, không cần dữ liệu) |
+| `make test` | `550 passed` (khoảng 110 giây) |
+| `make oracle` | `109 passed, 441 deselected` |
+| `make test-unit` | `275 passed, 275 deselected` (phần CI chạy, không cần dữ liệu) |
+| `node --test tests/*.mjs` | `pass 19, fail 0` (logic giao diện JS) |
 | `make lint` | `All checks passed!` |
 | `python -m mra.cli forecast --check-practice` | `practice match: 50/50` |
 | `make pipeline` | `Chạy 2400 đơn (all) · 2392 ca · UNCLASSIFIED 0 · cần xem lại 4 ca`; exposure `+62.569.719 đ / -17.436.254 đ`; IN_TRANSIT `220 đơn, 126.448.053 đ`; 469 đề xuất; 0,52 giây |
@@ -351,7 +357,24 @@ ngày 19/12/2026: 14/14 ca qua guardrail, khớp mã chính và số tiền 14/1
 chuyển người xem, ~1,21 USD. Lượt chạy đầu chỉ 7/14 qua: G3 gộp nhầm số tài khoản với số tiền
 ("Nợ 112 922.807 đ") và prompt chưa cấm "thất thoát" trong câu phủ định, "khách đã chuyển",
 số tiền lấy từ `records`. Đã sửa regex G3 và prompt rồi chạy lại cùng 14 ca, nên 14/14 là trên
-chính bộ dùng để sửa prompt, chưa phải tập kiểm độc lập.
+chính bộ dùng để sửa prompt.
+
+**Kiểm độc lập (holdout):** máy tự chọn mỗi mã gốc một ca chưa từng dùng để sửa prompt (21 ca, 14 mã
+không có trong bộ eval), chạy một lần với prompt đã khóa: `python -m mra.cli ai --cases holdout --mode live`
+rồi `python scripts/ai_eval.py --cases holdout`. Kết quả 21/21 khớp mã chính, 21/21 khớp số tiền, 0 vi
+phạm G1–G9, 2 ca chuyển người xem (thẻ chưa rõ tuyến, cặp đơn gắn nhầm), 1,84 USD. Chi tiết và giới
+hạn: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md), [`docs/ai_eval.md`](docs/ai_eval.md).
+
+**AI xin thêm bằng chứng (EXT-01):** AI được ghi tối đa 2 lớp bằng chứng còn thiếu
+(`evidence_requests`). Nếu cửa hàng có bản ghi mới ở lớp đó, hệ thống dựng gói lượt 2 chỉ từ dữ liệu
+của đúng cửa hàng và gọi thêm đúng một lần; không có bản ghi mới thì không gọi (không tốn thêm tiền).
+Trang chi tiết ghi rõ kết luận đến từ lượt 2.
+
+**AI tóm tắt cho chủ shop (EXT-06):** prompt riêng `owner_summary_v1.md`, đầu vào chỉ là số tổng hợp đã
+tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền phải
+có trong đầu vào, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
+về là mất, S5 mã đơn phải thuộc danh sách việc của shop. Không qua thì không lưu; UI dùng mẫu soạn sẵn
+và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
 
 ## 8. Giả định và giới hạn
 
@@ -369,19 +392,27 @@ chính bộ dùng để sửa prompt, chưa phải tập kiểm độc lập.
 - **Doanh thu đã xác minh** chỉ gồm đơn khớp đầu-cuối (NONE), không gồm góp vốn, lãi tiền gửi, tiền
   đang về. Chỉ có một mục đích đồng ý (chia sẻ cho ngân hàng, mô phỏng); bản tóm tắt không gửi đi đâu.
 - **Người duyệt mô phỏng** trong `config/users.yaml`; không có đăng nhập thật.
-- **AI:** `ai_cache/` có kết quả đã qua guardrail cho 14 ca eval (gồm 4 ca demo). Ca khác ở
+- **Theo dõi sau duyệt (EXT-04):** ca chỉ "Đã đóng" khi engine chạy lại không còn thấy lệch, duyệt
+  xong chưa phải là làm xong. Ngày kiểm lại = ngày engine hẹn, không có thì ngày chốt + 7 ngày làm việc
+  (đòi tiền, hoàn tiền) hoặc 1 ngày (sửa sổ, điều tra) — giả định `FOLLOW_UP_BUSINESS_DAYS`. Cảnh báo
+  "sắp hết hạn" khiếu nại tranh chấp thẻ khi còn ≤ 3 ngày (`CHARGEBACK_WARN_DAYS`, giả định).
+- **Tín hiệu cho ngân hàng (EXT-05):** tính từ sao kê đã phân loại và ca của engine; tiền chủ nạp và
+  tiền không rõ nguồn chỉ là việc cần chủ shop giải thích, không phải kết luận. Chỉ chia sẻ khi có đồng ý.
+- **AI:** `ai_cache/` có kết quả đã qua guardrail cho 14 ca eval (gồm 4 ca demo), 21 ca holdout và
+  tóm tắt cho 3 cửa hàng demo. Ca khác ở
   `AI_MODE=cache` hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Đổi prompt hoặc
   schema thì cache cũ không còn khớp: chạy lại `python -m mra.cli ai --cases eval --mode live`.
-  Eval 14 ca là mẫu nhỏ, xem `docs/ai_eval.md`.
+  Eval 35 ca vẫn là mẫu nhỏ (1–3 ca mỗi mã gốc), xem `docs/ai_eval.md` mục Kết luận và giới hạn.
 - **Gợi ý kênh:** luật minh bạch trong `src/mra/recommend/channels.py`; ngưỡng COD 20% là giả định
   của đội. Phí và thời gian tiền về của VPBank lấy từ nguồn công khai
   có ngày (`docs/business/vpbank_services.md`), không dùng phí của hợp đồng sandbox.
 - **Tài nguyên bên thứ ba:** thư viện Python trong `pyproject.toml` (pandas, Streamlit, pydantic,
-  anthropic, PyYAML, python-dotenv; pytest, ruff khi phát triển); trong `app/welcome/assets/`: biểu
+  anthropic, PyYAML, python-dotenv, FastAPI, uvicorn; pytest, ruff, httpx khi phát triển); trong `app/welcome/assets/`: biểu
   tượng Lucide (ISC), phông Nunito (OFL), three.js (MIT), giấy phép kèm theo từng thư mục. Mô hình
   AI: Claude (`claude-opus-5-5`) qua Anthropic API. Biểu phí VPBank: nguồn công khai ghi ngày trong
   `docs/business/vpbank_services.md`. Số tài chính: `docs/business/financial_model.md`.
-- **Giới hạn kỹ thuật:** một máy, SQLite, Streamlit; không có API HTTP (FastAPI để sau). Dữ liệu
+- **Giới hạn kỹ thuật:** một máy, SQLite, Streamlit. API HTTP (FastAPI) dùng header `X-Merchant-Id`
+  làm phạm vi mô phỏng, chưa có xác thực thật: chỉ chạy trên máy. Dữ liệu
   2.400 đơn chạy dưới 1 giây; chưa thử với dữ liệu lớn.
 
 ## 9. Bản dự thi
