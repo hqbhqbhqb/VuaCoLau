@@ -20,11 +20,11 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from mra import api
+from mra import __version__, api
 
 app = FastAPI(
     title="Merchant Revenue Assurance API",
-    version="0.1.0",
+    version=__version__,
     description=(
         "Đối soát doanh thu cho cửa hàng: hàng đợi ngoại lệ, chi tiết ca, đề xuất và phê duyệt. "
         "Hệ thống chỉ đề xuất; không chuyển tiền, không ghi sổ, không gửi tin. "

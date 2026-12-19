@@ -4,7 +4,7 @@ Hack4Biz Season 1 · Vòng 2 · Topic 2 (đề của VPBank)
 
 | Mục | Nội dung |
 |---|---|
-| Phiên bản | v0.1, bản nháp chờ duyệt · 18/12/2026 |
+| Phiên bản | v1.0 · 19/12/2026, khớp tag `v1.0.0-rc1`; chờ Duy duyệt cuối (PO-08) |
 | Gộp task | BA-09 (§1–2), BA-11 (§5), BA-12 (§6–7), PO-07 (§8), PO-08 (§4, §9) |
 | Soạn / duyệt | Minh (BA), Duy (PO) · Bảo duyệt · Hiếu soát cột test ở §9 |
 | Ngày chốt dữ liệu | hết ngày 02/12/2026, giờ Việt Nam |
@@ -147,7 +147,7 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 
 ### 4.1 Yêu cầu chức năng
 
-"Đã có" = có code và test trên `main` ngày 18/12/2026.
+"Đã có" = có code và test trên `main` ngày 19/12/2026 (tag `v1.0.0-rc1`).
 
 | ID | Yêu cầu | Ưu tiên | Vấn đề | Trạng thái |
 |---|---|---|---|---|
@@ -159,7 +159,7 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 | BR-06 | Mỗi ngoại lệ có hành động tương xứng, người nhận, bằng chứng, ngày kiểm lại | Must | P4, P5 | Đã có |
 | BR-07 | Duyệt có tên; người thứ hai khi > 1.000.000 đ hoặc sửa sổ; người sửa nháp không được duyệt | Must | P5 | Đã có |
 | BR-08 | Audit nối phát hiện, hành động với bản ghi nguồn và người duyệt | Must | P5 | Đã có: màn Chi tiết ca + màn Nhật ký `6_Audit.py` (UI-06, #54) |
-| BR-09 | Ghi đồng ý của chủ shop trước khi dùng doanh thu đã xác minh | Must | P6 | Đã có: API, màn RM, màn Chia sẻ ngân hàng `7_Dong_y.py` cho chủ shop (UI-06, #54) |
+| BR-09 | Ghi đồng ý của chủ shop trước khi dùng doanh thu đã xác minh | Must | P6 | Đã có: API, màn RM, màn Quyền chia sẻ `7_Dong_y.py` cho chủ shop (UI-06, #54) |
 | BR-10 | Che PII trong prompt, log, cache, video; cô lập theo merchant | Must | P6 | Đã có |
 | BR-11 | Gợi ý kênh (giữ / đổi / thêm / bỏ) kèm phương án VPBank | Must | P7 | Đã có: đề xuất tính từ số liệu của shop (REC-01, #55) |
 | BR-12 | AI giải thích, soạn nháp có guardrail; mẫu dự phòng khi AI lỗi | Must | P5 | Đã có |
@@ -185,7 +185,7 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 | NFR-05 · Không thực thi | Không hàm nào chuyển tiền, gửi claim, ghi sổ. Ngôn từ "đã hoàn", "đã gửi"… trong nháp AI bị thay (G4) |
 | NFR-06 · Tiền nguyên | Mọi số tiền là `int` VND; làm tròn phí nửa lên; từ chối số thực |
 | NFR-07 · Tái lập | Đổi thứ tự dòng không đổi kết quả. Quy tắc không dựa vào nội dung mô tả, mã định danh hay thứ tự dòng [Đề tr.7] |
-| NFR-08 · Hiệu năng | 2.400 đơn dưới 60 giây (lần chạy trong `run_summary.json`: 0,748 giây) |
+| NFR-08 · Hiệu năng | 2.400 đơn dưới 60 giây (đo tại rc1: 0,85 giây trên macOS; 2,7–4,7 giây trên Windows, QA-10) |
 | NFR-09 · Phiên bản | Chân trang và `run_summary.json` ghi commit hash; video quay từ đúng tag nộp |
 | NFR-10 · Dữ liệu mật | Không commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
@@ -270,7 +270,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 
 - Đối soát đầu cuối trên toàn bộ 2.400 đơn: forecast, 22 mã, đề xuất.
 - Bốn ca demo ORD-00047, ORD-00373, ORD-02186, ORD-01319; hai góc nhìn MCH-018 và MCH-011; gợi ý kênh và phương án VPBank.
-- AI có cache hợp lệ cho bốn ca demo; guardrail G1–G9.
+- AI có cache hợp lệ cho 35 ca (4 ca demo, 10 ca eval, 21 ca kiểm độc lập) và 3 bản tóm tắt cửa hàng; guardrail G1–G9.
 - Năm biện pháp bảo vệ của đề: chỉ đề xuất, duyệt có tên 1/2 người, audit, đồng ý, che PII và cô lập merchant [Đề tr.4 §6.4].
 
 ### 6.2 Loại trừ
@@ -279,7 +279,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 - Không tích hợp thật với cổng, sàn, hãng vận chuyển, ngân hàng; dữ liệu mô phỏng chỉ đọc [Đề tr.3 §6.1].
 - Không cho vay, không tính hạn mức; chia sẻ doanh thu đã xác minh chỉ là mô phỏng (`api.verified_revenue_share`).
 - Không khai thuế, không xuất hóa đơn, không thu phí merchant.
-- Tự tạo hoặc cập nhật ticket vận hành; tự gửi tín hiệu cho ngân hàng (chỉ hiện, chia sẻ cần đồng ý).
+- Không tự tạo hay cập nhật ticket vận hành; không tự gửi tín hiệu cho ngân hàng (chỉ hiện, chia sẻ cần đồng ý).
 
 ### 6.3 Giả định
 
@@ -332,6 +332,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | Đề xuất thực thi không qua duyệt | 0 | 469 đề xuất; 275 cần 2 người; 257 có sửa sổ | [Dataset] `actions` |
 | Vi phạm PII trong gói 4 ca demo | 0 | Test xanh | `test_evidence.py`, `test_masking.py` |
 | Đồng thuận AI–engine | Báo cáo được | 14/14 ca eval khớp mã chính và số tiền; 0 vi phạm G4/G5/G9; 2 ca chuyển người xem. Lượt đầu 7/14 bị guardrail chặn, đã sửa prompt (bộ 14 ca cũng là bộ dùng để sửa, mẫu nhỏ) | `docs/ai_eval.md` (Claude Opus 5.5, 19/12/2026) |
+| Đồng thuận AI–engine, kiểm độc lập | Báo cáo được | 21/21 ca chưa từng dùng để sửa prompt (mỗi mã gốc 1 ca) khớp mã chính và số tiền; 0 vi phạm G1–G9; 2 ca chuyển người xem; chạy 1 lần với prompt đã khóa hash | `docs/ai_eval_holdout.md` (19/12/2026) |
 | Thời gian một ca khi dùng app | ≤ 5 phút | [Giả định], chờ bấm giờ khi quay demo | `financial_model.xlsx` A01 |
 
 ### 7.2 Lợi ích tài chính (phiếu A, ROI 7 bước)
@@ -345,7 +346,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | 3. Phút tiết kiệm mỗi ca | phút làm tay − phút dùng app | Làm tay 30 / 45 / 60; dùng app 5 | [Chuyên gia VPBank 14/12] E01; [Giả định] A01 |
 | 4. Giờ tiết kiệm/merchant/năm | MIN(bước 2 × bước 3 ÷ 60 × 12; 312 × (1 − phút dùng app ÷ phút làm tay)) | 224 / 277 / 286 giờ (Cơ sở, Cao bị chặn trần) | [Đề] + công thức, `FTE` F06 |
 | 5. Tiền tiết kiệm | bước 4 × lương giờ kế toán | Lương tháng 7.001.293 / 12.173.819 / 17.346.345 đ → lương giờ ≈ 47.736 / 83.003 / 118.271 đ (× 12 ÷ 1.760) | [Thị trường] WageIndicator 2026 (W1, truy cập 16/12/2026) |
-| 6. Tiền được giữ lại | exposure dương ÷ số merchant × tỷ lệ thu hồi | 62.569.719 ÷ 40 ≈ 1,56 triệu đ/merchant trong kỳ dữ liệu; thu hồi 50 / 70 / 90% | [Dataset]; [Giả định] A03 |
+| 6. Tiền được giữ lại | exposure dương ÷ số merchant ÷ kỳ dữ liệu (3,06 tháng) × 12 × tỷ lệ thu hồi | 62.569.719 ÷ 40 ≈ 1,56 triệu đ/merchant trong kỳ dữ liệu ≈ 511.603 đ/tháng; thu hồi 50 / 70 / 90% → 3,07 / 4,30 / 5,53 triệu đ/merchant/năm (`Benefit` L04–L05) | [Dataset]; [Giả định] A03 |
 | 7. Quy mô VPBank | (bước 5 + bước 6) × merchant mục tiêu × adoption | Nháp: 2.000 merchant dùng giải pháp thanh toán VPBank năm 2025 (V1, 03/07/2026); adoption 20 / 50 / 80% | [Thị trường], **nháp chờ chốt** |
 
 **BA-08 đã xử lý:**
@@ -413,7 +414,7 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
 **UC-05 · Tổng quan cửa hàng (MCH-018, MCH-011)**
 - *Là chủ shop, tôi muốn một màn cho biết tiền đang ở đâu, để biết hôm nay làm gì.*
 - Given phiên chọn MCH-018 hoặc MCH-011. When mở Tổng quan. Then:
-  - 4 ô: tiền của khách, tiền có nguy cơ, sổ cần sửa, tiền đang về; số khớp kỳ vọng trong `tests/test_merchant_overview.py`;
+  - 4 ô: tiền của khách, tiền có rủi ro, sổ cần sửa, tiền đang về; số khớp kỳ vọng trong `tests/test_merchant_overview.py`;
   - 3 việc đầu trùng 3 ngoại lệ đầu hàng đợi; MCH-011 ca đầu là ORD-00373;
   - khấu trừ theo kỳ tách khỏi khấu trừ theo đơn; mọi dòng thuộc đúng merchant.
 
@@ -445,7 +446,7 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
   - chủ shop ghi đồng ý (mục đích: chia sẻ doanh thu đã xác minh để đánh giá hạn mức) → RM thấy doanh thu và số đơn;
   - thu hồi → RM bị chặn ở lần xem sau;
   - chỉ chủ shop của chính merchant được ghi/thu hồi; mục đích khác bị từ chối; audit có 3 sự kiện đồng ý, chia sẻ, thu hồi, mỗi dòng mang mã đồng ý.
-- Màn Chia sẻ ngân hàng (`7_Dong_y.py`): nút "Tạo bản chia sẻ doanh thu" bị khóa cho tới khi chủ shop tick đồng ý; kế toán chỉ xem.
+- Màn Quyền chia sẻ (`7_Dong_y.py`): nút "Chuẩn bị gói chia sẻ (mô phỏng)" bị khóa cho tới khi chủ shop tick đồng ý; kế toán chỉ xem.
 
 **UC-10 · Duyệt hai bước, từ chối có lý do**
 - *Là kế toán trưởng, tôi muốn mọi sửa sổ có hai người khác nhau duyệt, để không ai tự đề xuất rồi tự duyệt.*
@@ -477,7 +478,7 @@ Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm trên `ma
 | P6 | BR-09 | `governance/consent.py` · `record`, `revoke`, `require`; `api.record_consent`, `verified_revenue_share`; `app/Home.py` · `bank_summary`; `app/pages/7_Dong_y.py` | `test_governance.py::test_verified_revenue_needs_an_active_consent`, `test_consent_audit_pages.py::test_share_locked_until_owner_consents` | Màn Chia sẻ ngân hàng |
 | P6 | BR-10 | `governance/masking.py` · `Masker`, `find_leaks`; `ai/evidence.py` · `build_pack`; `api.require_merchant`; `app/session.py` · `require_scope` | `test_masking.py`, `test_isolation.py`, `test_evidence.py`, `test_session_scope.py`, `test_ai_client.py::test_live_blocks_pii_before_client` | `team_case.yaml` (`must_not_cite`) |
 | P7 | BR-11 | `analyze.py` · `merchant_kpis`; `app/pages/4_Kenh.py`; `app/channel_advice.py` · `recommendations`; `recommend/channels.py` · `recommend`; `api.channel_recommendations` | `test_channels.py`, `test_channel_page.py`, `tests/channels.test.mjs` | `vpbank_services.md`; `recommend/vpbank_catalog.yaml` |
-| P5 | BR-12 | `ai/client.py` · `investigate`; `ai/guardrails.py` · `check`; `ai/cache.py`; `ai/investigator.py` · `run_case` | `test_guardrails.py` (G1–G9), `test_ai_client.py`, `test_investigator.py` | `AI_DESIGN.md` §6; cache 4 ca demo |
+| P5 | BR-12 | `ai/client.py` · `investigate`; `ai/guardrails.py` · `check`; `ai/cache.py`; `ai/investigator.py` · `run_case` | `test_guardrails.py` (G1–G9), `test_ai_client.py`, `test_investigator.py` | `AI_DESIGN.md` §6; cache 35 ca + 3 tóm tắt, `make check-cache` |
 | P1, P7 | BR-13 | `analyze.py` · `merchant_kpis`; `api.merchant_overview`; `app/pages/1_Tong_quan.py` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018, MCH-011 |
 | P6 | BR-14 | `linking.py` · `classify_bank_lines` | `test_rules_bank_cash_mkt.py::test_owner_capital_lines_are_flagged_for_aml`, `test_bank_classification_ignores_description_and_bank_ref` | Test |
 | P5 | BR-15 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
@@ -492,7 +493,7 @@ Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm trên `ma
 | P5 | NFR-05 | Không có hàm thực thi; G4 | `test_governance.py::test_no_function_executes_anything`, `test_guardrails.py::test_g4_replaces_execution_language` | Trạng thái cuối `ready_manual` |
 | P1 | NFR-07 | Quy tắc không đọc cột mô tả | `test_forecast.py::test_shuffled_rows_give_identical_forecasts`, `test_qa08_sqlite_shuffle.py`, `test_rules_*.py::test_rules_never_read_free_text_columns` | [Đề tr.7] |
 | P6 | NFR-01, 02 | Như BR-10 | Như BR-10 | — |
-| — | NFR-08 | `pipeline.py` · `run` | `test_pipeline.py::test_full_run_is_fast` | `run_summary.json` 0,748 giây |
+| — | NFR-08 | `pipeline.py` · `run` | `test_pipeline.py::test_full_run_is_fast` | 0,85 giây tại rc1 (`docs/qa/QA-11.md`) |
 
 ---
 

@@ -92,7 +92,7 @@ bằng chứng cùng đề xuất của hệ thống nếu thiếu phân tích A
 **App (`make run`).** Mở `http://localhost:8501`, chọn vai trò và merchant (phiên bị khóa vào merchant
 đó). Các trang: 1 Tổng quan (4 ô tiền, KPI, AI tóm tắt, thẻ Tín hiệu cho ngân hàng), 2 Ngoại lệ (hàng đợi), 3 Chi tiết ca (đường đi của tiền,
 bằng chứng, phân tích AI, ticket vận hành, hạn khiếu nại tranh chấp thẻ, duyệt, audit), 4 Kênh (KPI theo kênh, gợi ý kênh, phương án VPBank),
-5 Phê duyệt (đề xuất chờ duyệt, ca đang theo dõi đến khi đóng), 6 Nhật ký (audit, lọc theo ca/người/việc), 7 Chia sẻ ngân hàng
+5 Phê duyệt (đề xuất chờ duyệt, ca đang theo dõi đến khi đóng), 6 Nhật ký (audit, lọc theo ca/người/việc), 7 Quyền chia sẻ
 (chủ shop ghi/thu hồi đồng ý; nút chia sẻ khóa khi chưa đồng ý). Chân trang hiện commit, `AI_MODE` và ngày chốt.
 
 **Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mất mọi phiếu duyệt,
@@ -188,7 +188,7 @@ docs/                  API.md, PROMPT_ENGINEERING.md (sinh tự động), AI_DES
 | `node --test tests/*.mjs` | `pass 19, fail 0` (logic giao diện JS) |
 | `make lint` | `All checks passed!` |
 | `python -m mra.cli forecast --check-practice` | `practice match: 50/50` |
-| `make pipeline` | `Chạy 2400 đơn (all) · 2392 ca · UNCLASSIFIED 0 · cần xem lại 4 ca`; exposure `+62.569.719 đ / -17.436.254 đ`; IN_TRANSIT `220 đơn, 126.448.053 đ`; 469 đề xuất; 0,52 giây |
+| `make pipeline` | `Chạy 2400 đơn (all) · 2392 ca · UNCLASSIFIED 0 · cần xem lại 4 ca`; exposure `+62.569.719 đ / -17.436.254 đ`; IN_TRANSIT `220 đơn, 126.448.053 đ`; 469 đề xuất; 0,85 giây (macOS; QA-10 đo 2,7–4,7 giây trên Windows) |
 | `python scripts/qa_signals.py --check` | `OK: 25 queries` (25 truy vấn SQL độc lập khớp `tests/oracle/signal_counts.yaml`) |
 | `python scripts/qa08_compare.py --report <run_summary.json>` | `SQL vs pipeline: 14/14`, `Edge orders: 31/31` |
 
@@ -413,7 +413,7 @@ và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
   `docs/business/vpbank_services.md`. Số tài chính: `docs/business/financial_model.md`.
 - **Giới hạn kỹ thuật:** một máy, SQLite, Streamlit. API HTTP (FastAPI) dùng header `X-Merchant-Id`
   làm phạm vi mô phỏng, chưa có xác thực thật: chỉ chạy trên máy. Dữ liệu
-  2.400 đơn chạy dưới 1 giây; chưa thử với dữ liệu lớn.
+  2.400 đơn chạy dưới 1 giây trên macOS, 2,7–4,7 giây trên Windows; chưa thử với dữ liệu lớn.
 
 ## 9. Bản dự thi
 

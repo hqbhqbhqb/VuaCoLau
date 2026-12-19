@@ -3,7 +3,7 @@
   "info": {
     "title": "Merchant Revenue Assurance API",
     "description": "Đối soát doanh thu cho cửa hàng: hàng đợi ngoại lệ, chi tiết ca, đề xuất và phê duyệt. Hệ thống chỉ đề xuất; không chuyển tiền, không ghi sổ, không gửi tin. Header X-Merchant-Id là phạm vi phiên mô phỏng, chưa phải xác thực.",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/merchant-overview": {
