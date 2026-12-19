@@ -1,6 +1,6 @@
 import {$, esc, go, icon, icons, nav, setup} from "./workspace.js";
 import {amount,reason} from "./guide.js";
-import {ages,deadline,filters,groups,locAdvice,orderFor,rowMoney,selectCases,suggestedCase,transit} from "./queue-model.js";
+import {ages,deadline,filters,groups,late,locAdvice,orderFor,rowMoney,selectCases,suggestedCase,transit} from "./queue-model.js";
 
 const controls = `
   <button id="filterButton" aria-controls="groups choices" aria-expanded="false">${icon("list-filter")}Bộ lọc <b></b></button>
@@ -43,7 +43,7 @@ function renderRow(r,index,teams) {
     <span class="badge ${esc(r.priority)}" aria-label="${esc(r.priority+" · "+groups[r.priority])}">${esc(r.priority)}</span>
     <span class="issue">${esc(reason(r))}<small>${esc(meta)}</small></span>
     <span class="money">${rowMoney(r)}</span>
-    <span class="due ${r.days_overdue>0?"late":transit(r)?"ontime":""}">${esc(deadline(r))}</span>
+    <span class="due ${late(r)?"late":transit(r)?"ontime":""}">${esc(deadline(r))}</span>
     <span class="owner">${esc(team)}</span>
     ${icon("chevron-right")}
   </button>`;

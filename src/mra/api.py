@@ -7,6 +7,8 @@
 - Quản trị (DEV-13): ``approve``, ``eligible_approvers``, ``edit_draft`` theo 03 §5.5;
   ``record_consent``, ``revoke_consent``, ``consents``, ``verified_revenue_share`` (cần đồng ý);
   ``audit_log`` lọc theo ca, người, việc, ngày. Không có hàm thực hiện.
+- Theo dõi sau duyệt (EXT-04, ``mra.followup``): ``case`` và ``follow_up_cases`` có ``follow_up``
+  (đang theo dõi + ngày kiểm lại / đã đóng); ca có CHARGEBACK có ``chargeback_deadline``.
 """
 
 from __future__ import annotations
@@ -18,9 +20,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from mra import analyze, config, loader
+from mra import analyze, config, followup, loader
 from mra.evaluate.classifier import case_for_order, merchant_cases, unclassified_orders
-from mra.evaluate.context import context_for
+from mra.evaluate.context import EvalContext, context_for
 from mra.evaluate.rules_bank_cash_mkt import transfer_matches
 from mra.forecast import forecasts_for
 from mra.governance import approvals as governance
@@ -49,6 +51,7 @@ __all__ = [
     "edit_draft",
     "eligible_approvers",
     "exception_queue",
+    "follow_up_cases",
     "forecast",
     "merchant_ids",
     "merchant_kpis",
@@ -122,6 +125,8 @@ def _plain(value: Any) -> Any:
         return [_plain(v) for v in value]
     if isinstance(value, list):
         return [_plain(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
     return value
 
 
@@ -196,6 +201,10 @@ def case(order_id: str, merchant_id: str) -> dict[str, Any]:
     data["actions"] = [
         _action_view(rows[a.action_id], kb.approvals(a.action_id)) for a in result.actions
     ]
+    statuses = {action_id: row["status"] for action_id, row in rows.items()}
+    ctx = context_for(dataset())
+    data["follow_up"] = _plain(followup.follow_up(result, statuses, ctx.as_of))
+    data["chargeback_deadline"] = _plain(followup.chargeback_deadline(ctx, result))
     return data
 
 
@@ -246,7 +255,7 @@ QUEUE_FILTERS = {
 }
 
 
-def _queue_row(result: CaseResult, names: dict[str, str]) -> dict[str, Any]:
+def _queue_row(ctx: EvalContext, result: CaseResult, names: dict[str, str]) -> dict[str, Any]:
     return {
         "case_id": result.case_id,
         "merchant_id": result.merchant_id,
@@ -267,6 +276,7 @@ def _queue_row(result: CaseResult, names: dict[str, str]) -> dict[str, Any]:
         "action_count": len(result.actions),
         "max_required_approvals": max((a.required_approvals for a in result.actions), default=0),
         "needs_review": result.needs_review,
+        "chargeback_deadline": _plain(followup.chargeback_deadline(ctx, result)),
     }
 
 
@@ -293,7 +303,7 @@ def exception_queue(
         in_transit = result.primary_code == "IN_TRANSIT"
         if not (result.is_exception or (include_in_transit and in_transit)):
             continue
-        row = _queue_row(result, names)
+        row = _queue_row(ctx, result, names)
         if all(row[QUEUE_FILTERS[k]] in _wanted(v) for k, v in filters.items()):
             rows.append(row)
     return rows
@@ -505,6 +515,27 @@ def pending_actions(merchant_id: str) -> list[dict[str, Any]]:
                     "status": view["status"],
                 }
             )
+    return rows
+
+
+def follow_up_cases(merchant_id: str) -> list[dict[str, Any]]:
+    """Ca mà mọi đề xuất đã đủ người duyệt (EXT-04), theo thứ tự hàng đợi.
+
+    ``follow_up.state``: ``dang_theo_doi`` (còn chờ tiền, có ``recheck_date``) hoặc ``da_dong``
+    (engine không còn thấy tiền phải chờ). Chỉ suy ra để hiển thị, không ghi gì ngoài đồng bộ ca.
+    """
+    require_merchant(merchant_id)
+    ctx = context_for(dataset())
+    names = {code: row["name_vi"] for code, row in ctx.root_causes.items()}
+    kb = store()
+    rows = []
+    for result in merchant_cases(ctx, merchant_id):
+        if not result.actions:
+            continue
+        statuses = {k: row["status"] for k, row in kb.sync_case(result).items()}
+        state = followup.follow_up(result, statuses, ctx.as_of)
+        if state is not None:
+            rows.append({**_queue_row(ctx, result, names), "follow_up": _plain(state)})
     return rows
 
 
