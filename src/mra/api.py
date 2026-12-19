@@ -41,6 +41,7 @@ __all__ = [
     "approve",
     "audit_log",
     "bank_lines",
+    "bank_signals",
     "case",
     "consents",
     "edit_draft",
@@ -277,6 +278,15 @@ def merchant_kpis(merchant_id: str) -> dict[str, Any]:
     require_merchant(merchant_id)
     ds = dataset()
     return analyze.merchant_kpis(ds, merchant_cases(context_for(ds), merchant_id), merchant_id)
+
+
+def bank_signals(merchant_id: str) -> dict[str, Any]:
+    """EXT-05: tín hiệu ngân hàng quan tâm + trạng thái đồng ý chia sẻ. Không gửi đi đâu."""
+    require_merchant(merchant_id)
+    ds = dataset()
+    out = analyze.bank_signals(ds, merchant_cases(context_for(ds), merchant_id), merchant_id)
+    out["consent_active"] = store().active_consent(merchant_id, PURPOSE_FINANCING) is not None
+    return out
 
 
 def channel_recommendations(merchant_id: str) -> list[dict[str, Any]]:

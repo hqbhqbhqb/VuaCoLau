@@ -1,5 +1,7 @@
 """UI-03 · Đối chiếu các số hiển thị ở trang Tổng quan."""
 
+from collections import Counter
+
 import pytest
 from case_tips import case_tip
 
@@ -53,3 +55,39 @@ def test_case_tips_cover_the_queue():
             assert case_tip(row), row["primary_code"]
     assert "chênh lệch sau phí" in case_tip(api.exception_queue("MCH-011")[0])
     assert "bằng chứng còn thiếu" in case_tip({"needs_review": True})
+
+
+def test_bank_signals_reconcile_with_own_records_only():
+    """EXT-05: mỗi bản ghi nguồn được đếm đúng một lần, cho đúng cửa hàng của nó."""
+    kinds = {
+        "chargebacks": {"chargeback_debit"},
+        "owner_topups": {"owner_capital"},
+        "unknown_credits": {"unapplied_credit", "unknown"},
+    }
+    totals = Counter()
+    for merchant in api.merchant_ids():
+        out = api.bank_signals(merchant)
+        assert out["merchant_id"] == merchant and out["as_of"] == "2026-12-02"
+        signals = out["signals"]
+        own = api.bank_lines(merchant)
+        for key, wanted in kinds.items():
+            rows = [
+                r
+                for r in own
+                if r["kind"] in wanted and (key == "chargebacks" or r["amount_vnd"] > 0)
+            ]
+            assert signals[key]["records"] == len(rows)
+            assert signals[key]["value"] == abs(sum(r["amount_vnd"] for r in rows))
+        mapping = [
+            r for r in api.exception_queue(merchant) if r["primary_code"] == "ORDER_MAPPING_ERROR"
+        ]
+        assert bool(signals["unmatched_payments"]["records"]) == bool(mapping)
+        for key, metric in signals.items():
+            totals[key] += metric["records"]
+    ds = api.dataset()
+    assert totals["refunds"] == sum(r["status"] == "completed" for r in ds.records("refunds"))
+    classes = Counter(line["kind"] for m in api.merchant_ids() for line in api.bank_lines(m))
+    assert totals["chargebacks"] == classes["chargeback_debit"]
+    assert totals["owner_topups"] == classes["owner_capital"]
+    with pytest.raises(api.ScopeError):
+        api.bank_signals("MCH-INVALID")

@@ -329,3 +329,93 @@ def merchant_kpis(
         },
         "bank": _bank_metrics(ctx, merchant_id),
     }
+
+
+def _signal(metric: Metric, source: str, records: int, amount_vnd: int | None = None) -> Metric:
+    """Thêm bảng nguồn và số bản ghi nguồn để giải thích từng số trên thẻ ngân hàng."""
+    return metric | {"source": source, "records": records, "amount_vnd": amount_vnd}
+
+
+def bank_signals(ds: Dataset, cases: Iterable[CaseResult], merchant_id: str) -> dict[str, Any]:
+    """EXT-05 · Tín hiệu ngân hàng quan tâm [ĐỀ tr.11], chỉ từ bản ghi của ``merchant_id``.
+
+    Dùng lại phân loại sao kê (DEV-10) và ca ORDER_MAPPING_ERROR của engine, không thêm luật.
+    Tiền chủ nạp và tiền không rõ nguồn là việc cần chủ shop giải thích, không phải kết luận.
+    """
+    if not any(m["merchant_id"] == merchant_id for m in ds.records("merchants")):
+        raise ScopeError("Không có cửa hàng trong phiên")
+    ctx = context_for(ds)
+    orders = ctx.merchant_orders(merchant_id)
+    paid = sum(bool(ctx.links.successful_payments(o)) for o in orders)
+    refunds = [
+        r["amount_vnd"]
+        for o in orders
+        for r in ctx.refunds_by_order.get(o, ())
+        if r["merchant_id"] == merchant_id and r["status"] == "completed"
+    ]
+    lines: dict[str, list[int]] = defaultdict(list)
+    for line_id, kind in linking.classify_bank_lines(ds).items():
+        line = ctx.links.bank_lines[line_id]
+        if line["merchant_id"] == merchant_id and line["booking_date"]:
+            if line["booking_date"] <= ctx.as_of:
+                lines[kind.kind].append(line["amount_vnd"])
+    missing = "" if lines else "không có sao kê đến ngày chốt"
+    chargebacks = lines[linking.CHARGEBACK_DEBIT]
+    owner = lines[linking.OWNER_CAPITAL]
+    unknown = lines[linking.UNAPPLIED_CREDIT] + [a for a in lines[linking.UNKNOWN] if a > 0]
+    cited = {
+        e
+        for c in cases
+        if c.merchant_id == merchant_id
+        and "ORDER_MAPPING_ERROR" in (c.primary_code, *c.secondary_codes)
+        for e in c.evidence_ids
+    }
+    mismatched = [
+        ctx.links.payments[c.payment_id]["amount_vnd"]
+        for c in ctx.links.mapping_conflicts
+        if c.merchant_id == merchant_id and c.payment_id in cited
+    ]
+    return {
+        "merchant_id": merchant_id,
+        "as_of": ctx.as_of.isoformat(),
+        "signals": {
+            "refunds": _signal(
+                _percent(
+                    len(refunds),
+                    paid,
+                    "100 × số lần hoàn tiền đã xong / số đơn có thu tiền thành công",
+                ),
+                "refunds (status completed), payments thành công",
+                len(refunds),
+                sum(refunds),
+            ),
+            "chargebacks": _signal(
+                _metric(
+                    -sum(chargebacks), "đ", "Tổng ghi nợ tranh chấp thẻ, đổi dấu", missing=missing
+                ),
+                "bank_statement loại chargeback_debit",
+                len(chargebacks),
+            ),
+            "unmatched_payments": _signal(
+                _metric(
+                    sum(mismatched),
+                    "đ",
+                    "Tổng tiền payment có mã cổng thuộc đơn khác, nằm trong ca ORDER_MAPPING_ERROR",
+                ),
+                "payments, ca ORDER_MAPPING_ERROR",
+                len(mismatched),
+            ),
+            "owner_topups": _signal(
+                _metric(sum(owner), "đ", "Tổng báo có từ chính chủ (cờ AML)", missing=missing),
+                "bank_statement loại owner_capital",
+                len(owner),
+            ),
+            "unknown_credits": _signal(
+                _metric(
+                    sum(unknown), "đ", "Tổng báo có chưa gắn đơn hoặc chưa rõ loại", missing=missing
+                ),
+                "bank_statement loại unapplied_credit, unknown (ghi có)",
+                len(unknown),
+            ),
+        },
+    }

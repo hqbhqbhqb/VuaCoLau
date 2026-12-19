@@ -1,5 +1,5 @@
 import {showReport} from "./report.js";
-import {amount, value, tiles, guidance, reason, date} from "./guide.js";
+import {amount, value, tiles, guidance, reason, date, bankCard} from "./guide.js";
 import {$,esc,go,icon,icons,nav,setup} from "./workspace.js";
 
 let closeReport;
@@ -74,6 +74,19 @@ export function init(data){
       icons();
     } else ask(initial);
   }
+  const bank = bankCard(data.bankSignals);
+  const card = document.createElement("section");
+  card.id = "bank";
+  card.className = "panel";
+  card.setAttribute("aria-labelledby","bankTitle");
+  card.innerHTML = `<div class="heading"><h2 id="bankTitle">Tín hiệu cho ngân hàng</h2>
+    <button id="bankConsent">Quyền chia sẻ${icon("arrow-right")}</button></div>
+    <p>${esc(bank.consent)} Bản demo không gửi dữ liệu đi đâu.</p>
+    <div class="balances">${bank.lines.map(l=>`<div>${esc(l.label)}${l.review?'<span class="badge P2">Cần xem</span>':""}
+      <strong title="${esc(l.formula)}">${esc(l.value)}</strong><small>${esc(l.note)}</small><small>${esc(l.source)}</small></div>`).join("")}</div>`;
+  $("bank")?.remove();
+  $("work").after(card);
+  $("bankConsent").onclick = ()=>go("consent");
   $("all").onclick=()=>go("queue");
   for(const id of ["home","report"]) $(id).onclick=()=>open(id);
   if (closeReport || data.openReport) open("report");
