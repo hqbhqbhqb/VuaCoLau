@@ -80,7 +80,14 @@ def test_requests_are_scoped_to_the_header_merchant(rapi):
     mine = client.get("/orders/ORD-00047/case", headers=_as("MCH-018"))
     assert mine.status_code == 200 and mine.json() == rapi.case("ORD-00047", "MCH-018")
     ai = client.get("/orders/ORD-00047/ai-analysis", headers=_as("MCH-018")).json()
-    assert ai == {"source": "off", "result": None, "violations": []}  # AI_MODE=off trong test
+    assert ai == {  # AI_MODE=off trong test
+        "source": "off",
+        "result": None,
+        "violations": [],
+        "round": 1,
+        "requested": [],
+        "added": [],
+    }
     for path in ("case", "forecast", "money-path", "ai-analysis"):
         assert client.get(f"/orders/ORD-00047/{path}", headers=_as("MCH-011")).status_code == 403
     # Mã đơn không tồn tại trả cùng lỗi với đơn của shop khác (không lộ đơn thuộc shop nào).

@@ -105,6 +105,26 @@ def ai_analysis(order_id: str, merchant_id: Merchant) -> dict[str, Any]:
     return api.ai_analysis(order_id, merchant_id)
 
 
+@app.get("/orders/{order_id}/tickets")
+def case_tickets(order_id: str, merchant_id: Merchant) -> list[dict[str, Any]]:
+    return api.case_tickets(order_id, merchant_id)
+
+
+@app.get("/bank-signals")
+def bank_signals(merchant_id: Merchant) -> dict[str, Any]:
+    return api.bank_signals(merchant_id)
+
+
+@app.get("/follow-up-cases")
+def follow_up_cases(merchant_id: Merchant) -> list[dict[str, Any]]:
+    return api.follow_up_cases(merchant_id)
+
+
+@app.get("/owner-summary")
+def owner_summary(merchant_id: Merchant) -> dict[str, Any] | None:
+    return api.owner_summary(merchant_id)
+
+
 @app.get("/pending-actions")
 def pending_actions(merchant_id: Merchant) -> list[dict[str, Any]]:
     return api.pending_actions(merchant_id)
