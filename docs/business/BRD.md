@@ -364,7 +364,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | NPV (12%, 3 năm) · ROI 3 năm | 16.242 triệu đ · 127% | 50.566 triệu đ · 461% | 79.767 triệu đ · 809% |
 | Hoàn vốn sau go-live | 1,3 năm | 0,35 năm | 0,13 năm |
 
-Nguồn: `financial_model.xlsx` sheet `Results`. CapEx và OpEx là [Giả định] của đội (Inputs A04–A14, có lý do từng dòng; chi phí Claude dùng giá ở AI_DESIGN §10, chưa có số thật từ `ai_runs`). Lợi ích chưa gồm giá trị cho VPBank (CASA, phí, cho vay; để 0 vì chưa có nguồn). Kịch bản Thấp vẫn hòa vốn khi có từ 888 merchant mục tiêu (trên 2.000).
+Nguồn: `financial_model.xlsx` sheet `Results`. CapEx và OpEx là [Giả định] của đội (Inputs A04–A14, có lý do từng dòng; chi phí Claude ước theo token ở AI_DESIGN §10: 0,042 / 0,057 / 0,072 USD mỗi ca). Số đo thật khi chạy 35 ca eval với Claude Opus 5.5 là khoảng 0,087 USD mỗi ca (`docs/ai_eval.md`), cao hơn giả định. Thay số đo này vào mô hình thì chi phí AI 3 năm tăng 654 / 2.617 / 7.851 triệu đ, NPV còn 15.742 / 48.565 / 73.765 triệu đ (giảm 3–8%), ROI còn 119% / 376% / 466%. Kết luận đầu tư không đổi. Lợi ích chưa gồm giá trị cho VPBank (CASA, phí, cho vay; để 0 vì chưa có nguồn). Kịch bản Thấp vẫn hòa vốn khi có từ 888 merchant mục tiêu (trên 2.000).
 
 Số cuối phải giống nhau ở BRD, deck và model (BA-13).
 
