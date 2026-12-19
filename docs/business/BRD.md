@@ -326,7 +326,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | Tiền của khách xếp đầu | 100% ca P1 | 30 ca P1, exposure −17.436.254 đ | [Dataset] `by_priority.P1` |
 | Đề xuất thực thi không qua duyệt | 0 | 469 đề xuất; 275 cần 2 người; 257 có sửa sổ | [Dataset] `actions` |
 | Vi phạm PII trong gói 4 ca demo | 0 | Test xanh | `test_evidence.py`, `test_masking.py` |
-| Đồng thuận AI–engine | Báo cáo được | [cần nguồn] chờ eval AI-07 | — |
+| Đồng thuận AI–engine | Báo cáo được | 14/14 ca eval khớp mã chính và số tiền; 0 vi phạm G4/G5/G9; 2 ca chuyển người xem. Lượt đầu 7/14 bị guardrail chặn, đã sửa prompt (bộ 14 ca cũng là bộ dùng để sửa, mẫu nhỏ) | `docs/ai_eval.md` (Claude Opus 5.5, 19/12/2026) |
 | Thời gian một ca khi dùng app | ≤ 5 phút | [Giả định], chờ bấm giờ khi quay demo | `financial_model.xlsx` A01 |
 
 ### 7.2 Lợi ích tài chính (phiếu A, ROI 7 bước)
