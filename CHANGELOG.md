@@ -8,8 +8,14 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
   README §2–8 (cài đặt, chạy, Testing 4 tình huống, 2 merchant view, 28 ca biên), `make export-prompts`
   sinh `docs/PROMPT_ENGINEERING.md`, CHANGELOG.
 
+## v1.0.0-rc1 · 19/12/2026
+
+Đóng băng tính năng (DEV-16). Từ đây chỉ sửa lỗi P0. `make test` 550 passed, `make check-cache` 38 file 0 lỗi,
+QA-10 đạt 16/16 (#82), rà code 04 §8 đạt 12/12 (`docs/qa/DEV-20.md`).
+
 ## 19/12/2026
 
+- #82 QA-10 biên bản kiểm thử M4 (16 mục) và kiểm lại cache AI; lỗi P1 M4-01 không còn tái hiện sau #69.
 - Tính năng mở rộng: #73 EXT-03 ticket vận hành trên Chi tiết ca · #74 EXT-01 AI xin thêm bằng chứng
   một lượt · #75 EXT-05 thẻ Tín hiệu cho ngân hàng · #76 EXT-04 theo dõi ca sau duyệt đến khi engine hết
   thấy lệch + hạn khiếu nại tranh chấp thẻ · #77 EXT-02 server FastAPI bọc `mra.api` · #78 EXT-06 AI
