@@ -81,7 +81,7 @@ for row in followed:
         left.markdown(f"**{row['priority']}** · {row['order_id']}")
         left.caption(row["primary_name"])
         if follow["state"] == "da_dong":
-            middle.markdown("**Đã đóng** · không còn khoản tiền nào phải chờ")
+            middle.markdown("**Đã đóng** · hệ thống không còn thấy lệch, không còn tiền phải chờ")
         else:
             middle.markdown(f"**Đang theo dõi** · kiểm lại ngày {_d(follow['recheck_date'])}")
             middle.caption(f"Chênh lệch còn chờ: {vnd(row['exposure_vnd'], signed=True)}")

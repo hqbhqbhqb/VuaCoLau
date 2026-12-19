@@ -92,7 +92,7 @@ else:
         st.warning(f"Cần người xem lại: {missing}.")
     follow = case["follow_up"]
     if follow and follow["state"] == "da_dong":
-        st.success("Đã đóng: mọi đề xuất đã đủ người duyệt và không còn khoản tiền nào phải chờ.")
+        st.success("Đã đóng: hệ thống chạy lại không còn thấy lệch và không còn tiền phải chờ.")
     elif follow:
         st.info(
             f"Đang theo dõi: mọi đề xuất đã đủ người duyệt. Kiểm lại ngày "

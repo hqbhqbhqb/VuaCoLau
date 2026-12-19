@@ -5,8 +5,8 @@ trạng thái đề xuất trong bảng ``actions``, không có bảng mới, kh
 
 - Mọi đề xuất của ca đã đủ người duyệt (``approved`` / ``ready_manual``) → ``dang_theo_doi`` kèm
   ngày kiểm lại. Còn đề xuất chờ duyệt hoặc bị từ chối, hoặc ca không có đề xuất → ``None``.
-- Ca chỉ ``da_dong`` khi engine thấy không còn tiền phải chờ: exposure 0 và không có tiền đang
-  về. IN_TRANSIT (tiền còn trên đường, trong hạn) không bao giờ đóng và không bao giờ là mất tiền.
+- Ca chỉ ``da_dong`` khi engine chạy lại không còn coi là ngoại lệ, exposure 0 và không có tiền
+  đang về. Ca sửa sổ đã duyệt vẫn theo dõi cho đến khi sổ được sửa thật. IN_TRANSIT (tiền còn trên đường, trong hạn) không bao giờ đóng và không bao giờ là mất tiền.
 - Ngày kiểm lại: ``next_check_date`` của engine nếu có; không thì ngày chốt + số ngày làm việc
   theo loại việc (``config.FOLLOW_UP_BUSINESS_DAYS``), lấy ngày sớm nhất của các đề xuất.
 - Hạn khiếu nại tranh chấp thẻ: ngày ghi nợ + ``CHARGEBACK_RESPONSE_DAYS`` (engine, giả định
@@ -49,10 +49,15 @@ def follow_up(
     done = [statuses.get(a.action_id) in DONE_STATUSES for a in case.actions]
     if not done or not all(done):
         return None
-    money_pending = (
-        case.primary_code == "IN_TRANSIT" or case.in_transit_vnd != 0 or case.exposure_vnd != 0
+    # Chỉ đóng khi engine chạy lại không còn thấy lệch: duyệt xong chưa phải là đã làm xong,
+    # vì app không tự ghi sổ hay chuyển tiền.
+    still_open = (
+        case.is_exception
+        or case.primary_code == "IN_TRANSIT"
+        or case.in_transit_vnd != 0
+        or case.exposure_vnd != 0
     )
-    if not money_pending:
+    if not still_open:
         return {"state": CLOSED, "label": FOLLOW_UP_VI[CLOSED], "recheck_date": None}
     return {
         "state": FOLLOWING,

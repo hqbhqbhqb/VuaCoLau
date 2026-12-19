@@ -34,7 +34,7 @@ def _case(
         order_ids=("X",),
         primary_code=code,
         secondary_codes=(),
-        is_exception=code != "IN_TRANSIT",
+        is_exception=code not in ("IN_TRANSIT", "NONE"),
         loss_stage="at_risk",
         exposure_vnd=exposure,
         owner_team="payment_ops",
@@ -83,10 +83,12 @@ def test_approved_case_is_followed_with_a_recheck_date():
     assert follow_up(refund, _done(refund), AS_OF)["state"] == FOLLOWING
 
 
-def test_closed_only_when_money_arrived():
+def test_closed_only_when_engine_no_longer_flags_the_case():
     still_owed = _case(exposure=1)
     assert follow_up(still_owed, _done(still_owed), AS_OF)["state"] == FOLLOWING
-    arrived = _case(exposure=0, types=("book_correction",))
+    approved_books = _case("ORDER_MAPPING_ERROR", exposure=0, types=("book_correction",))
+    assert follow_up(approved_books, _done(approved_books), AS_OF)["state"] == FOLLOWING
+    arrived = _case("NONE", exposure=0, types=("book_correction",))
     assert follow_up(arrived, _done(arrived), AS_OF) == {
         "state": CLOSED,
         "label": "Đã đóng",
