@@ -6,7 +6,8 @@ trạng thái đề xuất trong bảng ``actions``, không có bảng mới, kh
 - Mọi đề xuất của ca đã đủ người duyệt (``approved`` / ``ready_manual``) → ``dang_theo_doi`` kèm
   ngày kiểm lại. Còn đề xuất chờ duyệt hoặc bị từ chối, hoặc ca không có đề xuất → ``None``.
 - Ca chỉ ``da_dong`` khi engine chạy lại không còn coi là ngoại lệ, exposure 0 và không có tiền
-  đang về. Ca sửa sổ đã duyệt vẫn theo dõi cho đến khi sổ được sửa thật. IN_TRANSIT (tiền còn trên đường, trong hạn) không bao giờ đóng và không bao giờ là mất tiền.
+  đang về. Ca sửa sổ đã duyệt vẫn theo dõi cho đến khi sổ được sửa thật.
+  IN_TRANSIT (tiền còn trên đường, trong hạn) không bao giờ đóng và không bao giờ là mất tiền.
 - Ngày kiểm lại: ``next_check_date`` của engine nếu có; không thì ngày chốt + số ngày làm việc
   theo loại việc (``config.FOLLOW_UP_BUSINESS_DAYS``), lấy ngày sớm nhất của các đề xuất.
 - Hạn khiếu nại tranh chấp thẻ: ngày ghi nợ + ``CHARGEBACK_RESPONSE_DAYS`` (engine, giả định
