@@ -204,9 +204,21 @@ else:
         "ledger": "Sổ kế toán",
         "tickets": "Yêu cầu hỗ trợ",
     }
-    if result["evidence_requests"]:
-        labels = [request_labels[key] for key in result["evidence_requests"]]
-        st.caption("Bằng chứng AI đề nghị người duyệt kiểm thêm: " + " · ".join(labels))
+    asked = [request_labels[key] for key in analysis["requested"]]
+    if analysis["round"] == 2:
+        st.info(
+            f"AI đã xin xem thêm: {' · '.join(asked)}. App lấy thêm "
+            f"{len(analysis['added'])} bản ghi của cửa hàng này rồi hỏi AI lượt 2. "
+            "Kết luận trên là của lượt 2."
+        )
+        st.caption("Bản ghi lấy thêm: " + " · ".join(analysis["added"]))
+    elif asked and not analysis["added"]:
+        st.caption(
+            f"AI đã xin xem thêm: {' · '.join(asked)}. Cửa hàng không có bản ghi nào khác "
+            "thuộc nhóm này, nên giữ kết luận lượt 1."
+        )
+    elif asked:
+        st.caption("Bằng chứng AI đề nghị người duyệt kiểm thêm: " + " · ".join(asked))
     for question in result["questions_for_human"]:
         st.text(question)
 

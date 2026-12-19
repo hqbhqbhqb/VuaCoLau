@@ -29,6 +29,10 @@ class InvestigationCall:
     error: str | None = None
     violations: tuple[str, ...] = ()
     estimated_cost_usd: float = 0.0
+    # EXT-01: lượt điều tra hiện kết quả, nhóm bằng chứng AI đã xin, bản ghi app lấy thêm.
+    round: int = 1
+    requested: tuple[str, ...] = ()
+    added: tuple[str, ...] = ()
 
 
 def _fallback(

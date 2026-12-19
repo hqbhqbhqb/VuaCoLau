@@ -221,3 +221,22 @@ def test_cap_preserves_order_before_linked_records_and_candidates(synthetic):
     assert records[1]["id"] == "PAY-000"
     assert all(entry["type"] == "payment" for entry in records[1:])
     assert "BANK-OWN" not in pack["rule_result"]["evidence_ids"]
+
+
+@pytest.mark.data
+@pytest.mark.parametrize(
+    ("order_id", "merchant_id", "layer"),
+    [("ORD-01319", "MCH-005", "bank_candidates"), ("ORD-00408", "MCH-007", "tickets")],
+)
+def test_second_round_pack_stays_in_merchant(dataset_api, order_id, merchant_id, layer):
+    """EXT-01 (plan 04 §7 bổ sung v2): gói lượt 2 chỉ thêm bản ghi của merchant đang xem."""
+    first = evidence.build_pack(order_id, merchant_id)
+    second = evidence.build_pack(order_id, merchant_id, extra_layers=[layer])
+    assert "round" not in first
+    assert canonical_json(first) == canonical_json(evidence.build_pack(order_id, merchant_id, ()))
+    assert (second["round"], second["requested_layers"]) == (2, [layer])
+    assert all(row["fields"]["merchant_id"] == merchant_id for row in second["records"])
+    assert len(second["records"]) <= evidence.MAX_RECORDS + evidence.EXTRA_RECORDS
+    ids = {row["id"] for row in second["records"]}
+    if layer == "bank_candidates":
+        assert "BNK-000234" in ids and "BNK-001855" not in ids

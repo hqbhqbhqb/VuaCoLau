@@ -141,7 +141,7 @@ def example_pack(monkeypatch, tmp_path):
         candidate_codes=["COD_NOT_REMITTED", "SETTLEMENT_LATE"],
     )
     pack["catalogue"].append({"code": "SETTLEMENT_LATE"})
-    monkeypatch.setattr(investigator, "build_pack", lambda *_: pack)
+    monkeypatch.setattr(investigator, "build_pack", lambda *_, **__: pack)
     monkeypatch.setattr(investigator, "directory_for", lambda _: Directory())
     monkeypatch.setattr(api, "dataset", lambda: object())
     monkeypatch.setattr(api, "require_order", lambda *_: pack["order"])
@@ -196,3 +196,40 @@ def test_ui_does_not_show_an_analysis_after_the_evidence_changes(example_pack, m
     assert api.ai_analysis(order_id, merchant)["result"] is not None
     pack["as_of"] = "2026-12-03"
     assert api.ai_analysis(order_id, merchant)["result"] is None
+
+
+def test_second_round_fetches_requested_records_once(example_pack, monkeypatch):
+    """EXT-01: AI xin thêm 1 nhóm → app lấy bản ghi cùng merchant → hỏi lượt 2, không có lượt 3."""
+    pack, order_id, merchant, store = example_pack
+    extra = {**pack["records"][0], "id": "JRN-EXTRA-1", "type": "gl_journal"}
+    second = {**pack, "records": [*pack["records"], extra], "round": 2,
+              "requested_layers": ["ledger"]}
+    calls = []
+
+    def fake_build(_order, _merchant, extra_layers=()):
+        calls.append(tuple(extra_layers))
+        return second if extra_layers else pack
+
+    monkeypatch.setattr(investigator, "build_pack", fake_build)
+    monkeypatch.setenv("AI_MODE", "live")
+    sdk = _sdk()
+    outcome = investigator.run_case(order_id, merchant, store=store, client=sdk)
+    assert sdk.beta.messages.with_raw_response.parse.call_count == 2
+    assert (outcome.source, outcome.round) == ("live", 2)
+    assert outcome.requested == ("ledger",) and outcome.added == ("JRN-EXTRA-1",)
+    assert calls == [(), ("ledger",)]
+
+    monkeypatch.setattr(ai_config, "make_client", Mock(side_effect=AssertionError("UI called SDK")))
+    shown = api.ai_analysis(order_id, merchant)
+    assert (shown["round"], shown["added"]) == (2, ["JRN-EXTRA-1"])
+    monkeypatch.setenv("AI_MODE", "cache")
+    assert api.ai_analysis(order_id, merchant)["round"] == 2
+
+
+def test_no_second_round_without_new_records(example_pack, monkeypatch):
+    _, order_id, merchant, store = example_pack
+    monkeypatch.setenv("AI_MODE", "live")
+    sdk = _sdk()
+    outcome = investigator.run_case(order_id, merchant, store=store, client=sdk)
+    assert sdk.beta.messages.with_raw_response.parse.call_count == 1
+    assert (outcome.round, outcome.requested, outcome.added) == (1, ("ledger",), ())
