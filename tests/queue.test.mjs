@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  deadline, filters, locAdvice, orderFor, rowMoney, selectCases, suggestedCase,
+  deadline, filters, late, locAdvice, orderFor, rowMoney, selectCases, suggestedCase,
 } from "../app/welcome/queue-model.js";
 
 function row(id,priority,code,fields={}){
@@ -72,4 +72,15 @@ test("Phân biệt danh sách rỗng, dữ liệu chưa phân loại và lọc k
   assert.match(locAdvice([],filters({search:"X"}),{})[0],/chưa tìm thấy/);
   assert.match(locAdvice(select(),filters(),{})[0],/khoản của khách/);
   assert.match(locAdvice(select({transit:true}),filters({transit:true}),{})[0],/5 việc.*2 khoản/);
+});
+
+test("Ca tranh chấp thẻ hiện hạn khiếu nại tính từ ngày chốt, gồm đúng ngày hạn",()=>{
+  const cb = (days_left,level)=>row("C1","P2","CHARGEBACK",
+    {exposure_vnd:150,chargeback_deadline:{deadline:"2026-12-02",days_left,level}});
+  assert.equal(deadline(cb(0,"soon")),"Hạn khiếu nại hôm nay");
+  assert.equal(deadline(cb(1,"soon")),"Còn 1 ngày khiếu nại");
+  assert.equal(deadline(cb(-1,"passed")),"Quá hạn khiếu nại 1 ngày");
+  assert.ok(late(cb(0,"soon")) && late(cb(-1,"passed")) && !late(cb(9,"ok")));
+  assert.equal(deadline(queue[4]),"Chưa có hạn");
+  assert.ok(late(queue[1]) && !late(queue[5]));
 });

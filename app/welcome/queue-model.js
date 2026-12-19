@@ -57,11 +57,17 @@ export function rowMoney(row){
   return (row.exposure_vnd>0?"+":"") + amount(row.exposure_vnd);
 }
 
+// EXT-04: chargeback cases show the dispute response deadline counted from the data cut-off date.
 export function deadline(row){
+  const cb = row.chargeback_deadline;
+  if(cb) return cb.days_left<0 ? `Quá hạn khiếu nại ${-cb.days_left} ngày` :
+    cb.days_left===0 ? "Hạn khiếu nại hôm nay" : `Còn ${cb.days_left} ngày khiếu nại`;
   if(transit(row)) return row.next_check_date ? "Kiểm tra lại "+date(row.next_check_date) : "Trong hạn";
   if(row.days_overdue>0) return `Trễ ${row.days_overdue} ngày`;
   return row.days_overdue===0 ? "Trong hạn" : "Chưa có hạn";
 }
+
+export const late = row => row.days_overdue>0 || ["passed","soon"].includes(row.chargeback_deadline?.level);
 
 export function locAdvice(rows,f,summary){
   if (!rows.length) {

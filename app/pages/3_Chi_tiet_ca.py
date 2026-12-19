@@ -8,6 +8,8 @@
   duyệt mà đã có ticket mở thì nhắc cập nhật ticket đó thay vì tạo yêu cầu đòi tiền trùng.
 - Đề xuất + nháp; chọn người duyệt theo luật 03 §5.5 (``api.eligible_approvers``) → trạng thái +
   nhật ký audit. Không có nút "thực hiện".
+- EXT-04: dòng trạng thái "Đang theo dõi" (ngày kiểm lại) / "Đã đóng" sau khi đủ người duyệt, và
+  cảnh báo hạn khiếu nại tranh chấp thẻ.
 - Mọi dữ liệu lấy qua ``mra.api`` kèm ``merchant_id``; trang không đọc SQLite trực tiếp.
 """
 
@@ -21,8 +23,9 @@ from session import TEAMS, require_scope
 from ui_style import style_scrollbars
 
 from mra import api
-from mra.config import AS_OF
+from mra.config import AS_OF, CHARGEBACK_RESPONSE_DAYS
 from mra.fmt import action_status, action_type, dmy, vnd
+from mra.followup import deadline_text
 
 st.set_page_config(page_title="Chi tiết ca", layout="wide")
 scope = require_scope()
@@ -87,6 +90,20 @@ else:
     if case["needs_review"]:
         missing = "; ".join(case["missing_evidence"]) or "bằng chứng chưa đủ để kết luận"
         st.warning(f"Cần người xem lại: {missing}.")
+    follow = case["follow_up"]
+    if follow and follow["state"] == "da_dong":
+        st.success("Đã đóng: hệ thống chạy lại không còn thấy lệch và không còn tiền phải chờ.")
+    elif follow:
+        st.info(
+            f"Đang theo dõi: mọi đề xuất đã đủ người duyệt. Kiểm lại ngày "
+            f"{_d(follow['recheck_date'])}. Ca vẫn mở cho đến khi tiền về đủ."
+        )
+    if cb := case["chargeback_deadline"]:
+        alert = {"passed": st.error, "soon": st.warning}.get(cb["level"], st.info)
+        alert(
+            f"{deadline_text(cb)}. Hạn giả định: ngày bị ghi nợ + {CHARGEBACK_RESPONSE_DAYS} "
+            "ngày, chờ xác minh quy định của tổ chức thẻ."
+        )
 
 # ---------------------------------------------------------------------------
 # Đường đi của tiền

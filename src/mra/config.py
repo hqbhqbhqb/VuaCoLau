@@ -69,6 +69,25 @@ CHARGEBACK_RESPONSE_DAYS = 7
 # [DATA] Ghi nợ tranh chấp = số tiền giao dịch thẻ + 100.000 (SAMPLE-16: 50.000 + 100.000;
 # 15 dòng ghi nợ không e2e trong bộ dữ liệu đều khớp đúng 1 payment thẻ theo quy tắc này).
 CHARGEBACK_FEE_VND = 100_000
+# [Giả định] EXT-04: còn ≤ 3 ngày lịch đến hạn khiếu nại thì cảnh báo "sắp hết hạn". Gom hóa đơn,
+# bằng chứng giao hàng, log giao dịch mất vài ngày; 3 ngày ≈ nửa cửa sổ giả định 7 ngày ở trên.
+CHARGEBACK_WARN_DAYS = 3
+
+# ---------------------------------------------------------------------------
+# Theo dõi sau duyệt (EXT-04, bước 7 Phụ lục C)
+# ---------------------------------------------------------------------------
+# [Giả định] Số ngày làm việc từ ngày chốt đến ngày kiểm lại ca đã duyệt xong, dùng khi engine
+# không hẹn ngày (next_check_date trống). Đòi tiền / thu thêm / hoàn tiền: bên kia phải xử lý rồi
+# chuyển tiền, lấy mức SLA dài nhất của Phụ lục A (COD 7 ngày làm việc). Điều chỉnh sổ, kiểm tra,
+# chờ: việc nội bộ, kiểm lại ngày làm việc kế tiếp (cùng nhịp ân hạn 1 ngày làm việc).
+FOLLOW_UP_BUSINESS_DAYS: dict[str, int] = {
+    "claim": 7,
+    "collect": 7,
+    "refund": 7,
+    "book_correction": 1,
+    "investigate": 1,
+    "wait": 1,
+}
 
 # ---------------------------------------------------------------------------
 # Duyệt [ĐỀ tr.4 §6.4]
