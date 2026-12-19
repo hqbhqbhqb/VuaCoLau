@@ -26,7 +26,10 @@ _OWNER_TEAMS = frozenset(
     }
 )
 _CURRENCY = r"(?:VND|VNĐ|đồng|[₫đ])"
-_AMOUNT = r"-?(?:\d{1,3}(?:[., \u00a0\u202f]\d{3})+|\d+)"
+# Một số chỉ dùng một loại dấu nghìn: "Nợ 112 922.807 đ" là tài khoản 112 và 922.807 đ.
+_AMOUNT = (
+    r"-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)"
+)
 _MONEY = re.compile(
     rf"(?<!\w){_CURRENCY}\s*(?P<prefix>{_AMOUNT})(?![\w.,]\d|\d)"
     rf"|(?<![\w.,])(?P<suffix>{_AMOUNT})\s*{_CURRENCY}(?!\w)",

@@ -107,6 +107,14 @@ def test_g3_replaces_invented_draft_amount(case, amount):
     assert amount not in report.final["proposed_action"]["draft_text_vi"]
 
 
+def test_g3_does_not_join_account_number_with_amount(case):
+    result, pack, rule = case
+    result["proposed_action"]["draft_text_vi"] = "Đề nghị ghi Nợ 112 250.000 đ, Có 131 250.000 đ."
+    assert check(result, pack, rule).violations == ()
+    result["proposed_action"]["draft_text_vi"] = "Đề nghị ghi Nợ 112 250.001 đ."
+    assert check(result, pack, rule).violations == ("G3",)
+
+
 def test_g4_replaces_execution_language(case):
     result, pack, rule = case
     result["proposed_action"]["draft_text_vi"] = "Đã hoàn tiền cho khách."

@@ -8,6 +8,12 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
   README §2–8 (cài đặt, chạy, Testing 4 tình huống, 2 merchant view, 28 ca biên), `make export-prompts`
   sinh `docs/PROMPT_ENGINEERING.md`, CHANGELOG.
 
+## 19/12/2026
+
+- #67 DOC-06/AI-07 kiểm hash prompt, báo cáo cache rỗng · AI-07 chạy Claude thật 14 ca: `ai_cache/`,
+  `docs/ai_eval.md`; G3 không gộp số tài khoản với số tiền; prompt cấm "thất thoát" ở ca chờ, "đã
+  chuyển" ở mọi trường, số tiền lấy từ `records`.
+
 ## 18/12/2026
 
 - #54 UI-06 trang Nhật ký audit (lọc theo ca/người/việc) + trang Đồng ý chia sẻ (nút chia sẻ khóa khi
