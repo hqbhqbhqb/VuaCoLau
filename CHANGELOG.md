@@ -10,9 +10,11 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
 
 ## 19/12/2026
 
-- #67 DOC-06/AI-07 kiểm hash prompt, báo cáo cache rỗng · AI-07 chạy Claude thật 14 ca: `ai_cache/`,
+- #67 DOC-06/AI-07 kiểm hash prompt, báo cáo cache rỗng · #69 AI-07 chạy Claude thật 14 ca: `ai_cache/`,
   `docs/ai_eval.md`; G3 không gộp số tài khoản với số tiền; prompt cấm "thất thoát" ở ca chờ, "đã
   chuyển" ở mọi trường, số tiền lấy từ `records`.
+- #70 trạng thái đề xuất bằng tiếng Việt ("Chờ duyệt"), ẩn nút Deploy
+  của Streamlit · BRD §7.1 điền số đồng thuận AI.
 
 ## 18/12/2026
 
