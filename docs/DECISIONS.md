@@ -48,5 +48,45 @@ Nguồn viết tắt: [ĐỀ tr.N] = đề Vòng 2, Topic 2 (trang N). [Dataset]
 
 ---
 
+## ADR-005 · Quy tắc tạm khi dữ liệu không đủ để chọn mã
+- Trạng thái: Đề xuất, chờ Duy + Bảo duyệt · Ngày: 19/12/2026 · Người viết: Đức Anh
+- Bối cảnh: Engine chạy theo các quy tắc này từ 13/12; trước đây chỉ ghi ở HANDOVER §6 (mã TẠM-n). ADR này ghi lại, không đổi code.
+- ORDER_MAPPING_ERROR (GĐ-7/D-07): một ca cho cả cặp đơn; đơn B exposure 0, đơn A cộng số khách phải trả; đổi sổ nên cần 2 người duyệt. Oracle E17, E21, E22; BA xác nhận ở PR #87; còn chờ BTC trả lời Q04.
+- FALSE_PAYMENT_SUCCESS gồm 10 đơn `paid` không có payment và 5 đơn chỉ có payment `failed` (TẠM-1). QA-07 đếm độc lập ra đúng 10 + 5 (#40).
+- Thẻ không rõ tuyến (ORD-00223, ORD-01267, ORD-01475, ORD-02156): FEE_OVERCHARGE và gắn `needs_review`, không ép sang mã khác (TẠM-4).
+- PROVIDER_HOLD tính hạn theo lịch payout tham chiếu `internal_schedule`, vì hợp đồng không có lịch cho lần `held` (TẠM-5).
+- Mã hoa hồng và khấu trừ chỉ gắn khi dòng settlement đúng số theo hợp đồng; lệch số thì để người xem (TẠM-6).
+- `days_overdue` chỉ tính cho COD_NOT_REMITTED, SETTLEMENT_LATE, PROVIDER_HOLD; IN_TRANSIT = 0 (TẠM-7).
+- Đảo ngược: sửa luật trong `src/mra/evaluate/` (file theo bảng HANDOVER §6), chạy `make pipeline`, QA cập nhật oracle.
+
+---
+
+## ADR-006 · Kế toán: tách VAT và tài khoản treo
+- Trạng thái: Đề xuất, chờ Duy + Bảo duyệt · Ngày: 19/12/2026 · Người viết: Đức Anh
+- Tách VAT làm tròn xuống: `vat = số tiền × thuế // (10000 + thuế)` (TẠM-2). Lý do: khớp cách làm tròn của sổ trên cả 2.400 đơn [Dataset].
+- Tài khoản trong bút toán đề xuất (TẠM-3): hủy đơn đảo doanh thu sang 3387; thu trùng ghi Có 3387; khoản bị trừ do tranh chấp thẻ và phần thiếu quỹ treo ở 138.
+- Lý do: danh mục tài khoản của đề không có tài khoản dự phòng. Bút toán chỉ là đề xuất, cần 2 người duyệt, người làm ngoài hệ thống.
+- Đảo ngược: `src/mra/evaluate/rules_payment.py` (VAT); `src/mra/recommend/actions.py`, `src/mra/evaluate/rules_bank_cash_mkt.py` (tài khoản).
+
+---
+
+## ADR-007 · Hạn và cửa sổ thời gian giả định
+- Trạng thái: Đề xuất, chờ Duy + Bảo duyệt · Ngày: 19/12/2026 · Người viết: Đức Anh
+- Hạn chuẩn bị hồ sơ chargeback = ngày bị ghi nợ + 7 ngày (`CHARGEBACK_RESPONSE_DAYS`, GĐ-8). Không có nguồn công khai có ngày; chờ BTC trả lời Q11. Trang ca ghi rõ là hạn giả định. Với ORD-01219 hạn đã qua.
+- Ghép báo có cho đơn chuyển khoản: cùng merchant, đúng số khách phải trả, ngày báo có từ ngày đặt đơn đến +3 ngày làm việc (`TRANSFER_MATCH_WINDOW_BD`). Nhiều ứng viên thì đề xuất `investigate` để người chọn. ADR-004 dựa trên quy tắc này.
+- Đảo ngược: sửa hằng số trong `src/mra/config.py`, chạy `make pipeline` và `make oracle`.
+
+---
+
+## ADR-008 · Luật duyệt và đồng ý chia sẻ
+- Trạng thái: Đề xuất, chờ Duy + Bảo duyệt · Ngày: 19/12/2026 · Người viết: Đức Anh
+- Người duyệt 1 thuộc đội phụ trách mã (owner), kể cả khi đề xuất chỉ cần 1 người. Đề xuất đổi sổ cần thêm người duyệt 2: chủ shop, kế toán trưởng hoặc kế toán dịch vụ, khác người 1 [ĐỀ tr.4 §6.4] (TẠM-8).
+- Người sửa nháp không được duyệt hay từ chối đề xuất đó. Sửa nháp làm phiếu duyệt cũ hết hiệu lực.
+- Đủ người duyệt thì đề xuất chỉ chuyển sang "sẵn sàng thực hiện thủ công"; hệ thống không hoàn tiền, không gửi claim, không ghi sổ.
+- Chỉ chủ shop của chính merchant được ghi hoặc thu hồi đồng ý chia sẻ. Doanh thu đã xác minh = net của đơn NONE, không gồm góp vốn và lãi tiền gửi [ĐỀ tr.4 §6.4, tr.11] (TẠM-9).
+- Người dùng là mô phỏng (`config/users.yaml`), chưa có đăng nhập thật. Đảo ngược: `src/mra/governance/approvals.py`, `consent.py`.
+
+---
+
 ## Duyệt
 - [ ] Bảo duyệt bằng comment trên PR (ghi ngày giờ)
