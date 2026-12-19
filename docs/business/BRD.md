@@ -167,7 +167,12 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 | BR-14 | Phân loại dòng sao kê không phải doanh thu; cờ AML cho góp vốn | Should | P6 | Đã có |
 | BR-15 | Theo dõi hạn phản hồi chargeback | Should | P5 | Đã có (số ngày là [Giả định]) |
 | BR-16 | Bắt buộc ghi lý do khi từ chối | Should | P5 | Đã có (#54) |
-| BR-17…19 | Liên kết ticket (EXT-03); AI xin thêm bằng chứng (EXT-01); thẻ tín hiệu rủi ro cho ngân hàng (EXT-05) | Could | P5, P6 | Ngoài lịch cơ sở |
+| BR-17 | Hiện ticket vận hành liên quan trên Chi tiết ca, nhắc không tạo yêu cầu đòi tiền trùng (EXT-03) | Could | P5 | Đã có (#73) |
+| BR-18 | AI xin thêm tối đa 2 lớp bằng chứng của đúng cửa hàng, chạy thêm một lượt (EXT-01) | Could | P5 | Đã có (#74) |
+| BR-19 | Thẻ "Tín hiệu cho ngân hàng" trên Tổng quan, chỉ chia sẻ khi chủ shop đồng ý (EXT-05) | Could | P6 | Đã có (#75) |
+| BR-20 | Theo dõi ca sau duyệt đến khi engine hết thấy lệch; hạn khiếu nại tranh chấp thẻ trên ca (EXT-04) | Could | P5 | Đã có (#76) |
+| BR-21 | AI tóm tắt cho chủ shop, kiểm số tiền, mã đơn, từ ngữ trước khi hiện (EXT-06) | Could | P1 | Đã có (#78) |
+| BR-22 | Lớp HTTP (FastAPI) bọc `mra.api` cho tích hợp sau này (EXT-02) | Could | — | Đã có (#77, #79) |
 
 ### 4.2 Yêu cầu phi chức năng
 
@@ -274,7 +279,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 - Không tích hợp thật với cổng, sàn, hãng vận chuyển, ngân hàng; dữ liệu mô phỏng chỉ đọc [Đề tr.3 §6.1].
 - Không cho vay, không tính hạn mức; chia sẻ doanh thu đã xác minh chỉ là mô phỏng (`api.verified_revenue_share`).
 - Không khai thuế, không xuất hóa đơn, không thu phí merchant.
-- Các mục EXT-01 … EXT-07.
+- Tự tạo hoặc cập nhật ticket vận hành; tự gửi tín hiệu cho ngân hàng (chỉ hiện, chia sẻ cần đồng ý).
 
 ### 6.3 Giả định
 
@@ -309,7 +314,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | Tích hợp dữ liệu thật | KiotViet, Sapo, API sàn, hoặc file merchant tải lên; mỗi đường cần thỏa thuận chia sẻ dữ liệu và đồng ý [Đề tr.10] | Hợp đồng đối tác; consent |
 | Tài trợ vốn khi có đồng ý | Doanh thu đã xác minh làm căn cứ vay dòng tiền, ứng trước payout sàn, thấu chi [Đề tr.11] | Chủ shop đồng ý; quy trình tín dụng VPBank |
 | QR động / tài khoản ảo theo đơn | Tiền tự khớp khi về, giảm TRANSFER_UNMATCHED [Đề tr.10] | MerchantQR |
-| Cảnh báo đổi biểu phí; học từ lý do từ chối; EXT-01 … EXT-07 | — | Sau Vòng 2 |
+| Cảnh báo đổi biểu phí; học từ lý do từ chối; xác thực thật cho API HTTP | — | Sau Vòng 2 |
 
 ---
 
@@ -477,6 +482,12 @@ Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm trên `ma
 | P6 | BR-14 | `linking.py` · `classify_bank_lines` | `test_rules_bank_cash_mkt.py::test_owner_capital_lines_are_flagged_for_aml`, `test_bank_classification_ignores_description_and_bank_ref` | Test |
 | P5 | BR-15 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
 | P5 | BR-16 | `api.approve`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_reject_closes_the_action` | Audit có lý do từ chối |
+| P5 | BR-17 | `api.case_tickets`; `app/pages/3_Chi_tiet_ca.py` | `test_case_page.py` (ticket theo ca, che PII, chặn shop khác) | ORD-01219 MCH-001 |
+| P5 | BR-18 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408 |
+| P6 | BR-19 | `analyze.py` · `bank_signals`; `api.bank_signals`; `app/welcome/guide.js` · `bankCard` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018 |
+| P5 | BR-20 | `followup.py` · `follow_up`, `chargeback_deadline`; `api.follow_up_cases`; `app/pages/5_Phe_duyet.py` | `test_followup.py` | Phê duyệt |
+| P1 | BR-21 | `ai/owner_summary.py` · `check` (S1–S5), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 shop demo |
+| — | BR-22 | `server.py` | `test_server.py` | `docs/openapi.json` |
 | P6 | NFR-03 | `config.ai_mode`; `ai/config.py` · `make_client` | `test_ai_client.py::test_off_does_not_load_prompt_or_create_sdk`, `test_smoke.py::test_ai_mode_is_off_in_tests` | `AI_MODE=cache` mặc định |
 | P5 | NFR-05 | Không có hàm thực thi; G4 | `test_governance.py::test_no_function_executes_anything`, `test_guardrails.py::test_g4_replaces_execution_language` | Trạng thái cuối `ready_manual` |
 | P1 | NFR-07 | Quy tắc không đọc cột mô tả | `test_forecast.py::test_shuffled_rows_give_identical_forecasts`, `test_qa08_sqlite_shuffle.py`, `test_rules_*.py::test_rules_never_read_free_text_columns` | [Đề tr.7] |
