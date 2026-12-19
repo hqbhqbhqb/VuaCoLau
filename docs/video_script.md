@@ -10,9 +10,10 @@
   màn bên dưới. Số tiền và ngày phải giữ nguyên vì oracle khóa.
 - `make install && make setup && make pipeline`, rồi `AI_MODE=cache make run`. Tắt thông báo hệ thống,
   không mở `.env`, không quay terminal có khóa API.
-- **AI:** chỉ quay khung phân tích AI khi `ai_cache/` của tag đã có kết quả qua guardrail. Lúc viết,
-  `main` chưa có cache, nên trang chi tiết ca ghi "Chưa có phân tích AI". Khi đó, gọi nháp là
-  "nháp soạn sẵn từ quy tắc" và **không gọi là kết quả AI**.
+- **AI:** từ #69 (19/12), `ai_cache/` có kết quả qua guardrail cho 4 ca demo, nên trang chi tiết ca
+  hiện "Phân tích AI" cạnh "Kết luận hệ thống". Làm theo ghi chú cho người dựng (thêm 10 giây ở
+  ORD-00047). Nếu tag nào đó ghi "Chưa có phân tích AI" thì gọi nháp là "nháp soạn sẵn từ quy tắc"
+  và **không gọi là kết quả AI**.
 - **PII:** app chỉ hiện mã đơn, mã shop và số tiền. Không mở file CSV thô, không zoom vào cột tên/SĐT.
 - **Phụ đề tiếng Anh là bắt buộc.** Lời thoại tiếng Việt, phụ đề EN dịch sát từng câu.
 - Người duyệt là người dùng giả lập trong `config/users.yaml`. Đổi người qua nút **Đổi phiên**.
