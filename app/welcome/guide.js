@@ -101,3 +101,25 @@ export function reportNotes({overall:o,bank:b}) {
     "Lộc chưa có đủ số liệu quyết toán để tính phí. Mình cần kiểm tra lại khi có bảng quyết toán nhé.";
   return {cash,age,channels,fees};
 }
+
+// EXT-05: each line explains one bank-facing signal. Review items ask for an explanation, never accuse.
+const bankLines = [
+  ["refunds","Tỷ lệ hoàn tiền","Số lần shop hoàn tiền cho khách so với số đơn đã thu tiền.","phiếu hoàn tiền"],
+  ["chargebacks","Tiền bị trừ vì khách khiếu nại thẻ","Ngân hàng trừ lại tiền khi khách khiếu nại giao dịch thẻ.","dòng sao kê"],
+  ["unmatched_payments","Thanh toán không khớp đơn","Tiền khách trả qua cổng thanh toán đang bị gắn sang đơn khác.","giao dịch"],
+  ["owner_topups","Tiền chủ shop tự nạp","Tiền từ tài khoản của chính chủ shop, không tính là doanh thu bán hàng.","dòng sao kê"],
+  ["unknown_credits","Tiền vào không rõ nguồn","Tiền vào chưa gắn được với đơn nào, cần chủ shop giải thích.","dòng sao kê"],
+];
+const reviewed = ["owner_topups","unknown_credits"];
+export function bankCard({signals,consent_active}) {
+  const lines = bankLines.map(([key,label,note,noun])=>{
+    const m = signals[key];
+    const money = m.amount_vnd && available(m) ? " · " + amount(m.amount_vnd) : "";
+    return {key,label,note,value:value(m)+money,formula:m.formula,
+      source:`Từ ${m.records} ${noun}`,review:reviewed.includes(key) && m.records>0};
+  });
+  const consent = consent_active ?
+    "Bạn đã đồng ý chia sẻ. Đây là những số ngân hàng sẽ thấy, bạn có thể thu hồi ở trang Quyền chia sẻ." :
+    "Ngân hàng chưa nhận các số này. Ngân hàng chỉ thấy khi bạn đồng ý ở trang Quyền chia sẻ.";
+  return {lines,consent};
+}

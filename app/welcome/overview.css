@@ -69,8 +69,10 @@ header{gap:22px}
 #headline{text-wrap:balance}
 .panel{padding:16px 24px;scroll-margin-top:14px}
 .heading{justify-content:space-between;margin-bottom:5px}
-#more{color:var(--primary);font-weight:850;font-size:14px;gap:6px}
-#more i{width:17px}
+#more,#bankConsent{color:var(--primary);font-weight:850;font-size:14px;gap:6px;display:flex;align-items:center}
+#more i,#bankConsent i{width:17px}
+#bank strong{display:block;font-size:19px;color:var(--ink);margin:4px 0}
+#bank .badge{display:inline-block;margin-left:8px;padding:1px 8px;font-size:12px}
 .row{display:grid;width:100%;align-items:center;text-align:left;grid-template-columns:36px minmax(0,1.9fr) minmax(150px,1fr) minmax(120px,.65fr) 20px;gap:15px;border-top:1px solid var(--line);padding:15px 0}
 .badge{padding:4px 0;text-align:center;border-radius:9px;background:#dcf7ef;color:#076550;font-weight:900;font-size:14px}
 .P1{background:#ffe2e7;color:#ab2d46}

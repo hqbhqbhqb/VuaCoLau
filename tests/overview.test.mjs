@@ -1,7 +1,7 @@
 // node --test tests/overview.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import {guidance, reportNotes, tiles, value} from "../app/welcome/guide.js";
+import {bankCard, guidance, reportNotes, tiles, value} from "../app/welcome/guide.js";
 
 const metric = value => ({value, unit:"đ", status:value == null ? "missing_data" : "available"});
 function sample(){
@@ -87,4 +87,23 @@ test("Thiếu số liệu không biến thành kết luận không mất phí ho
     assert.match(note,/chưa|thiếu/);
     assert.doesNotMatch(note,/0 đ|NaN|undefined/);
   }
+});
+
+test("Thẻ ngân hàng: chưa đồng ý thì ngân hàng chưa nhận, tiền lạ chỉ là việc cần xem",()=>{
+  const line = (v,records,extra={}) => ({...metric(v),records,formula:"công thức",...extra});
+  const data = {consent_active:false,signals:{
+    refunds:line(20,1,{unit:"%",amount_vnd:50000}),
+    chargebacks:line(150000,1),
+    unmatched_payments:line(0,0),
+    owner_topups:line(5000000,1),
+    unknown_credits:line(null,0),
+  }};
+  const card = bankCard(data);
+  assert.match(card.consent,/chưa nhận.*Quyền chia sẻ/);
+  assert.equal(card.lines[0].value,"20% · 50.000 đ");
+  assert.equal(card.lines[1].source,"Từ 1 dòng sao kê");
+  assert.equal(card.lines[4].value,"Thiếu dữ liệu");
+  assert.deepEqual(card.lines.filter(l=>l.review).map(l=>l.key),["owner_topups"]);
+  for(const l of card.lines) assert.doesNotMatch(l.label+l.note,/rửa tiền|gian lận|AML/i);
+  assert.match(bankCard({...data,consent_active:true}).consent,/đã đồng ý/);
 });

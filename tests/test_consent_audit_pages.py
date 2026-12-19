@@ -62,6 +62,19 @@ def component(monkeypatch):
 
 
 @pytest.mark.data
+def test_overview_bank_card_follows_consent(rapi, component):
+    props, _ = component
+    at = _run("1_Tong_quan.py", "owner")
+    assert not at.exception
+    bank = props["bankSignals"]
+    assert bank == rapi.bank_signals("MCH-018") and not bank["consent_active"]
+    rapi.record_consent("MCH-018", "Chủ shop MCH-018")
+    at.run()
+    assert not at.exception and props["bankSignals"]["consent_active"]
+    assert props["bankSignals"]["signals"] == bank["signals"]
+
+
+@pytest.mark.data
 def test_share_locked_until_owner_consents(rapi, component):
     props, click = component
     at = _run("7_Dong_y.py", "owner")

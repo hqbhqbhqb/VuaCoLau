@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from mra import config, loader, pipeline
-from mra.analyze import merchant_kpis
+from mra.analyze import bank_signals, merchant_kpis
 from mra.evaluate.classifier import aging_bucket
 from mra.types import CaseResult, ScopeError
 
@@ -297,6 +297,103 @@ def test_partial_classification_and_tooltips(sample):
             for m in metric.values() if key == "ageing" else [metric]:
                 assert m["formula"] and m["unit"]
                 assert {"value", "numerator", "denominator", "status", "reason"} <= m.keys()
+
+
+def _with_bank_records(ds):
+    """A có hoàn tiền, ghi nợ thẻ, tiền chủ nạp, tiền lạ, payment gắn nhầm đơn; B có số rất lớn."""
+    contracts = ds.records("merchant_provider_contracts")
+    card = {**contracts[0], "method_code": "CARD", "provider_code": "CARDCO", "contract_id": "C2"}
+    refunds = [
+        dict(refund_id="r1", order_id="x", merchant_id="A", status="completed", amount_vnd=50_000),
+        dict(refund_id="r2", order_id="y", merchant_id="A", status="failed", amount_vnd=70_000),
+        dict(refund_id="r3", order_id="z", merchant_id="B", status="completed", amount_vnd=999),
+    ]
+    lines = [
+        ("A", "A", 5_000_000, "11-02"),  # chính chủ A nạp
+        ("A", "Người lạ", 300_000, "11-03"),  # không rõ nguồn
+        ("A", "CARDCO", -150_000, "11-04"),  # ghi nợ tranh chấp thẻ
+        ("A", "BANK", 1_000, "11-30"),  # lãi, không phải tín hiệu
+        ("A", "A", 7, "12-03"),  # sau ngày chốt
+        ("B", "B", 80_000_000, "11-02"),
+        ("B", "Người lạ", 1, "11-03"),
+    ]
+    bank = pd.DataFrame(
+        [
+            dict(
+                merchant_id=m,
+                statement_line_id=f"s{i}",
+                counterparty=party,
+                end_to_end_id=None,
+                booking_date=date.fromisoformat("2026-" + day),
+                amount_vnd=amount,
+            )
+            for i, (m, party, amount, day) in enumerate(lines)
+        ]
+    )
+    # OMS gắn payment m vào đơn a, mã cổng lại thuộc đơn b.
+    moved = dict(
+        merchant_id="A",
+        provider_code="P",
+        order_id="a",
+        provider_order_ref="b",
+        payment_id="m",
+        provider_txn_id="m",
+        method_code="TRANSFER",
+        completed_at=datetime(2026, 12, 1),
+        amount_vnd=123_000,
+        status="success",
+    )
+    return ds.replace(
+        merchant_provider_contracts=pd.DataFrame([*contracts, card]),
+        refunds=pd.DataFrame(refunds),
+        bank_statement=pd.concat([ds.bank_statement, bank], ignore_index=True),
+        payments=pd.concat([ds.payments, pd.DataFrame([moved])], ignore_index=True),
+    )
+
+
+def test_bank_signals_explain_each_number(sample):
+    ds, cases = sample
+    ds = _with_bank_records(ds)
+    mapping = replace(_case("a", "ORDER_MAPPING_ERROR"), order_ids=("a", "b"), evidence_ids=("m",))
+    out = bank_signals(ds, [mapping, *cases], "A")
+    s = out["signals"]
+    assert (s["refunds"]["value"], s["refunds"]["records"], s["refunds"]["amount_vnd"]) == (
+        20,
+        1,
+        50_000,
+    )
+    assert (s["refunds"]["numerator"], s["refunds"]["denominator"]) == (1, 5)
+    assert (s["chargebacks"]["value"], s["chargebacks"]["records"]) == (150_000, 1)
+    assert (s["unmatched_payments"]["value"], s["unmatched_payments"]["records"]) == (123_000, 1)
+    assert (s["owner_topups"]["value"], s["owner_topups"]["records"]) == (5_000_000, 1)
+    assert (s["unknown_credits"]["value"], s["unknown_credits"]["records"]) == (300_000, 1)
+    json.dumps(out, allow_nan=False)
+    assert all(m["formula"] and m["source"] and m["status"] == "available" for m in s.values())
+    # Chỉ ca của engine mới biến xung đột mapping thành tín hiệu.
+    assert bank_signals(ds, cases, "A")["signals"]["unmatched_payments"]["records"] == 0
+
+
+def test_bank_signals_never_show_another_merchant(sample):
+    ds, cases = sample
+    ds = _with_bank_records(ds)
+    foreign = replace(_case("a", "ORDER_MAPPING_ERROR"), merchant_id="B", evidence_ids=("m",))
+    a = bank_signals(ds, [foreign, *cases], "A")["signals"]
+    assert a["unmatched_payments"]["value"] == 0
+    assert a["owner_topups"]["value"] == 5_000_000
+    b = bank_signals(ds, [], "B")["signals"]
+    assert b["refunds"]["records"] == 0 and b["refunds"]["status"] == "missing_data"
+    assert (b["owner_topups"]["value"], b["unknown_credits"]["value"]) == (80_000_000, 1_000_000)
+    assert b["chargebacks"]["value"] == 0
+    with pytest.raises(ScopeError):
+        bank_signals(ds, cases, "unknown")
+
+
+def test_bank_signals_without_statement_are_missing(sample):
+    ds, cases = sample
+    empty = ds.bank_statement.iloc[0:0]
+    s = bank_signals(ds.replace(bank_statement=empty), cases, "A")["signals"]
+    for key in ("chargebacks", "owner_topups", "unknown_credits"):
+        assert s[key]["value"] is None and s[key]["status"] == "missing_data"
 
 
 @pytest.fixture(scope="module")

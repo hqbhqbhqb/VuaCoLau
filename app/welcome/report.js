@@ -79,7 +79,7 @@ export function showReport(active, kpis){
     hero.prepend(model);
     hero.append($("motion"));
   }
-  for (const id of ["hero","tiles","note","work"]) $(id).hidden = active;
+  for (const id of ["hero","tiles","note","work","bank"]) $(id).hidden = active;
   $("finance").hidden = $("companion").hidden = !active;
   document.body.classList.toggle("reporting",active);
   $("pageTitle").textContent = active ? "Báo cáo" : "Tổng quan";
