@@ -4,6 +4,8 @@
 - Ca cần người xem lại thì hiện cờ và phần bằng chứng còn thiếu.
 - Dải "đường đi của tiền": Đơn → Thu tiền/COD → Settlement → Sao kê → Sổ. Đơn chuyển khoản chưa
   gắn được báo có thì cột Sao kê hiện các dòng báo có ứng viên.
+- Yêu cầu hỗ trợ (ticket vận hành) của các đơn trong ca, đã che PII (EXT-03). Ca còn đề xuất chờ
+  duyệt mà đã có ticket mở thì nhắc cập nhật ticket đó thay vì tạo yêu cầu đòi tiền trùng.
 - Đề xuất + nháp; chọn người duyệt theo luật 03 §5.5 (``api.eligible_approvers``) → trạng thái +
   nhật ký audit. Không có nút "thực hiện".
 - Mọi dữ liệu lấy qua ``mra.api`` kèm ``merchant_id``; trang không đọc SQLite trực tiếp.
@@ -209,6 +211,40 @@ else:
         st.caption("Bằng chứng AI đề nghị người duyệt kiểm thêm: " + " · ".join(labels))
     for question in result["questions_for_human"]:
         st.text(question)
+
+# ---------------------------------------------------------------------------
+# Yêu cầu hỗ trợ (ops_tickets) của các đơn trong ca
+# ---------------------------------------------------------------------------
+st.markdown("#### Yêu cầu hỗ trợ liên quan")
+TICKET_STATUS = {"open": "Đang mở", "closed": "Đã đóng"}
+tickets = api.case_tickets(order_id, merchant_id)
+if not tickets:
+    st.caption("Chưa có yêu cầu hỗ trợ nào cho đơn của ca này.")
+else:
+    open_action = any(a["status"] in api.OPEN_STATUSES for a in case["actions"])
+    if open_action and any(t["status"] != "closed" for t in tickets):
+        st.info(
+            "Đơn này đã có yêu cầu hỗ trợ đang mở. Hãy cập nhật yêu cầu đó, "
+            "không tạo thêm yêu cầu đòi tiền trùng."
+        )
+    st.dataframe(
+        [
+            {
+                "Mã": t["ticket_id"],
+                "Đơn": t["order_id"],
+                "Trạng thái": TICKET_STATUS.get(t["status"], t["status"]),
+                "Đội xử lý": TEAMS.get(t["assigned_team"], t["assigned_team"]),
+                "Vấn đề": t["symptom"],
+                "Số tiền đề nghị": vnd(t["amount_claimed_vnd"]),
+                "Ghi chú gần nhất": t["latest_note"],
+                "Mở ngày": _d(t["opened_at"]),
+                "Cập nhật": _d(t["updated_at"]),
+            }
+            for t in tickets
+        ],
+        hide_index=True,
+        width="stretch",
+    )
 
 # ---------------------------------------------------------------------------
 # Đề xuất + duyệt
