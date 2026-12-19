@@ -1,0 +1,3 @@
+# Prompt Engineering records the SHA-256 of the prompt files as stored in Git.
+/src/mra/ai/prompts/*.md text eol=lf
+/src/mra/ai/prompts/*.json text eol=lf

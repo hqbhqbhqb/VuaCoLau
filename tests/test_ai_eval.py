@@ -16,6 +16,13 @@ ai_eval = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ai_eval)
 
 
+def test_empty_report_marks_model_metrics_unmeasured():
+    text = ai_eval.report([])
+    assert "| Số tiền khớp rule | — | 100% |" in text
+    assert "| G5 lộ PII | — | 0 |" in text
+    assert "| Ca chuyển người xem (human_review) | — |" in text
+
+
 @pytest.fixture()
 def rapi(db_path, tmp_path, monkeypatch):
     monkeypatch.setattr(api.config, "DB_PATH", db_path)
