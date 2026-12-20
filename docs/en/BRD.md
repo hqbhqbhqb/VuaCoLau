@@ -465,7 +465,7 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 
 Problem (§1.3) → requirement (§4) → feature (file · function on `main`) → test → evidence. Video timestamps will be filled in once VID-02 exists.
 
-| Problem | Requirement | Feature | Test | Evidence |
+| Problem | Req. | Feature | Test | Evidence |
 |---|---|---|---|---|
 | P1 | BR-01 | `forecast.py` · `forecast_order`, `contract_money`, `payout_dates`; `contracts.py` · `fee`, `select_card_rail`; `calendar.py` · `base_date`, `grace_end` | `test_forecast.py`, `test_practice_set.py`, `test_contracts.py`, `test_calendar.py` | 50/50 practice orders; oracle `edge_cases.yaml` E01–E28; METHOD §1.2 |
 | P2, P4 | BR-02 | `linking.py` · `build_links`; `evaluate/rules_payment.py`, `rules_cod.py`, `rules_fees_books.py`, `rules_bank_cash_mkt.py` · `signals` | `test_linking.py`, `test_rules_*.py`, `test_pipeline.py::test_code_sets_match_independent_recount` | `signal_counts.yaml` |
