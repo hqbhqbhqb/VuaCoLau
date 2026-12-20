@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframe v0 · Tiền Về (working name) · 7 screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: 420mm 297mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #d9d9d9; font-family: "Be Vietnam Pro", system-ui, sans-serif; color: #1f1f1f; font-size: 14px; line-height: 1.45; }
+  .page { width: 1587px; height: 1122px; margin: 24px auto; background: #fff; padding: 36px 40px; display: grid; grid-template-columns: 1fr 360px; grid-template-rows: auto 1fr; gap: 20px 28px; page-break-after: always; break-after: page; overflow: hidden; }
+  @media print { body { background: #fff; } .page { margin: 0; } }
+  .page > header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 16px; border-bottom: 2px solid #1f1f1f; padding-bottom: 10px; }
+  .page > header .no { font-size: 15px; font-weight: 700; border: 2px solid #1f1f1f; border-radius: 999px; padding: 2px 12px; }
+  .page > header h1 { font-size: 26px; margin: 0; }
+  .page > header .sub { color: #555; margin-left: auto; font-size: 13px; }
+
+  /* Browser frame */
+  .frame { border: 2px solid #1f1f1f; border-radius: 10px; overflow: hidden; height: 978px; display: flex; flex-direction: column; }
+  .chrome { height: 30px; border-bottom: 2px solid #1f1f1f; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #efefef; flex: none; }
+  .chrome i { width: 10px; height: 10px; border: 1.5px solid #1f1f1f; border-radius: 50%; }
+  .chrome span { margin-left: 12px; font-size: 12px; color: #555; border: 1.5px solid #999; border-radius: 6px; padding: 1px 10px; flex: 1; max-width: 420px; }
+  .app { flex: 1; display: grid; grid-template-columns: 232px 1fr; min-height: 0; }
+  .app.full { grid-template-columns: 1fr; }
+  .sidebar { border-right: 2px solid #1f1f1f; padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; background: #f6f6f6; }
+  .sidebar .brand { font-weight: 700; font-size: 16px; padding: 4px 8px 12px; border-bottom: 1.5px dashed #999; margin-bottom: 6px; }
+  .nav { display: flex; align-items: center; gap: 8px; padding: 9px 8px; border: 1.5px solid transparent; border-radius: 8px; font-weight: 600; }
+  .nav.on { border-color: #1f1f1f; background: #fff; }
+  .nav .count { margin-left: auto; border: 1.5px solid #1f1f1f; border-radius: 999px; padding: 0 8px; font-size: 12px; }
+  .sidebar .bottom { margin-top: auto; }
+  .main { display: flex; flex-direction: column; min-height: 0; }
+  .topbar { border-bottom: 2px solid #1f1f1f; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .topbar .shop { font-weight: 700; font-size: 16px; }
+  .seg { display: inline-flex; border: 2px solid #1f1f1f; border-radius: 8px; overflow: hidden; font-weight: 600; font-size: 13px; }
+  .seg b { padding: 5px 10px; } .seg b.on { background: #1f1f1f; color: #fff; }
+  .safe { width: 100%; border: 1.5px dashed #1f1f1f; border-radius: 6px; padding: 4px 10px; font-size: 13px; }
+  .content { padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+
+  /* Lo-fi blocks */
+  .box { border: 2px solid #1f1f1f; border-radius: 8px; padding: 10px 12px; }
+  .box.soft { border-style: dashed; }
+  .row { display: flex; gap: 12px; } .row > * { flex: 1; min-width: 0; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: stretch; }
+  .ic { width: 24px; height: 24px; border: 1.5px solid #1f1f1f; border-radius: 6px; flex: none;
+        background: linear-gradient(45deg, transparent 47%, #1f1f1f 48%, #1f1f1f 52%, transparent 53%), linear-gradient(-45deg, transparent 47%, #1f1f1f 48%, #1f1f1f 52%, transparent 53%); }
+  .ic.lg { width: 44px; height: 44px; }
+  .h2 { font-size: 20px; font-weight: 700; margin: 0; }
+  .h3 { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+  .lbl { font-size: 12px; font-weight: 600; color: #444; }
+  .big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .huge { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .muted { color: #555; font-size: 13px; }
+  .cur { font-size: .6em; font-weight: 600; }
+  .layer .muted { font-size: 12px; }
+  .tag { display: inline-block; border: 1.5px solid #1f1f1f; border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 600; margin-right: 4px; }
+  .tag.solid { background: #1f1f1f; color: #fff; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; border: 2px solid #1f1f1f; border-radius: 8px; padding: 7px 14px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .btn.pri { background: #1f1f1f; color: #fff; }
+  .btn.off { border-style: dashed; color: #777; }
+  .input { border: 2px solid #1f1f1f; border-radius: 6px; padding: 6px 10px; color: #777; font-size: 13px; }
+  .line { height: 9px; background: #d6d6d6; border-radius: 4px; margin: 6px 0; }
+  .line.s { width: 55%; } .line.m { width: 75%; }
+  .layer { border: 2px dashed #1f1f1f; border-radius: 8px; padding: 12px; position: relative; }
+  .layer::before { content: "\"Full view\" layer"; position: absolute; top: -10px; left: 10px; background: #fff; padding: 0 6px; font-size: 11px; font-weight: 700; }
+  .task { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; border: 2px solid #1f1f1f; border-radius: 8px; padding: 10px 12px; }
+  .num { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #1f1f1f; display: grid; place-items: center; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1.5px solid #1f1f1f; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #efefef; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .step { border: 2px solid #1f1f1f; border-radius: 8px; padding: 8px 10px; position: relative; font-size: 13px; }
+  .step .st { font-weight: 700; }
+  .step + .step::before { content: "→"; position: absolute; left: -15px; top: 40%; font-weight: 700; }
+  .tl { border-left: 2px solid #1f1f1f; margin-left: 8px; padding-left: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .tl div { position: relative; } .tl div::before { content: ""; position: absolute; left: -21px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #1f1f1f; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  .toggle i { width: 34px; height: 18px; border: 2px solid #1f1f1f; border-radius: 999px; position: relative; flex: none; } .toggle i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #1f1f1f; }
+
+  /* Notes column */
+  .notes { display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; }
+  .notes h3 { font-size: 14px; margin: 0 0 4px; border-bottom: 1.5px solid #1f1f1f; padding-bottom: 3px; }
+  .notes ul { margin: 0; padding-left: 18px; } .notes li { margin: 2px 0; }
+  .notes code, .cover code { font-size: 12px; background: #f0f0f0; padding: 0 4px; border-radius: 4px; }
+
+  /* Cover */
+  .page.cover { display: flex; flex-direction: column; justify-content: center; padding: 80px 120px; }
+  .cover h1 { font-size: 54px; margin: 0 0 8px; }
+  .cover .flow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 36px 0; font-weight: 700; font-size: 18px; }
+  .cover .flow .box { padding: 14px 18px; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="page cover">
+  <div class="muted" style="font-size:16px">Wireframe v0 · lo-fi · 12/12/2026</div>
+  <h1>Tiền Về <span style="font-weight:400;font-size:28px">(working name) · Merchant Revenue Assurance Agent</span></h1>
+  <p style="font-size:18px;max-width:1100px">The 7 MVP screens per plan 01 §A.6, built with Streamlit. Main users: older owners of household businesses with no accountant of their own. Each screen lists: data shown, action buttons, roles that can see it, and how to build it in Streamlit.</p>
+  <div class="flow">
+    <div class="box">1 · Choose role and shop</div>→
+    <div class="box">2 · Today</div>→
+    <div class="box">3 · To do</div>→
+    <div class="box">4 · Case detail</div>→
+    <div class="box">6 · Pending approval and log</div>
+  </div>
+  <div class="flow" style="margin-top:0">
+    <div class="box soft">5 · Payment channels and VPBank</div>
+    <div class="box soft">7 · Verified revenue and consent</div>
+    <span class="muted" style="font-weight:400">(opened from the sidebar)</span>
+  </div>
+  <div class="grid3" style="max-width:1200px">
+    <div class="box"><div class="h3">Principle 1: plain words first</div>Titles like "J&T collected the customer's money but has not paid it to you". Technical codes and record IDs sit in the "Full view" layer.</div>
+    <div class="box"><div class="h3">Principle 2: most urgent on top</div>Customer money always comes first, then money at risk, books to fix; money in transit only says "nothing to do".</div>
+    <div class="box"><div class="h3">Principle 3: proposals only</div>The reassurance line is always shown. No "execute" button. Approval by name; over VND 1,000,000 or a books change needs a 2nd person, different from the 1st.</div>
+  </div>
+  <p class="muted" style="margin-top:36px;font-size:14px">Figures in this wireframe are ILLUSTRATIVE (shop "Trà Bà Hạnh"), not competition data. The real app gets figures through <code>mra.api</code> for the selected merchant.</p>
+</section>
+
+<!-- 1. CHOOSE ROLE -->
+<section class="page">
+  <header><span class="no">Screen 1</span><h1>"Chọn vai trò và cửa hàng" (Choose role and shop)</h1><span class="sub">app/Home.py · UI-01</span></header>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>localhost:8501</span></div>
+    <div class="app full"><div class="main">
+      <div class="content" style="align-items:center;justify-content:center;gap:22px;padding:40px;flex:1">
+        <div style="text-align:center"><div class="ic lg" style="margin:0 auto 10px"></div><div class="huge">Tiền Về</div><div class="muted" style="font-size:15px">Has all the shop's money arrived, who owes it, what to do today</div></div>
+        <div class="h2">Who are you?</div>
+        <div style="width:900px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
+          <div class="box" style="border-width:3px"><div class="ic lg"></div><div class="h2" style="margin-top:8px">Shop owner</div><div class="muted">See incoming money, approve to-dos</div><div class="tag solid" style="margin-top:8px">selected</div></div>
+          <div class="box"><div class="ic lg"></div><div class="h2" style="margin-top:8px">Accountant</div><div class="muted">See details, formulas, log</div></div>
+          <div class="box"><div class="ic lg"></div><div class="h2" style="margin-top:8px">Approver</div><div class="muted">Approve own team's proposals</div><div class="lbl" style="margin-top:6px">Owner team</div><div class="input">Shipping operations ▾</div></div>
+          <div class="box"><div class="ic lg"></div><div class="h2" style="margin-top:8px">Bank staff</div><div class="muted">See verified revenue once the shop owner consents</div></div>
+        </div>
+        <div style="width:900px"><div class="lbl">Shop</div><div class="input" style="color:#1f1f1f;font-weight:600">Trà Bà Hạnh · household business ▾</div></div>
+        <div class="btn pri" style="font-size:16px;padding:12px 28px">Go in →</div>
+        <div class="safe" style="width:900px;text-align:center">Customer names and phone numbers are always masked. Every following page shows only the selected shop's data.</div>
+      </div>
+    </div></div>
+  </div>
+  <aside class="notes">
+    <div><h3>Data shown</h3><ul><li>4 roles with a one-line description: Shop owner, Accountant, Approver, bank RM</li><li>Approver: list of 6 owner teams</li><li>Shop list by permission (a shop owner sees only their own shop)</li></ul></div>
+    <div><h3>Action buttons</h3><ul><li>Pick role (4 large cards)</li><li>Approver: must pick an owner team; other roles pick no team</li><li>Pick shop</li><li>"Go in" → Screen 2</li></ul></div>
+    <div><h3>Roles that can see it</h3><ul><li>All</li></ul></div>
+    <div><h3>Rules</h3><ul><li>Changing shop clears the old state</li><li>Every later query carries the selected <code>merchant_id</code> [UI-01]</li><li>Role sets the default mode: shop owner "Simple view", accountant "Full view"</li></ul></div>
+    <div><h3>Build in Streamlit</h3><ul><li><code>st.columns(4)</code> + 4 tall <code>st.button</code> or <code>st.container(border=True)</code></li><li><code>st.selectbox</code> for shop</li><li>Store in <code>st.session_state</code></li></ul></div>
+  </aside>
+</section>
+
+<!-- 2. TODAY -->
+<section class="page">
+  <header><span class="no">Screen 2</span><h1>"Hôm nay" (Today) · shop overview</h1><span class="sub">app/pages/1_Tong_quan.py · UI-02, UI-03</span></header>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>localhost:8501/Tong_quan</span></div>
+    <div class="app"><nav class="sidebar" data-on="home"></nav><div class="main"><div class="topbar" data-mode="simple"></div>
+      <div class="content">
+        <div><div class="h2" style="font-size:24px">Today you have 3 things to check</div><div class="muted">Figures as of end of 02/12/2026</div></div>
+        <div class="grid4">
+          <div class="box"><div class="row" style="align-items:center"><div class="ic" style="flex:none"></div><b>Customer money</b></div><div class="big"><span class="cur">VND</span> 753,312</div><div class="muted">1 customer charged twice, needs refund</div><div class="tag solid">Do first</div></div>
+          <div class="box"><div class="row" style="align-items:center"><div class="ic" style="flex:none"></div><b>Money at risk</b></div><div class="big"><span class="cur">VND</span> 521,200</div><div class="muted">2 items to claim</div></div>
+          <div class="box"><div class="row" style="align-items:center"><div class="ic" style="flex:none"></div><b>Books to fix</b></div><div class="big"><span class="cur">VND</span> 245,000</div><div class="muted">1 item not matched to order</div></div>
+          <div class="box soft"><div class="row" style="align-items:center"><div class="ic" style="flex:none"></div><b>Money in transit</b></div><div class="big"><span class="cur">VND</span> 1,284,000</div><div class="muted">6 items, still on time</div><div class="tag">Nothing to do</div></div>
+        </div>
+        <div class="h3" style="font-size:17px;margin-top:4px">3 things to do today</div>
+        <div class="task"><div class="num">1</div><div><span class="tag solid">Customer money</span><b style="font-size:15px">Refund the customer charged twice · VND 760,000</b><div class="muted">Priority 1 · needs 1 approver</div></div><div class="btn pri">View and approve</div></div>
+        <div class="task"><div class="num">2</div><div><span class="tag">Money at risk</span><b style="font-size:15px">Claim COD money from J&T for order ORD-10482 · VND 501,200</b><div class="muted">16 days late · needs 1 approver</div></div><div class="btn pri">View and approve</div></div>
+        <div class="task"><div class="num">3</div><div><span class="tag">Books to fix</span><b style="font-size:15px">Post the VND 245,000 transfer to the right order ORD-10533</b><div class="muted">Needs 2 approvers because the books change</div></div><div class="btn">View</div></div>
+        <div class="box soft" style="display:flex;align-items:center;gap:10px"><div class="ic"></div><b>6 items arriving on time, nothing to do</b><div class="btn" style="margin-left:auto">View</div></div>
+        <div class="layer"><div class="h3">Detailed figures (each metric has a formula and denominator)</div>
+          <div class="grid4" style="font-size:12px">
+            <div class="box">Match rate<div class="big" style="font-size:19px">92.6%</div><span class="muted">50/54 orders due</span></div>
+            <div class="box">Fees and deductions<div class="big" style="font-size:19px">1.8%</div><span class="muted">1,152,000 / VND 64,000,000</span></div>
+            <div class="box">Payout speed<div class="big" style="font-size:19px">2.6 days</div><span class="muted">average, paid orders</span></div>
+            <div class="box">Open differences<div class="big" style="font-size:19px">4 items</div><span class="muted">VND 1,519,512</span></div>
+            <div class="box">Ageing<div class="muted">0–7 days: 0 · 8–30: 2 · over 30: 0</div></div>
+            <div class="box">Non-sales<div class="big" style="font-size:19px"><span class="cur">VND</span> 30,000,000</div><span class="muted">owner capital 15/11, separated</span></div>
+            <div class="box soft">Cash at counter<div class="big" style="font-size:19px">Missing data</div><span class="muted">no cash count sheet yet</span></div>
+            <div class="box soft">By channel<div class="muted">full table on Screen 5</div></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+  <aside class="notes">
+    <div><h3>Data shown</h3><ul><li>4 money tiles: customer money, money at risk, books to fix, money in transit (ordered by urgency)</li><li>3 most urgent items by priority P1→P5</li><li>Reassurance line: number of items arriving on time</li><li>Full layer: Analyze KPIs [Case §6.2]: match rate, effective fees and deductions, payout speed, open differences, ageing, non-sales money separated, "missing data" status</li></ul></div>
+    <div><h3>Action buttons</h3><ul><li>"View and approve" → Screen 4 for that case</li><li>"View" → Screen 3 pre-filtered</li><li>Simple view / Full view switch</li></ul></div>
+    <div><h3>Roles that can see it</h3><ul><li>Shop owner: simple by default</li><li>Accountant: full by default</li><li>RM: only after consent (Screen 7)</li></ul></div>
+    <div><h3>Build in Streamlit</h3><ul><li><code>st.columns(4)</code> + <code>st.container(border=True)</code> + <code>st.metric</code></li><li>Each item: <code>st.container(border=True)</code> + <code>st.columns([1,8,3])</code> + <code>st.button</code></li><li>Full layer: <code>st.expander</code> or driven by <code>st.toggle</code> in the top bar</li></ul></div>
+  </aside>
+</section>
+
+<!-- 3. QUEUE -->
+<section class="page">
+  <header><span class="no">Screen 3</span><h1>"Việc cần xử lý" (To do) · exception queue</h1><span class="sub">app/pages/2_Ngoai_le.py · UI-04</span></header>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>localhost:8501/Ngoai_le</span></div>
+    <div class="app"><nav class="sidebar" data-on="queue"></nav><div class="main"><div class="topbar" data-mode="simple"></div>
+      <div class="content">
+        <div><div class="h2" style="font-size:24px">To do</div><div class="muted">4 differences · customer money always on top</div></div>
+        <div class="row" style="align-items:flex-end;flex-wrap:wrap">
+          <div><div class="lbl">Type</div><div class="input">All ▾</div></div>
+          <div><div class="lbl">Handling team</div><div class="input">All ▾</div></div>
+          <div><div class="lbl">Days late</div><div class="input">All ▾</div></div>
+          <div style="flex:1.4"><span class="toggle"><i></i>Also show items arriving on time (6)</span></div>
+        </div>
+        <table>
+          <tr><th>Priority</th><th>Type</th><th>What</th><th class="n">Amount</th><th>Late</th><th>Handled by</th><th></th></tr>
+          <tr><td><span class="tag solid">1</span></td><td>Customer money</td><td><b>Customer charged twice via QR</b><br><span class="muted">ORD-10391 · 3 proposals</span></td><td class="n"><b>VND 753,312</b></td><td>—</td><td>Payments</td><td><span class="btn pri">View</span></td></tr>
+          <tr><td><span class="tag">2</span></td><td>Money at risk</td><td><b>J&T collected the money but has not paid it to you</b><br><span class="muted">ORD-10482 · waybill JNT-88231470</span></td><td class="n"><b>VND 501,200</b></td><td>16 days</td><td>Delivery operations</td><td><span class="btn pri">View</span></td></tr>
+          <tr><td><span class="tag">2</span></td><td>Money at risk</td><td><b>GHTK charged a higher fee than the contract</b><br><span class="muted">ORD-10377</span></td><td class="n"><b>VND 20,000</b></td><td>9 days</td><td>Delivery operations</td><td><span class="btn pri">View</span></td></tr>
+          <tr><td><span class="tag">4</span></td><td>Books to fix</td><td><b>VND 245,000 transfer not posted to an order</b><br><span class="muted">ORD-10533 · customer sent no transfer memo</span></td><td class="n"><b>VND 245,000</b></td><td>—</td><td>Bank reconciliation</td><td><span class="btn pri">View</span></td></tr>
+          <tr style="color:#777"><td colspan="7"><i>Hidden by default:</i> 6 items arriving on time, each with "recheck on …". Turn on the switch to see them.</td></tr>
+        </table>
+        <div class="box soft"><b>When empty:</b> "Nothing to handle. Money arrived in full and on time." (the empty state must have a message)</div>
+      </div>
+    </div></div>
+  </div>
+  <aside class="notes">
+    <div><h3>Data shown</h3><ul><li>All of the shop's exception cases: priority, type (plain words), what, amount, days late, team</li><li>Sort: P1→P5, then amount, then days late</li><li>Full layer adds root-cause code (COD_NOT_REMITTED…) and record ID columns</li></ul></div>
+    <div><h3>Action buttons</h3><ul><li>3 filters: type, team, days late</li><li>Switch to show money in transit (off by default)</li><li>"View" → Screen 4</li></ul></div>
+    <div><h3>Roles that can see it</h3><ul><li>Shop owner, accountant</li><li>RM: no</li></ul></div>
+    <div><h3>Build in Streamlit</h3><ul><li><code>st.selectbox</code> × 3 + <code>st.toggle</code></li><li>List: <code>st.dataframe</code> with row selection, or one <code>st.container(border=True)</code> per case (easier to read for older users)</li></ul></div>
+  </aside>
+</section>
+
+<!-- 4. CASE DETAIL -->
+<section class="page">
+  <header><span class="no">Screen 4</span><h1>"Chi tiết ca" (Case detail): ORD-10482</h1><span class="sub">app/pages/3_Chi_tiet_ca.py · DEV-07, DEV-14</span></header>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>localhost:8501/Chi_tiet_ca?order=ORD-10482</span></div>
+    <div class="app"><nav class="sidebar" data-on="queue"></nav><div class="main"><div class="topbar" data-mode="full"></div>
+      <div class="content" style="gap:8px">
+        <div class="muted">← To do</div>
+        <div><div class="h2" style="font-size:22px">J&T collected the customer's money but has not paid it to you</div><span class="tag">Money at risk</span><span class="tag">Priority P2</span><span class="tag">Delivery operations</span><span class="tag" style="border-style:dashed">COD_NOT_REMITTED</span></div>
+        <div class="grid4">
+          <div class="box"><span class="lbl">To claim</span><div class="huge" style="font-size:30px"><span class="cur">VND</span> 501,200</div></div>
+          <div class="box"><span class="lbl">Late</span><div class="big">16 days</div></div>
+          <div class="box"><span class="lbl">Due date</span><div class="big">13/11/2026</div><span class="muted">grace until 16/11</span></div>
+          <div class="box"><span class="lbl">Approval needed</span><div class="big">1 person</div><span class="muted">under VND 1,000,000, no books change</span></div>
+        </div>
+        <div class="h3">Money path</div>
+        <div class="grid5" style="gap:16px">
+          <div class="step"><div class="st">✓ Customer orders</div><span class="muted">(Order)</span><div>VND 520,000</div><div class="muted">ORD-10482 · 04/11</div></div>
+          <div class="step"><div class="st">✓ Shipper collects</div><span class="muted">(Payment)</span><div>VND 520,000</div><div class="muted">PAY-20871 · 05/11</div></div>
+          <div class="step" style="border-width:3px"><div class="st">✗ Shipper pays out</div><span class="muted">(Settlement)</span><div>none yet</div><div class="muted">no remittance report</div></div>
+          <div class="step" style="border-width:3px"><div class="st">✗ Money reaches account</div><span class="muted">(Statement)</span><div>none yet</div><div class="muted">VND 0 received</div></div>
+          <div class="step"><div class="st">⚠ Booking</div><span class="muted">(Books)</span><div>open receivable VND 501,200</div><div class="muted">pending</div></div>
+        </div>
+        <div class="row" style="gap:14px">
+          <div style="flex:1.25;display:flex;flex-direction:column;gap:10px">
+            <div class="box"><div class="h3">Why VND 501,200?</div><div style="font-size:13px">J&T fee = 520,000 × 1.5% + 11,000 = <b>VND 18,800</b><br>J&T must pay: 520,000 − 18,800 = <b>VND 501,200</b>, by 13/11/2026 at the latest</div></div>
+            <div class="box"><div class="h3">AI assistant explains <span class="tag">AI and rules agree ✓</span></div>
+              <div class="tl"><div>Order delivered 05/11 <span class="tag">SHP-30112</span></div><div>J&T recorded VND 520,000 collected <span class="tag">PAY-20871</span></div><div>05/11–02/12: no J&T remittance report contains this order</div><div>No VND 501,200 credit reached the account</div><div><b>Conclusion: J&T is holding the COD money</b></div></div>
+              <div class="box soft" style="margin-top:8px;font-size:13px">AI suggests: also check J&T's remittance report for the week 16–20/11 <span class="btn" style="padding:3px 10px;margin-left:6px">See more</span></div>
+              <div class="muted" style="margin-top:6px">AI only explains and drafts; amounts are calculated by the rules.</div></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+            <div class="box"><div class="h3">Proposal: ask J&T to pay VND 501,200</div><span class="tag solid">Draft, not sent</span><div class="line"></div><div class="line m"></div><div class="line"></div><div class="line s"></div><div class="btn" style="margin-top:4px">Copy draft</div></div>
+            <div class="box" style="border-width:3px"><div class="h3">Approval (0/1)</div><div class="lbl">Approver name</div><div class="input">Nguyễn Thị Hạnh</div><div class="row" style="margin-top:8px"><div class="btn pri">Approve request</div><div class="btn">Reject</div></div><div class="muted" style="margin-top:6px">After approval: "Ready to send manually. The system does not send it."</div></div>
+          </div>
+        </div>
+        <div class="box soft" style="font-size:13px"><b>Log for this case</b> · 02/12 09:14 System created proposal · 02/12 09:14 AI explained (agrees with rules) · … → see Screen 6</div>
+      </div>
+    </div></div>
+  </div>
+  <aside class="notes">
+    <div><h3>Data shown</h3><ul><li>Plain-words title + type, priority, team; root-cause code in the full layer</li><li>Key figures: to claim / customer money / in transit; days late; due date and grace; number of approvers</li><li>5-step money path (Order → Payment → Settlement → Statement → Books), each step: amount, record ID, status matched / missing / different [v2]</li><li>Calculation per contract</li><li>AI: reasoning steps tied to record IDs, AI–rules agree/disagree label, draft, suggestion to check more evidence</li><li>Approval path and case log</li></ul></div>
+    <div><h3>Action buttons</h3><ul><li>"Approve request", "Reject" (name required)</li><li>"Copy draft"</li><li>"See more" for evidence the AI suggests (EXT-01, show only by default)</li><li>No "execute" button</li></ul></div>
+    <div><h3>Roles that can see it</h3><ul><li>Approver from the owner team: step 1</li><li>Shop owner, chief accountant, service accountant: step 2 (not the step 1 approver or the draft editor)</li><li>RM: no</li></ul></div>
+    <div><h3>Display rules</h3><ul><li>"In transit" case (IN_TRANSIT): replace the "To claim" tile with "In transit VND X · nothing to do yet · recheck on …"</li><li>AI disagrees with rules: label "Needs human review", no quick-approve button</li></ul></div>
+    <div><h3>Build in Streamlit</h3><ul><li><code>st.columns(4)</code> key figures; <code>st.columns(5)</code> + <code>st.container(border=True)</code> for the money path</li><li><code>st.columns([5,4])</code>: AI on the left, proposal + approval <code>st.form</code> on the right</li><li>Draft: <code>st.text_area(disabled=True)</code></li></ul></div>
+  </aside>
+</section>
+
+<!-- 5. CHANNELS -->
+<section class="page">
+  <header><span class="no">Screen 5</span><h1>"Kênh thanh toán" (Payment channels) and VPBank option</h1><span class="sub">app/pages/4_Kenh.py · UI-05, REC-01</span></header>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>localhost:8501/Kenh</span></div>
+    <div class="app"><nav class="sidebar" data-on="channel"></nav><div class="main"><div class="topbar" data-mode="simple"></div>
+      <div class="content">
+        <div><div class="h2" style="font-size:24px">Payment channels</div><div class="muted">Month 11/2026 · 60 orders · VND 64,000,000</div></div>
+        <table>
+          <tr><th>Channel</th><th class="n">Orders</th><th class="n">Revenue</th><th class="n">Fees and deductions</th><th>Money arrives after</th><th class="n">Differences</th></tr>
+          <tr><td>Counter · cash</td><td class="n">20</td><td class="n">VND 14,800,000</td><td class="n">0%</td><td>immediately</td><td class="n">missing data</td></tr>
+          <tr><td>Counter · card</td><td class="n">8</td><td class="n">VND 9,600,000</td><td class="n">1.1%</td><td>1 day</td><td class="n">0</td></tr>
+          <tr><td>QR bank transfer</td><td class="n">12</td><td class="n">VND 13,200,000</td><td class="n">0%</td><td>immediately</td><td class="n">1</td></tr>
+          <tr><td><b>Website · COD (J&T, GHTK)</b></td><td class="n">14</td><td class="n">VND 17,300,000</td><td class="n"><b>5.6%</b></td><td><b>7–10 days</b></td><td class="n"><b>2</b></td></tr>
+          <tr><td>Website · QR gateway and wallet</td><td class="n">6</td><td class="n">VND 9,100,000</td><td class="n">0.88%</td><td>1 day</td><td class="n">1</td></tr>
+        </table>
+        <div class="h3" style="font-size:17px">Suggestions for the shop</div>
+        <div class="grid3">
+          <div class="box" style="border-width:3px"><span class="tag solid">Add</span><div class="h3" style="margin-top:6px">Dynamic per-order QR at delivery</div><div style="font-size:13px">COD costs 5.6% and arrives 7–10 days late. Per-order QR pays immediately and matches the order automatically.</div><div class="muted">Evidence: 2/4 differences are COD</div></div>
+          <div class="box"><span class="tag">Keep</span><div class="h3" style="margin-top:6px">Counter sales (cash, card)</div><div style="font-size:13px">Stable. Record an end-of-day cash count sheet to remove "missing data".</div></div>
+          <div class="box"><span class="tag">Review</span><div class="h3" style="margin-top:6px">QR gateway on the website</div><div style="font-size:13px">1 case of charging a customer twice. Check the configuration or consider changing gateway.</div></div>
+        </div>
+        <div class="box" style="border-width:3px"><div class="row" style="align-items:center"><div class="ic lg" style="flex:none"></div><div style="flex:6"><div class="h3">Closest VPBank option: MerchantQR (dynamic per-order QR)</div><div style="font-size:13px">Compared with suggestion no. 1: same per-order QR collection, money arrives in a VPBank account. Fees and payout time: <span class="tag">ASSUMPTION</span> (no published source yet).</div><div style="font-size:13px"><b>VPBank is better when:</b> the shop receives money into a VPBank account, fees are equal to or lower than what it pays now, money arrives the same day.</div></div><div class="muted" style="flex:2">Source: VPBank service snapshot, read 07/12/2026</div></div></div>
+      </div>
+    </div></div>
+  </div>
+  <aside class="notes">
+    <div><h3>Data shown</h3><ul><li>Current channel table: orders, revenue, effective fees and deductions, payout speed, number of differences</li><li>Suggestion cards: keep / change / add / drop, with reason and evidence</li><li>VPBank card [Case §6.3]: closest service, compared with option no. 1, conditions for VPBank to be better, dated source label or ASSUMPTION</li></ul></div>
+    <div><h3>Action buttons</h3><ul><li>No money actions; view only</li><li>(Optional) "See evidence" for each suggestion</li></ul></div>
+    <div><h3>Roles that can see it</h3><ul><li>Shop owner, accountant</li><li>RM: no. The RM sees only aggregate revenue on Screen 7 while the shop's consent is active; without consent or after revocation it is blocked, with no order detail</li></ul></div>
+    <div><h3>Rules</h3><ul><li>Do not use sandbox contract fees for VPBank</li><li>Honest ranking: VPBank in first place needs evidence like any other option</li></ul></div>
+    <div><h3>Build in Streamlit</h3><ul><li><code>st.dataframe</code> for the channel table</li><li><code>st.columns(3)</code> + <code>st.container(border=True)</code> for suggestions</li><li>VPBank card: its own <code>st.container(border=True)</code>, with a source label</li></ul></div>
+  </aside>
+</section>
+
+<!-- 6. APPROVAL + LOG -->
+<section class="page">
+  <header><span class="no">Screen 6</span><h1>"Chờ duyệt và nhật ký" (Pending approval and log)</h1><span class="sub">app/pages/5_Duyet.py, 6_Audit.py · UI-06, DEV-13</span></header>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>localhost:8501/Audit</span></div>
+    <div class="app"><nav class="sidebar" data-on="approve"></nav><div class="main"><div class="topbar" data-mode="full"></div>
+      <div class="content">
+        <div class="h2" style="font-size:24px">Pending approval (5)</div>
+        <table>
+          <tr><th>Proposal</th><th class="n">Amount</th><th>Approvers</th><th>Why 2 people</th><th></th></tr>
+          <tr><td><b>Refund the customer (second charge)</b><br><span class="muted">ORD-10391</span></td><td class="n">VND 760,000</td><td>0/1</td><td>—</td><td><span class="btn pri">View and approve</span></td></tr>
+          <tr><td><b>Record payable to customer (suspense entry)</b><br><span class="muted">ORD-10391</span></td><td class="n">VND 760,000</td><td><b>1/2</b> · Nguyễn Thị Hạnh approved 01/12 15:20</td><td>Books change: 2nd person must differ from the 1st</td><td><span class="btn pri">View and approve</span></td></tr>
+          <tr><td><b>Claim back duplicate transaction fee</b><br><span class="muted">ORD-10391</span></td><td class="n">VND 6,688</td><td>0/1</td><td>—</td><td><span class="btn pri">View and approve</span></td></tr>
+          <tr><td><b>Ask J&T to pay COD money</b><br><span class="muted">ORD-10482</span></td><td class="n">VND 501,200</td><td>0/1</td><td>—</td><td><span class="btn pri">View and approve</span></td></tr>
+          <tr><td><b>Post transfer to the right order</b><br><span class="muted">ORD-10533</span></td><td class="n">VND 245,000</td><td>0/2</td><td>Books change</td><td><span class="btn pri">View and approve</span></td></tr>
+        </table>
+        <div class="row" style="align-items:flex-end"><div class="h2" style="font-size:20px;flex:2">Log</div><div><div class="lbl">Case</div><div class="input">All ▾</div></div><div><div class="lbl">Approver</div><div class="input">All ▾</div></div></div>
+        <table>
+          <tr><th>Time</th><th>Person</th><th>Role</th><th>Action</th><th>Before → after</th><th>Source records</th></tr>
+          <tr><td>02/12 09:14</td><td>System</td><td>—</td><td>Created J&T claim proposal</td><td>— → pending approval</td><td>ORD-10482, SHP-30112, PAY-20871</td></tr>
+          <tr><td>02/12 09:14</td><td>AI assistant</td><td>—</td><td>Explained case, agrees with rules</td><td>—</td><td>ORD-10482</td></tr>
+          <tr><td>01/12 15:20</td><td>Nguyễn Thị Hạnh</td><td>Shop owner</td><td>Approved suspense entry (1/2)</td><td>pending approval → approved 1/2</td><td>ORD-10391, PAY-20788, PAY-20789</td></tr>
+          <tr><td>30/11 10:30</td><td>Trần Thu Lan</td><td>Accountant</td><td>Rejected proposal (note: handled outside)</td><td>pending approval → rejected</td><td>ORD-10290</td></tr>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <aside class="notes">
+    <div><h3>Data shown</h3><ul><li>Proposals pending approval: action, amount, approval progress 0/1, 1/2…, reason a 2nd person is needed</li><li>Log: time, person, role, action, status before → after, source records [Case §6.4]</li></ul></div>
+    <div><h3>Action buttons</h3><ul><li>"View and approve" → Screen 4 for the case</li><li>Filter the log by case, approver</li></ul></div>
+    <div><h3>Roles that can see it</h3><ul><li>Shop owner, accountant: both parts</li><li>Approver: only their team's proposals waiting for step 1</li><li>RM: no</li></ul></div>
+    <div><h3>Rules</h3><ul><li>Step 1: only someone from the proposal's owner team</li><li>Step 2 (over VND 1,000,000 or a books change): shop owner, chief accountant or service accountant; not the step 1 approver and not the draft editor</li><li>The 2nd person must differ from the 1st; the system blocks a duplicate name</li><li>All approvers in → "Ready for manual action", no execute button</li></ul></div>
+    <div><h3>Build in Streamlit</h3><ul><li><code>st.dataframe</code> for both tables</li><li><code>st.selectbox</code> filters</li></ul></div>
+  </aside>
+</section>
+
+<!-- 7. REVENUE + CONSENT -->
+<section class="page">
+  <header><span class="no">Screen 7</span><h1>"Doanh thu đã xác minh" (Verified revenue) and sharing consent</h1><span class="sub">app/pages/7_Dong_y.py · UI-06</span></header>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>localhost:8501/Dong_y</span></div>
+    <div class="app"><nav class="sidebar" data-on="consent"></nav><div class="main"><div class="topbar" data-mode="simple"></div>
+      <div class="content">
+        <div class="h2" style="font-size:24px">Verified revenue</div>
+        <div class="row">
+          <div class="box" style="flex:1.3"><span class="lbl">Month 11/2026</span><div class="huge"><span class="cur">VND</span> 58,420,000</div><div class="muted">Money received in the account and matched to orders, after fees · 50/54 orders due</div>
+            <div style="display:flex;height:22px;border:2px solid #1f1f1f;border-radius:6px;overflow:hidden;margin-top:10px"><div style="flex:58.4;background:#1f1f1f"></div><div style="flex:1.3;background:#999"></div><div style="flex:1.5;background:#ddd"></div></div>
+            <div class="muted" style="margin-top:4px">■ verified · ■ in transit VND 1,284,000 · □ unmatched VND 1,519,512</div></div>
+          <div class="box soft" style="flex:1"><span class="lbl">Not counted as revenue</span><div class="big"><span class="cur">VND</span> 30,000,000</div><div class="muted">Owner capital contribution on 15/11. Recorded, kept separate.</div></div>
+        </div>
+        <div class="box" style="border-width:3px"><div class="h2" style="font-size:19px">Consent to share with the bank</div>
+          <div class="row" style="margin-top:8px">
+            <div><div class="lbl">Purpose</div><div class="input" style="color:#1f1f1f">For the bank to assess a business loan limit ▾</div></div>
+            <div><div class="lbl">Data shared</div><div style="font-size:13px">Monthly verified revenue, order count, match rate. No customer names.</div></div>
+          </div>
+          <div class="row" style="margin-top:8px;align-items:flex-end">
+            <div><div class="lbl">Full name of person consenting</div><div class="input">Nguyễn Thị Hạnh</div></div>
+            <div style="flex:1.6"><span class="toggle"><i></i>I consent to sharing for this purpose and can withdraw at any time</span></div>
+            <div><div class="btn pri">Record consent</div></div>
+          </div>
+          <div class="muted" style="margin-top:6px">Status: <b>no consent yet</b></div>
+        </div>
+        <div class="row" style="align-items:center"><div class="btn off" style="flex:none;padding:10px 20px">Locked · Share with the bank</div><div class="muted">Button locked because the shop owner has not consented. After consent: shows "Consented at … by …" and unlocks.</div></div>
+      </div>
+    </div></div>
+  </div>
+  <aside class="notes">
+    <div><h3>Data shown</h3><ul><li>Monthly verified revenue + denominator</li><li>Ratio bar: verified / in transit / unmatched</li><li>Non-revenue money kept separate (capital contribution, AML signal) [Case p.11]</li><li>Consent status: person, time, purpose [Case §6.4]</li></ul></div>
+    <div><h3>Action buttons</h3><ul><li>"Record consent" (name + consent tick required)</li><li>"Share with the bank": locked until consent</li><li>"Withdraw consent"</li></ul></div>
+    <div><h3>Roles that can see it</h3><ul><li>Shop owner: records consent</li><li>Accountant: view</li><li>RM: sees revenue only after consent</li></ul></div>
+    <div><h3>Build in Streamlit</h3><ul><li><code>st.metric</code> + ratio bar with <code>st.progress</code> or light HTML</li><li><code>st.form</code>: <code>st.selectbox</code>, <code>st.text_input</code>, <code>st.checkbox</code></li><li><code>st.button(disabled=not consent)</code> + <code>st.caption</code> with the reason</li></ul></div>
+  </aside>
+</section>
+
+<script>
+  const NAV = [
+    ['home', 'Today'], ['queue', 'To do', '4'], ['approve', 'Pending approval and log', '5'],
+    ['channel', 'Payment channels'], ['consent', 'Revenue and consent'] ];
+  document.querySelectorAll('nav.sidebar').forEach((el) => {
+    const on = el.dataset.on;
+    el.innerHTML = '<div class="brand">Tiền Về</div>' + NAV.map(([k, t, c]) =>
+      `<div class="nav${k === on ? ' on' : ''}"><span class="ic"></span>${t}${c ? `<span class="count">${c}</span>` : ''}</div>`).join('') +
+      '<div class="bottom nav"><span class="ic"></span>Change role / shop</div>';
+  });
+  document.querySelectorAll('.topbar').forEach((el) => {
+    const full = el.dataset.mode === 'full';
+    el.innerHTML = `<span class="shop">Trà Bà Hạnh</span><span class="muted">Figures to 02/12/2026</span>
+      <span class="seg" style="margin-left:auto"><b class="${full ? '' : 'on'}">Simple view</b><b class="${full ? 'on' : ''}">Full view</b></span>
+      <span class="muted">Shop owner ▾</span>
+      <div class="safe">The system only proposes. It never moves money or edits the books by itself.</div>`;
+  });
+</script>
+</body>
+</html>

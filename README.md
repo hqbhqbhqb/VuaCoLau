@@ -1,210 +1,212 @@
 # merchant-revenue-assurance-agent
 Hack4Biz S1 Round 2 - Topic 2: AI Merchant Revenue Assurance Agent (MVP)
 
-## Mục lục
+Tiếng Việt: [README.vi.md](README.vi.md)
 
-1. [Giới thiệu](#1-giới-thiệu)
-2. [Cài đặt](#2-cài-đặt)
-3. [Chuẩn bị dữ liệu](#3-chuẩn-bị-dữ-liệu)
-4. [Chạy](#4-chạy)
-5. [Cấu hình](#5-cấu-hình)
-6. [Cấu trúc repo](#6-cấu-trúc-repo)
+## Contents
+
+1. [Introduction](#1-introduction)
+2. [Installation](#2-installation)
+3. [Preparing the data](#3-preparing-the-data)
+4. [Running](#4-running)
+5. [Configuration](#5-configuration)
+6. [Repo structure](#6-repo-structure)
 7. [Testing](#7-testing)
-8. [Giả định và giới hạn](#8-giả-định-và-giới-hạn)
-9. [Bản dự thi](#9-bản-dự-thi)
+8. [Assumptions and limitations](#8-assumptions-and-limitations)
+9. [Submission](#9-submission)
 
-## 1. Giới thiệu
+## 1. Introduction
 
-Agent đối soát doanh thu cho merchant nhỏ: mỗi đơn hàng lẽ ra phải nhận bao nhiêu tiền, vào ngày nào;
-so với tiền thực về; chỉ ra đơn có vấn đề, ai xử lý và nên làm gì, kèm bằng chứng.
+A revenue reconciliation agent for small merchants: how much money each order should bring in, and on which date;
+compared with the money that actually arrived; it points out problem orders, who handles them and what to do, with evidence.
 
-- Mọi số tiền và ngày do code tất định tính (Phụ lục A của đề).
-- AI (Claude) chỉ giải thích và soạn đề xuất.
-- Con người duyệt; hệ thống **không** tự chuyển tiền hay sửa sổ.
+- Every money amount and date is computed by deterministic code (Appendix A of the Case).
+- AI (Claude) only explains and drafts proposals.
+- Humans approve; the system does **not** move money or change the books by itself.
 
-## 2. Cài đặt
+## 2. Installation
 
-Cần:
+Requirements:
 
-- Python 3.11 trở lên, GNU make, bash, git.
-- Đã chạy trên macOS (bash, Python 3.11) và Windows (PowerShell, gọi thẳng lệnh Python trong
-  `Makefile`, xem `docs/qa/QA-08.md`). Trên Windows nên dùng Git Bash hoặc WSL để có `make`.
-- Không cần khóa API: app, test và CI chạy với `AI_MODE=cache` hoặc `off`, không gọi mạng.
+- Python 3.11 or later, GNU make, bash, git.
+- Tested on macOS (bash, Python 3.11) and Windows (PowerShell, calling the Python commands in the
+  `Makefile` directly, see `docs/qa/QA-08.md`). On Windows, use Git Bash or WSL to get `make`.
+- No API key needed: the app, tests and CI run with `AI_MODE=cache` or `off`, with no network calls.
 
 ```bash
 git clone https://github.com/hqbhqbhqb/VuaCoLau.git
 cd VuaCoLau
-make install                                 # tạo .venv, cài gói + pytest, ruff
-make install PYTHON_BOOTSTRAP=python3.11     # khi python3 mặc định cũ hơn 3.11
+make install                                 # create .venv, install packages + pytest, ruff
+make install PYTHON_BOOTSTRAP=python3.11     # when the default python3 is older than 3.11
 ```
 
-`make help` in danh sách lệnh. Lệnh nào cũng dùng `.venv/bin/python` nếu `.venv` đã có.
+`make help` prints the list of commands. Every command uses `.venv/bin/python` if `.venv` already exists.
 
-## 3. Chuẩn bị dữ liệu
+## 3. Preparing the data
 
-Bộ dữ liệu là tài liệu mật của cuộc thi, **không** nằm trong repo. Đặt file ZIP chính thức trên máy rồi chạy:
+The dataset is confidential competition material and is **not** in the repo. Put the official ZIP file on your machine and run:
 
 ```bash
-make setup ZIP="<đường dẫn ZIP chính thức>"
+make setup ZIP="<path to the official ZIP>"
 ```
 
-Lệnh này:
+This command:
 
-1. giải nén ZIP vào `data/raw/` (chặn mục có đường dẫn thoát ra ngoài thư mục);
-2. kiểm 18 file CSV (14 trong `data/`, 4 trong `reference/`) theo `_manifest.json`: md5 và số dòng
-   không tính header — lệch thì dừng và in tên file, giá trị kỳ vọng/thực tế;
-3. kiểm `revenue_assurance.sqlite` đủ bảng, số dòng khớp manifest;
-4. copy SQLite sang `data/work/` (hoặc `MRA_DATA_DIR`); engine chỉ mở bản này ở chế độ chỉ đọc.
+1. extracts the ZIP into `data/raw/` (blocking entries whose path escapes the folder);
+2. checks the 18 CSV files (14 in `data/`, 4 in `reference/`) against `_manifest.json`: md5 and row count
+   excluding the header — on a mismatch it stops and prints the file name and expected/actual values;
+3. checks that `revenue_assurance.sqlite` has all tables and that row counts match the manifest;
+4. copies the SQLite file to `data/work/` (or `MRA_DATA_DIR`); the engine opens only this copy, read-only.
 
-Kết quả đúng in `18/18 file khớp md5 + số dòng` và `SQLite: 18/18 bảng khớp số dòng`. Đã giải nén rồi
-thì chạy `make setup` (không `ZIP`) để kiểm lại. `data/raw/`, `data/work/`, `*.zip`, `*.sqlite` đều nằm
-trong `.gitignore`. Tập luyện tập 50 đơn (`practice_set/`) nằm trong `data/raw/`; test so 50/50 tự bỏ
-qua nếu thiếu.
+A correct run prints `18/18 file khớp md5 + số dòng` (18/18 files match md5 + row count) and `SQLite: 18/18 bảng khớp số dòng`
+(18/18 tables match row count). If the data is already extracted, run `make setup` (without `ZIP`) to re-check. `data/raw/`, `data/work/`, `*.zip`, `*.sqlite` are all
+in `.gitignore`. The 50-order practice set (`practice_set/`) is in `data/raw/`; the 50/50 comparison test skips
+itself if it is missing.
 
-## 4. Chạy
+## 4. Running
 
-| Lệnh | Việc |
+| Command | What it does |
 |---|---|
-| `make test` | Toàn bộ pytest (test cần dữ liệu tự skip nếu thiếu) |
-| `make test-unit` | `pytest -m "not data and not oracle"` (đúng phần CI chạy) |
+| `make test` | Full pytest run (tests that need data skip themselves if it is missing) |
+| `make test-unit` | `pytest -m "not data and not oracle"` (exactly what CI runs) |
 | `make oracle` | `pytest -m oracle -q` |
-| `make lint` | `ruff check` cho `src`, `tests`, `app`, `scripts`, `tools` |
-| `python -m mra.cli forecast --check-practice` | Forecast 2.400 đơn → `reports/forecast.csv` (bị ignore), so với tập luyện tập: `practice match: 50/50` |
-| `make pipeline` | Chạy 2.400 đơn (< 1 giây): `reports/run_summary.json` (số đơn theo mã chính và nhóm ưu tiên, exposure dương/âm, IN_TRANSIT, UNCLASSIFIED, commit), `reports/order_results.csv` (bị ignore) và bảng `cases`/`actions` trong `data/work/results.sqlite`. Thoát mã 1 nếu còn đơn UNCLASSIFIED |
-| `python -m mra.cli case <ORD> --merchant <MCH>` | In một ca: mã chính, exposure, owner, forecast, bằng chứng, đề xuất + nháp |
-| `make demo-slice` | In 3 ca demo: ORD-00047, ORD-02186 (MCH-018) và ORD-00373 (MCH-011) |
-| `make run` | Mở app Streamlit (`AI_MODE=cache`) |
-| `python -m mra.cli ai --cases demo --mode live` | Điều tra bốn ca demo bằng Claude, ghi kết quả đã kiểm tra và cache. Cần key. |
-| `python -m mra.cli ai --cases demo --mode cache` | Đọc lại cache bốn ca demo và lưu kết quả vào SQLite. Thoát mã 1 nếu còn ca thiếu kết quả. |
-| `python -m mra.cli ai-summary --mode live` | AI tóm tắt cho chủ shop 3 cửa hàng demo (MCH-018, MCH-011, MCH-005), chỉ lưu bản qua kiểm S1–S6. Cần key |
-| `make api` | Server FastAPI ở `http://127.0.0.1:8000/docs` (chỉ đọc + duyệt, xem `docs/API.md` §6) |
-| `make ai-ping` | Thử khóa Claude bằng 1 request rất nhỏ, dưới 0,01 USD (cần khóa, xem mục 5) |
-| `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |
-| `make export-prompts` | Sinh `docs/PROMPT_ENGINEERING.md` từ code (prompt, SHA256, model, schema, guardrail, che PII, commit) |
+| `make lint` | `ruff check` on `src`, `tests`, `app`, `scripts`, `tools` |
+| `python -m mra.cli forecast --check-practice` | Forecast 2,400 orders → `reports/forecast.csv` (ignored), compared with the practice set: `practice match: 50/50` |
+| `make pipeline` | Run 2,400 orders (< 1 second): `reports/run_summary.json` (order counts by main code and priority group, positive/negative exposure, IN_TRANSIT, UNCLASSIFIED, commit), `reports/order_results.csv` (ignored) and the `cases`/`actions` tables in `data/work/results.sqlite`. Exits with code 1 if any order is UNCLASSIFIED |
+| `python -m mra.cli case <ORD> --merchant <MCH>` | Print one case: main code, exposure, owner, forecast, evidence, proposals + drafts |
+| `make demo-slice` | Print 3 demo cases: ORD-00047, ORD-02186 (MCH-018) and ORD-00373 (MCH-011) |
+| `make run` | Open the Streamlit app (`AI_MODE=cache`) |
+| `python -m mra.cli ai --cases demo --mode live` | Investigate the four demo cases with Claude, write the checked results and cache. Needs a key. |
+| `python -m mra.cli ai --cases demo --mode cache` | Read back the cache for the four demo cases and save the results to SQLite. Exits with code 1 if any case has no result. |
+| `python -m mra.cli ai-summary --mode live` | AI summary for the shop owner of the 3 demo shops (MCH-018, MCH-011, MCH-005); only versions that pass checks S1–S6 are saved. Needs a key |
+| `make api` | FastAPI server at `http://127.0.0.1:8000/docs` (read-only + approvals, see `docs/API.md` §6) |
+| `make ai-ping` | Test the Claude key with 1 very small request, under USD 0.01 (needs a key, see section 5) |
+| `make check-cache` | Check that `ai_cache/` matches the prompt hash and schema |
+| `make export-prompts` | Generate `docs/PROMPT_ENGINEERING.md` from code (prompts, SHA256, model, schema, guardrails, PII masking, commit) |
 
-Lệnh `python -m mra.cli …` dùng Python trong `.venv` (`source .venv/bin/activate` hoặc gọi
+The `python -m mra.cli …` commands use the Python in `.venv` (`source .venv/bin/activate` or call
 `.venv/bin/python -m mra.cli …`).
 
-Lệnh AI cũng nhận `--cases hard` cho các mã khó và `--cases all` cho toàn bộ ca ngoại lệ. CLI
-in chi phí ước tính của lượt chạy. Trang chi tiết chỉ đọc cache hoặc kết quả đã lưu và vẫn hiện
-bằng chứng cùng đề xuất của hệ thống nếu thiếu phân tích AI.
+The AI commands also accept `--cases hard` for the hard codes and `--cases all` for every exception case. The CLI
+prints the estimated cost of the run. The detail page only reads the cache or saved results and still shows
+the system's evidence and proposals if the AI analysis is missing.
 
-**App (`make run`).** Mở `http://localhost:8501`, chọn vai trò và merchant (phiên bị khóa vào merchant
-đó). Các trang: 1 Tổng quan (4 ô tiền, KPI, AI tóm tắt, thẻ Tín hiệu cho ngân hàng), 2 Ngoại lệ (hàng đợi), 3 Chi tiết ca (đường đi của tiền,
-bằng chứng, phân tích AI, ticket vận hành, hạn khiếu nại tranh chấp thẻ, duyệt, audit), 4 Kênh (KPI theo kênh, gợi ý kênh, phương án VPBank),
-5 Phê duyệt (đề xuất chờ duyệt, ca đang theo dõi đến khi đóng), 6 Nhật ký (audit, lọc theo ca/người/việc), 7 Quyền chia sẻ
-(chủ shop ghi/thu hồi đồng ý; nút chia sẻ khóa khi chưa đồng ý). Chân trang hiện commit, `AI_MODE` và ngày chốt.
+**App (`make run`).** Open `http://localhost:8501`, choose a role and a merchant (the session is locked to that
+merchant). Pages: 1 "Tổng quan" (Overview: 4 money tiles, KPIs, AI summary, Signals for the bank card), 2 "Ngoại lệ" (Exceptions: the queue), 3 "Chi tiết ca" (Case detail: money path,
+evidence, AI analysis, operations ticket, card dispute deadline, approval, audit), 4 "Kênh" (Channels: KPIs by channel, channel suggestions, VPBank option),
+5 "Phê duyệt" (Approvals: proposals awaiting approval, cases tracked until closed), 6 "Nhật ký" (Log: audit, filter by case/person/action), 7 "Quyền chia sẻ" (Sharing consent:
+the shop owner records/withdraws consent; the share button is locked until consent is given). The footer shows the commit, `AI_MODE` and the cut-off date.
 
-**Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mất mọi phiếu duyệt,
-audit và đồng ý). `make pipeline` ghi đè `reports/run_summary.json`; nếu chỉ đổi `generated_at`,
-`commit`, thời gian chạy thì `git checkout reports/run_summary.json`.
+**Reset the demo:** delete `data/work/results.sqlite` and then run `make pipeline` (this loses every approval,
+audit entry and consent). `make pipeline` overwrites `reports/run_summary.json`; if only `generated_at`,
+`commit` and run time changed, run `git checkout reports/run_summary.json`.
 
-Giao diện lập trình: [`docs/API.md`](docs/API.md). Sơ đồ: [`docs/diagrams/sequence.mmd`](docs/diagrams/sequence.mmd)
-(sequence), [`docs/diagrams/business_flow.mmd`](docs/diagrams/business_flow.mmd) (As-Is / To-Be).
+Programming interface: [`docs/en/API.md`](docs/en/API.md). Diagrams: [`docs/en/diagrams/sequence.mmd`](docs/en/diagrams/sequence.mmd)
+(sequence), [`docs/en/diagrams/business_flow.mmd`](docs/en/diagrams/business_flow.mmd) (As-Is / To-Be).
 
-## 5. Cấu hình
+## 5. Configuration
 
-Sao chép `.env.example` thành `.env`. Biến môi trường đã đặt sẵn (ví dụ `AI_MODE=off` của `make test`)
-luôn thắng `.env`.
+Copy `.env.example` to `.env`. Environment variables that are already set (for example `AI_MODE=off` from `make test`)
+always win over `.env`.
 
-| Biến | Mặc định | Ý nghĩa |
+| Variable | Default | Meaning |
 |---|---|---|
-| `AI_MODE` | `cache` | `cache`: chỉ đọc `ai_cache/`, không gọi mạng. `off`: không AI (test, CI). `live`: gọi Claude, cần khóa |
-| `MRA_DATA_DIR` | `data/work` | Thư mục chứa `revenue_assurance.sqlite` (chỉ đọc) và `results.sqlite` (kết quả, duyệt, audit, đồng ý) |
-| `ANTHROPIC_API_KEY` | trống | Chỉ cần cho `AI_MODE=live` và `make ai-ping` |
+| `AI_MODE` | `cache` | `cache`: only reads `ai_cache/`, no network calls. `off`: no AI (tests, CI). `live`: calls Claude, needs a key |
+| `MRA_DATA_DIR` | `data/work` | Folder holding `revenue_assurance.sqlite` (read-only) and `results.sqlite` (results, approvals, audit, consent) |
+| `ANTHROPIC_API_KEY` | empty | Only needed for `AI_MODE=live` and `make ai-ping` |
 
-| File | Nội dung |
+| File | Contents |
 |---|---|
-| `src/mra/config.py` | Tham số nghiệp vụ: ngày chốt 02/12/2026, ngày nghỉ 02/09, ân hạn 1 ngày làm việc, SLA COD 7 ngày, ngưỡng duyệt 1.000.000 đ, hạn phản hồi chargeback 7 ngày (giả định), thứ tự mã. Giải thích và nguồn: `docs/METHOD.md` §2 |
-| `src/mra/ai/config.py` | Tham số gọi Claude: model, effort, max_tokens, timeout, số lần thử lại, giá ước tính |
-| `config/users.yaml` | Người duyệt mô phỏng (tên chung chung): đội owner làm người duyệt 1; chủ shop, kế toán trưởng, kế toán dịch vụ làm người duyệt 2 |
+| `src/mra/config.py` | Business parameters: cut-off date 02/12/2026, holiday 02/09, grace of 1 business day, COD SLA 7 days, approval threshold VND 1,000,000, chargeback response deadline 7 days (assumption), code order. Explanation and sources: `docs/METHOD.md` §2 |
+| `src/mra/ai/config.py` | Claude call parameters: model, effort, max_tokens, timeout, number of retries, estimated price |
+| `config/users.yaml` | Simulated approvers (generic names): the owner team is approver 1; the shop owner, chief accountant and accounting service are approver 2 |
 
-### Khóa Claude API
+### Claude API key
 
-Chỉ người chạy `AI_MODE=live` (gọi Claude thật, ví dụ để tạo `ai_cache/`) mới cần khóa. App, test,
-CI và giám khảo dùng `AI_MODE=cache` hoặc `off`: không gọi mạng, không cần khóa.
+Only people who run `AI_MODE=live` (calling the real Claude, for example to build `ai_cache/`) need a key. The app, tests,
+CI and judges use `AI_MODE=cache` or `off`: no network calls, no key needed.
 
-1. Đăng nhập theo một trong hai cách:
-   - `ant auth login`: đăng nhập Claude Console trên trình duyệt, không phải cất khóa; SDK tự dùng
-     tài khoản này. Cài `ant` trên macOS: `brew install anthropics/tap/ant`. Windows chưa có bản
-     cài sẵn: dùng WSL, hoặc dùng cách khóa API bên dưới.
-   - Khóa API: tạo trên Console, mục API keys, đặt tên theo người dùng để thu hồi riêng được. Mở
-     `.env` và điền `ANTHROPIC_API_KEY=<khóa>`, không dấu cách, không ngoặc.
-2. Chạy `make ai-ping`. Kết quả đúng in `Xong: khóa dùng được.` cùng chi phí ước tính. Nếu lỗi, lệnh
-   in nguyên nhân và việc cần làm.
+1. Sign in in one of two ways:
+   - `ant auth login`: sign in to Claude Console in the browser, no key to store; the SDK uses
+     this account automatically. Install `ant` on macOS: `brew install anthropics/tap/ant`. There is no
+     installer for Windows yet: use WSL, or use the API key method below.
+   - API key: create one in the Console, API keys section, named after the user so it can be revoked on its own. Open
+     `.env` and fill in `ANTHROPIC_API_KEY=<key>`, no spaces, no quotes.
+2. Run `make ai-ping`. A correct run prints `Xong: khóa dùng được.` (Done: the key works.) with the estimated cost. On error, the command
+   prints the cause and what to do.
 
-Giữ khóa an toàn:
+Keeping the key safe:
 
-- Chỉ để khóa trong `.env` của repo. Không đặt khóa làm biến môi trường chung của máy: công cụ khác
-  trên máy có thể dùng khóa và trừ vào credit của nhóm.
-- Không dán khóa vào code, chat, issue, PR hay ảnh chụp màn hình. CI và `make test` báo lỗi nếu
-  repo có chuỗi giống khóa.
-- Lộ khóa thì thu hồi ngay trên Console rồi tạo khóa mới.
+- Keep the key only in the repo's `.env`. Do not set the key as a machine-wide environment variable: other tools
+  on the machine could use the key and spend the team's credit.
+- Do not paste the key into code, chat, issues, PRs or screenshots. CI and `make test` report an error if
+  the repo contains a string that looks like a key.
+- If the key leaks, revoke it in the Console immediately and create a new one.
 
-## 6. Cấu trúc repo
+## 6. Repo structure
 
 ```
 src/mra/
-  config.py            tham số nghiệp vụ (ngày chốt, ngưỡng, ân hạn, thứ tự mã)
-  loader.py            đọc SQLite chỉ đọc, ép kiểu tiền/ngày
-  calendar.py          ngày làm việc, giờ chốt, ân hạn
-  contracts.py         hợp đồng theo ngày hiệu lực, chọn tuyến thẻ
-  linking.py           nối đơn ↔ payment ↔ settlement ↔ sao kê; phân loại sao kê
-  forecast.py          net hợp đồng + ngày payout (Phụ lục A)
+  config.py            business parameters (cut-off date, thresholds, grace, code order)
+  loader.py            reads SQLite read-only, casts money/date types
+  calendar.py          business days, cutoff times, grace
+  contracts.py         contracts by effective date, card route selection
+  linking.py           links order ↔ payment ↔ settlement ↔ bank statement; classifies statement lines
+  forecast.py          contractual net + payout date (Appendix A)
   evaluate/            rules_payment, rules_fees_books, rules_bank_cash_mkt, rules_cod; classifier
-  recommend/actions.py đề xuất, người nhận, bút toán, số người duyệt
-  analyze.py           KPI theo merchant và kênh; tín hiệu cho ngân hàng (EXT-05)
-  followup.py          theo dõi ca sau duyệt, hạn khiếu nại tranh chấp thẻ (EXT-04)
-  governance/          approvals (1/2 người, maker ≠ checker), audit, consent, masking (che PII)
-  ai/                  evidence (gói bằng chứng, lượt 2), client, cache, guardrails G1–G9, investigator,
-                       owner_summary (tóm tắt cho chủ shop, kiểm S1–S6), prompts/, schemas, config, ping
+  recommend/actions.py proposals, recipients, journal entries, number of approvers
+  analyze.py           KPIs by merchant and channel; signals for the bank (EXT-05)
+  followup.py          case follow-up after approval, card dispute deadline (EXT-04)
+  governance/          approvals (1/2 people, maker ≠ checker), audit, consent, masking (PII masking)
+  ai/                  evidence (evidence pack, round 2), client, cache, guardrails G1–G9, investigator,
+                       owner_summary (summary for the shop owner, checks S1–S6), prompts/, schemas, config, ping
   store.py             results.sqlite: cases, actions, approvals, audit_events, consents, ai_runs
-  pipeline.py, cli.py  chạy 2.400 đơn, dòng lệnh
-  api.py               facade duy nhất cho UI và test (luôn nhận merchant_id)
-  server.py            FastAPI bọc api.py (EXT-02); schema ở docs/openapi.json
-app/                   Streamlit: Home.py, session.py (khóa merchant), pages/1–7
-config/users.yaml      người duyệt mô phỏng
-tests/                 pytest; tests/oracle/ là số kỳ vọng do QA tính độc lập
-scripts/               setup_data.py, qa_signals.py/.sql (đếm SQL độc lập), qa08_compare.py, ai_eval.py
-ai_cache/              kết quả AI đã qua guardrail (35 ca + owner_summary/ 3 shop), kiểm bằng make check-cache
+  pipeline.py, cli.py  runs 2,400 orders, command line
+  api.py               single facade for the UI and tests (always takes merchant_id)
+  server.py            FastAPI wrapper around api.py (EXT-02); schema in docs/openapi.json
+app/                   Streamlit: Home.py, session.py (merchant lock), pages/1–7
+config/users.yaml      simulated approvers
+tests/                 pytest; tests/oracle/ holds expected figures computed independently by QA
+scripts/               setup_data.py, qa_signals.py/.sql (independent SQL counts), qa08_compare.py, ai_eval.py
+ai_cache/              AI results that passed the guardrails (35 cases + owner_summary/ 3 shops), checked by make check-cache
 tools/                 export_prompt_doc.py (DOC-06)
-reports/               run_summary.json (có commit); *.csv bị ignore
-docs/                  API.md, PROMPT_ENGINEERING.md (sinh tự động), AI_DESIGN.md, METHOD.md,
+reports/               run_summary.json (includes commit); *.csv ignored
+docs/                  API.md, PROMPT_ENGINEERING.md (auto-generated), AI_DESIGN.md, METHOD.md,
                        DECISIONS.md, SCOPE_FREEZE.md, HANDOVER.md, diagrams/, qa/, business/, ux/
 ```
 
 ## 7. Testing
 
-### 7.1 Cách chạy và kết quả đo
+### 7.1 How to run and measured results
 
-Đo từ clone sạch tại tag `v1.0.0-rc1` (`85583fb`, 19/12/2026) trên macOS, Python 3.11, đủ dữ liệu
-(`data/raw/` + `data/work/`), `AI_MODE=off`. Sau rc1 code chỉ đổi số phiên bản thành 1.0.0, test vẫn
-như bảng dưới. Từ clone đến hết bảng mất 290 giây (biên bản: [`docs/qa/QA-11.md`](docs/qa/QA-11.md)).
+Measured from a clean clone at tag `v1.0.0-rc1` (`85583fb`, 19/12/2026) on macOS, Python 3.11, with full data
+(`data/raw/` + `data/work/`), `AI_MODE=off`. After rc1 the code only changed the version number to 1.0.0; the tests are still
+as in the table below. From clone to the end of the table took 290 seconds (record: [`docs/qa/QA-11.md`](docs/qa/QA-11.md) (Vietnamese)).
 
-| Lệnh | Kết quả |
+| Command | Result |
 |---|---|
-| `make test` | `550 passed` (khoảng 2–3 phút) |
+| `make test` | `550 passed` (about 2–3 minutes) |
 | `make oracle` | `109 passed, 441 deselected` |
-| `make test-unit` | `275 passed, 275 deselected` (phần CI chạy, không cần dữ liệu) |
-| `node --test tests/*.mjs` | `pass 19, fail 0` (logic giao diện JS) |
+| `make test-unit` | `275 passed, 275 deselected` (the part CI runs, no data needed) |
+| `node --test tests/*.mjs` | `pass 19, fail 0` (JS UI logic) |
 | `make lint` | `All checks passed!` |
-| `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` (35 ca + 3 bản tóm tắt chủ shop) |
+| `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` (Checked 38 cache files, 0 errors.) (35 cases + 3 shop owner summaries) |
 | `python -m mra.cli forecast --check-practice` | `practice match: 50/50` |
-| `make pipeline` | `Chạy 2400 đơn (all) · 2392 ca · UNCLASSIFIED 0 · cần xem lại 4 ca`; exposure `+62.569.719 đ / -17.436.254 đ`; IN_TRANSIT `220 đơn, 126.448.053 đ`; 469 đề xuất; 0,85 giây (macOS; QA-10 đo 2,7–4,7 giây trên Windows) |
-| `python scripts/qa_signals.py --check` | `OK: 25 queries` (25 truy vấn SQL độc lập khớp `tests/oracle/signal_counts.yaml`) |
+| `make pipeline` | `Chạy 2400 đơn (all) · 2392 ca · UNCLASSIFIED 0 · cần xem lại 4 ca` (Ran 2400 orders (all) · 2392 cases · UNCLASSIFIED 0 · 4 cases to review); exposure `+62.569.719 đ / -17.436.254 đ`; IN_TRANSIT `220 đơn, 126.448.053 đ` (220 orders); 469 proposals; 0.85 seconds (macOS; QA-10 measured 2.7–4.7 seconds on Windows) |
+| `python scripts/qa_signals.py --check` | `OK: 25 queries` (25 independent SQL queries match `tests/oracle/signal_counts.yaml`) |
 | `python scripts/qa08_compare.py --report <run_summary.json>` | `SQL vs pipeline: 14/14`, `Edge orders: 31/31` |
 
-Máy chưa có dữ liệu: test cần dữ liệu tự skip, `make test-unit` vẫn chạy được.
+On a machine without the data: tests that need data skip themselves, and `make test-unit` still runs.
 
-Biên bản kiểm thử trong repo: [`docs/qa/QA-10.md`](docs/qa/QA-10.md) (bấm tay 16 mục trên Windows),
-[`docs/qa/QA-11.md`](docs/qa/QA-11.md) (hồi quy trên rc1), [`docs/qa/DEV-20.md`](docs/qa/DEV-20.md)
-(rà code: không hardcode, cô lập merchant, che PII, không thực thi), [`docs/qa/QA-08.md`](docs/qa/QA-08.md)
-(kiểm thử tích hợp) và [`docs/qa/QA-09.md`](docs/qa/QA-09.md) (kiểm lại lỗi QA-08, cô lập merchant, che PII).
+Test records in the repo: [`docs/qa/QA-10.md`](docs/qa/QA-10.md) (Vietnamese) (16 manual checks on Windows),
+[`docs/qa/QA-11.md`](docs/qa/QA-11.md) (Vietnamese) (regression on rc1), [`docs/qa/DEV-20.md`](docs/qa/DEV-20.md) (Vietnamese)
+(code review: no hardcoding, merchant isolation, PII masking, no execution), [`docs/qa/QA-08.md`](docs/qa/QA-08.md) (Vietnamese)
+(integration testing) and [`docs/qa/QA-09.md`](docs/qa/QA-09.md) (Vietnamese) (re-check of QA-08 defects, merchant isolation, PII masking).
 
-### 7.2 Bốn tình huống demo
+### 7.2 Four demo scenarios
 
-Số kỳ vọng do QA tính tay độc lập (`tests/oracle/demo_cases.yaml`, `tests/oracle/team_case.yaml`),
-không lấy từ code. Ngày chốt: hết ngày 02/12/2026. Chạy lại cả bốn:
+Expected figures computed by hand, independently, by QA (`tests/oracle/demo_cases.yaml`, `tests/oracle/team_case.yaml`),
+not taken from the code. Cut-off date: end of 02/12/2026. Re-run all four:
 
 ```bash
 make demo-slice
@@ -212,217 +214,217 @@ make demo-slice
 AI_MODE=off .venv/bin/python -m pytest tests/test_demo_cases.py tests/test_isolation.py -v
 ```
 
-Kết quả: 3 ca `test_demo_case[...]` và 5 test cô lập (gồm `test_team_transfer`) đều `PASSED`.
+Result: the 3 `test_demo_case[...]` cases and the 5 isolation tests (including `test_team_transfer`) are all `PASSED`.
 
-#### Tình huống 1 · ORD-00047 (MCH-018) · Tiền có rủi ro: J&T giữ COD
+#### Scenario 1 · ORD-00047 (MCH-018) · Money at risk: J&T holding COD
 
-- **Record dùng:** ORD-00047 (WEB, đặt 02/09/2026, giao 03/09, khách trả 436.000 đ); PAY-000045 (COD,
-  `collected_by_carrier`); SHP-000003 (J&T, COD 436.000 đ, phí hãng 17.540 đ, hạn nộp 14/09,
-  `pending`, chưa có `remitted_at`); CTR-0211; JNL-00047 (AR mở 418.460 đ). Không có settlement, không
-  có báo có ngân hàng.
-- **Kết luận:** COD_NOT_REMITTED, P2, `at_risk`, exposure **+418.460 đ**, owner `carrier_ops`, quá hạn
-  78 ngày. Đề xuất: claim gửi J&T Express **418.460 đ**, **1 người duyệt** (đội vận chuyển), không đổi sổ.
-- **Vì sao đúng:** 02/09 là ngày nghỉ → ngày gốc 03/09; COD cộng 7 ngày làm việc → payout 14/09 (khớp
-  hạn nộp của hãng); hết ân hạn 15/09 < 02/12 → quá hạn. Phí = 436.000 × 150 bps + 11.000 = 17.540;
-  net = 418.460 đ. Đề claim COD theo net sau phí hãng. Số tiền ≤ 1.000.000 đ và không đổi sổ → 1 người.
-- **Lệnh chạy lại:** `.venv/bin/python -m mra.cli case ORD-00047 --merchant MCH-018`;
+- **Records used:** ORD-00047 (WEB, ordered 02/09/2026, delivered 03/09, customer paid VND 436,000); PAY-000045 (COD,
+  `collected_by_carrier`); SHP-000003 (J&T, COD VND 436,000, carrier fee VND 17,540, remittance due 14/09,
+  `pending`, no `remitted_at`); CTR-0211; JNL-00047 (open AR VND 418,460). No settlement, no
+  bank credit.
+- **Conclusion:** COD_NOT_REMITTED, P2, `at_risk`, exposure **+VND 418,460**, owner `carrier_ops`, overdue by
+  78 days. Proposal: claim to J&T Express for **VND 418,460**, **1 approver** (carrier team), no change to the books.
+- **Why it is correct:** 02/09 is a holiday → base date 03/09; COD adds 7 business days → payout 14/09 (matches
+  the carrier's remittance due date); grace ends 15/09 < 02/12 → overdue. Fee = 436,000 × 150 bps + 11,000 = 17,540;
+  net = VND 418,460. The Case claims COD at the net after the carrier fee. Amount ≤ VND 1,000,000 and no change to the books → 1 person.
+- **Re-run command:** `.venv/bin/python -m mra.cli case ORD-00047 --merchant MCH-018`;
   `pytest "tests/test_demo_cases.py::test_demo_case[ORD-00047]"`.
 
-#### Tình huống 2 · ORD-00373 (MCH-011) · Tiền của khách: trừ 2 lần
+#### Scenario 2 · ORD-00373 (MCH-011) · Customer money: charged twice
 
-- **Record dùng:** PAY-000368/TXN-000362 và PAY-000369/TXN-000363 (VNPAY QR, cùng 931.000 đ, hoàn tất
-  14/09 lúc 11:12:56 và 11:15:56, phí 8.193 đ mỗi lần); STL-00203 (15/09, gồm cả hai giao dịch) =
-  BNK-000512 (1.845.614 đ); JNL-00373 (sổ chỉ ghi một lần thu); CTR-0121.
-- **Kết luận:** DUPLICATE_CAPTURE, **P1** (tiền của khách, đứng đầu hàng đợi MCH-011), `excess`,
-  exposure **−922.807 đ**, owner `payment_ops`. Ba đề xuất:
-  - A1 hoàn **931.000 đ** cho khách theo TXN-000363 (lần thu sau), 1 người duyệt;
-  - A2 bút toán Nợ 112 922.807 + Nợ 138 8.193 / Có 3387 931.000, **2 người duyệt** (đổi sổ);
-  - A3 đòi VNPAY hoàn phí 8.193 đ, 1 người duyệt.
-- **Vì sao đúng:** phí = (931.000 × 88 + 5.000) // 10.000 = 8.193; net = 922.807. Đã nhận
-  1.845.614 = 2 × 922.807 → shop giữ thừa một lần thu. Chọn lần **sau** theo `completed_at`, không theo
-  thứ tự dòng. Hoàn về đúng nguồn khách đã trả. Bút toán đổi sổ nên cần người duyệt thứ hai khác người 1
-  (ví dụ "Ops thanh toán 1" rồi "Kế toán trưởng MCH-011").
-- **Lệnh chạy lại:** `.venv/bin/python -m mra.cli case ORD-00373 --merchant MCH-011`;
+- **Records used:** PAY-000368/TXN-000362 and PAY-000369/TXN-000363 (VNPAY QR, both VND 931,000, completed
+  14/09 at 11:12:56 and 11:15:56, fee VND 8,193 each time); STL-00203 (15/09, includes both transactions) =
+  BNK-000512 (VND 1,845,614); JNL-00373 (the books record only one capture); CTR-0121.
+- **Conclusion:** DUPLICATE_CAPTURE, **P1** (customer money, top of the MCH-011 queue), `excess`,
+  exposure **−VND 922,807**, owner `payment_ops`. Three proposals:
+  - A1 refund **VND 931,000** to the customer against TXN-000363 (the later capture), 1 approver;
+  - A2 journal entry Dr 112 922,807 + Dr 138 8,193 / Cr 3387 931,000, **2 approvers** (changes the books);
+  - A3 claim the VND 8,193 fee back from VNPAY, 1 approver.
+- **Why it is correct:** fee = (931,000 × 88 + 5,000) // 10,000 = 8,193; net = 922,807. Received
+  1,845,614 = 2 × 922,807 → the shop holds one capture too many. The **later** one is chosen by `completed_at`, not by
+  row order. The refund goes back to the source the customer paid from. The journal entry changes the books, so it needs a second approver different from approver 1
+  (for example "Ops thanh toán 1" (Payment ops 1) then "Kế toán trưởng MCH-011" (Chief accountant MCH-011)).
+- **Re-run command:** `.venv/bin/python -m mra.cli case ORD-00373 --merchant MCH-011`;
   `pytest "tests/test_demo_cases.py::test_demo_case[ORD-00373]" tests/test_rules_payment.py -k 00373`.
 
-#### Tình huống 3 · ORD-02186 (MCH-018) · Không mất, không đòi: COD đang về
+#### Scenario 3 · ORD-02186 (MCH-018) · Not lost, no claim: COD in transit
 
-- **Record dùng:** ORD-02186 (WEB, đặt thứ Bảy 21/11/2026 18:58, giao 22/11, 134.000 đ); PAY-002183
-  (GHTK, COD); SHP-000136 (COD 134.000 đ, phí 13.010 đ, hạn nộp 02/12, `pending`); CTR-0210; JNL-02186
-  (AR mở 120.990 đ — bình thường vì chưa tới hạn).
-- **Kết luận:** **IN_TRANSIT**, P5, không phải ngoại lệ, exposure **0**, **không có đề xuất**. Hiện
-  "đang về 120.990 đ", **kiểm lại 04/12/2026**. Không hiện chữ "mất", "thất thoát".
-- **Vì sao đúng:** thứ Bảy → ngày gốc thứ Hai 23/11; cộng 7 ngày làm việc → payout 02/12; hết ân hạn
-  03/12. Ngày chốt 02/12 ≤ 03/12 → chưa quá hạn, nên là tiền đang về chứ không phải thất thoát. Ngày kiểm
-  lại là ngày làm việc sau hạn ân hạn. Nếu khi đó vẫn chưa có tiền, engine mới mở COD_NOT_REMITTED cho
-  đội vận chuyển. AI cũng bị guardrail G9 chặn mọi đề xuất đòi tiền cho ca này.
-- **Lệnh chạy lại:** `.venv/bin/python -m mra.cli case ORD-02186 --merchant MCH-018`;
+- **Records used:** ORD-02186 (WEB, ordered Saturday 21/11/2026 18:58, delivered 22/11, VND 134,000); PAY-002183
+  (GHTK, COD); SHP-000136 (COD VND 134,000, fee VND 13,010, remittance due 02/12, `pending`); CTR-0210; JNL-02186
+  (open AR VND 120,990 — normal because it is not yet due).
+- **Conclusion:** **IN_TRANSIT**, P5, not an exception, exposure **0**, **no proposal**. Shows
+  "đang về 120.990 đ" (in transit VND 120,990), **re-check on 04/12/2026**. The words "mất" (lost) and "thất thoát" (leakage) are not shown.
+- **Why it is correct:** Saturday → base date Monday 23/11; add 7 business days → payout 02/12; grace ends
+  03/12. Cut-off date 02/12 ≤ 03/12 → not yet overdue, so this is money in transit, not leakage. The re-check
+  date is the business day after grace ends. If the money still has not arrived then, the engine opens COD_NOT_REMITTED for
+  the carrier team. Guardrail G9 also blocks any AI proposal to claim money for this case.
+- **Re-run command:** `.venv/bin/python -m mra.cli case ORD-02186 --merchant MCH-018`;
   `pytest "tests/test_demo_cases.py::test_demo_case[ORD-02186]"`.
 
-#### Tình huống 4 (đội chọn) · ORD-01319 (MCH-005, hộ kinh doanh) · Chuyển khoản không nội dung
+#### Scenario 4 (team's choice) · ORD-01319 (MCH-005, household business) · Bank transfer with no reference
 
-- **Record dùng:** ORD-01319 (POS, 19/10/2026, 191.000 − 13.000 = 178.000 đ, `pending_transfer`);
-  PAY-001320 (chuyển khoản, `pending`, 178.000 đ); BNK-000234 (19/10, +178.000 đ, không mã đối soát,
-  không ghi tên người chuyển); JNL-01319 (Nợ 131 / Có 511 178.000; AR mở 178.000; chưa ghi 112);
-  CTR-0053. Bẫy bị loại: BNK-000212 (cùng shop, sai ngày và số tiền), BNK-001855 (thuộc **MCH-037**).
-- **Kết luận:** TRANSFER_UNMATCHED, P3, `unapplied`, exposure **0**, owner `bank_recon`. Đề xuất:
-  bút toán ghi nhận báo có và cấn công nợ **Nợ 112 / Có 131 178.000 đ**, **2 người duyệt** (đổi sổ):
-  người 1 đội đối soát ngân hàng, người 2 chủ hộ hoặc kế toán dịch vụ. **Không** yêu cầu khách trả lại.
-- **Vì sao đúng:** chưa có lần thu thành công → forecast để trống (đúng tập luyện tập). Ứng viên = báo
-  có **cùng merchant**, đúng số khách phải trả, ngày trong cửa sổ [19/10; +3 ngày làm việc] → chỉ
-  BNK-000234. Không dùng nội dung mô tả, mã hay thứ tự dòng. BNK-001855 của shop khác không bao giờ
-  được xét, kể cả khi tên người chuyển trùng tên người mua — test kiểm cả gói bằng chứng AI không chứa nó.
-- **Lệnh chạy lại:** `.venv/bin/python -m mra.cli case ORD-01319 --merchant MCH-005`;
+- **Records used:** ORD-01319 (POS, 19/10/2026, 191,000 − 13,000 = VND 178,000, `pending_transfer`);
+  PAY-001320 (bank transfer, `pending`, VND 178,000); BNK-000234 (19/10, +VND 178,000, no reconciliation code,
+  no sender name); JNL-01319 (Dr 131 / Cr 511 178,000; open AR 178,000; 112 not yet recorded);
+  CTR-0053. Traps rejected: BNK-000212 (same shop, wrong date and amount), BNK-001855 (belongs to **MCH-037**).
+- **Conclusion:** TRANSFER_UNMATCHED, P3, `unapplied`, exposure **0**, owner `bank_recon`. Proposal:
+  a journal entry recording the bank credit and clearing the receivable **Dr 112 / Cr 131 VND 178,000**, **2 approvers** (changes the books):
+  approver 1 the bank reconciliation team, approver 2 the household owner or accounting service. **No** request for the customer to pay again.
+- **Why it is correct:** no successful capture yet → forecast left empty (matches the practice set). Candidates = bank
+  credits from the **same merchant**, for exactly the amount the customer owed, dated within the window [19/10; +3 business days] → only
+  BNK-000234. Memo text, codes and row order are not used. BNK-001855 from another shop is never
+  considered, even when the sender name matches the buyer's name — a test also checks that the AI evidence pack does not contain it.
+- **Re-run command:** `.venv/bin/python -m mra.cli case ORD-01319 --merchant MCH-005`;
   `pytest tests/test_isolation.py -v`.
 
-### 7.3 Hai merchant view
+### 7.3 Two merchant views
 
-Trang 1 Tổng quan và 4 Kênh của app; số lấy từ `api.merchant_overview` và `api.merchant_kpis` tại
-02/12/2026. Chạy lại: `make run`, chọn merchant; hoặc `pytest tests/test_merchant_overview.py -v`.
+Page 1 "Tổng quan" (Overview) and page 4 "Kênh" (Channels) of the app; figures from `api.merchant_overview` and `api.merchant_kpis` at
+02/12/2026. Re-run: `make run`, choose the merchant; or `pytest tests/test_merchant_overview.py -v`.
 
-| Chỉ số | MCH-018 | MCH-011 |
+| Metric | MCH-018 | MCH-011 |
 |---|---|---|
-| Kênh (số đơn) | POS 27, WEB 32 | SHOPEE 11, TIKTOK 20, WEB 28 |
-| Đơn / khớp đầu-cuối (NONE) | 59 / 45 | 59 / 46 |
-| Tỷ lệ khớp (đơn đến hạn) | 80,36% (45/56) | 83,64% (46/55) |
-| Đang về (IN_TRANSIT) | 6 ca, 1.511.869 đ | 5 ca, 3.614.346 đ |
-| Có rủi ro (P2, exposure dương) | 7 ca, 1.853.890 đ | 3 ca, 1.838.585 đ |
-| Tiền của khách (P1) | 0 | 2 ca, 1.720.047 đ |
-| Sổ cần sửa (P4) | 1 ca | 3 ca |
-| Phí hiệu dụng / khấu trừ | 1,94% / 1,94% | 7,12% / 7,68% |
-| 3 việc đầu hàng đợi | ORD-00710 COD 743.510 đ; ORD-00047 COD 418.460 đ; ORD-01213 SETTLEMENT_LATE 335.920 đ | ORD-00373 thu trùng −922.807 đ; ORD-00700 hủy chưa hoàn −797.240 đ; ORD-00985 COD 1.723.585 đ |
+| Channels (orders) | POS 27, WEB 32 | SHOPEE 11, TIKTOK 20, WEB 28 |
+| Orders / end-to-end matched (NONE) | 59 / 45 | 59 / 46 |
+| Match rate (orders due) | 80.36% (45/56) | 83.64% (46/55) |
+| Money in transit (IN_TRANSIT) | 6 cases, VND 1,511,869 | 5 cases, VND 3,614,346 |
+| Money at risk (P2, positive exposure) | 7 cases, VND 1,853,890 | 3 cases, VND 1,838,585 |
+| Customer money (P1) | 0 | 2 cases, VND 1,720,047 |
+| Books to fix (P4) | 1 case | 3 cases |
+| Effective fee / deductions | 1.94% / 1.94% | 7.12% / 7.68% |
+| Top 3 items in the queue | ORD-00710 COD VND 743,510; ORD-00047 COD VND 418,460; ORD-01213 SETTLEMENT_LATE VND 335,920 | ORD-00373 duplicate capture −VND 922,807; ORD-00700 cancelled not refunded −VND 797,240; ORD-00985 COD VND 1,723,585 |
 
-Điểm đáng chú ý:
+Points worth noting:
 
-- **MCH-018:** rủi ro dồn ở kênh WEB (8/8 ca ngoại lệ, 1.853.890 đ; hai ca COD quá hạn đứng đầu
-  hàng đợi). POS khớp 88,46%, phí hiệu dụng 0,77% so với 2,56% của WEB.
-- **MCH-011:** hai ca tiền của khách đứng đầu dù số tiền nhỏ hơn ca COD 1.723.585 đ — đúng nguyên tắc
-  "tiền của khách trước". Phí hiệu dụng ở sàn cao (SHOPEE 9,97%, TIKTOK 11,99%) so với WEB 1,19%;
-  1 dòng phạt payout 15.000 đ (ORD-00655).
-- **Gợi ý kênh + phương án VPBank:** trang 4 Kênh tính từ số liệu của chính cửa hàng
-  (`api.channel_recommendations`, REC-01). MCH-018 #1: 10/32 đơn WEB là COD, 2 ca hãng đã thu mà
-  chưa nộp → thêm QR trả trước, thẻ VPBank MerchantQR. MCH-011: kênh sàn SHOPEE, TIKTOK → giữ, không
-  gắn thẻ VPBank. Chạy lại: `pytest tests/test_channels.py -q`.
+- **MCH-018:** risk is concentrated in the WEB channel (8/8 exception cases, VND 1,853,890; two overdue COD cases top
+  the queue). POS matches 88.46%, effective fee 0.77% versus 2.56% for WEB.
+- **MCH-011:** the two customer-money cases are at the top even though their amounts are smaller than the VND 1,723,585 COD case — in line with the
+  "customer money first" principle. Effective fees on marketplaces are high (SHOPEE 9.97%, TIKTOK 11.99%) versus WEB 1.19%;
+  1 payout penalty line of VND 15,000 (ORD-00655).
+- **Channel suggestions + VPBank option:** page 4 "Kênh" (Channels) computes them from the shop's own figures
+  (`api.channel_recommendations`, REC-01). MCH-018 #1: 10/32 WEB orders are COD, 2 cases where the carrier collected but
+  has not remitted → add prepaid QR, VPBank MerchantQR card. MCH-011: marketplace channels SHOPEE, TIKTOK → keep, no
+  VPBank card attached. Re-run: `pytest tests/test_channels.py -q`.
 
-### 7.4 Ca biên
+### 7.4 Edge cases
 
-28 ca biên (31 đơn) do QA chốt trong `tests/oracle/edge_cases.yaml`. Tất cả khớp engine (`Edge orders:
-31/31`); E17, E21, E22, E24 là `tentative` (quy tắc tạm, chờ xác nhận nghiệp vụ). Chạy lại:
+28 edge cases (31 orders) fixed by QA in `tests/oracle/edge_cases.yaml`. All match the engine (`Edge orders:
+31/31`); E17, E21, E22, E24 are `tentative` (provisional rule, awaiting business confirmation). Re-run:
 
 ```bash
 export AI_MODE=off
 .venv/bin/python scripts/qa_signals.py --check
-.venv/bin/python -m mra.cli run --all --report /tmp/run_summary.json   # không ghi đè file có commit
+.venv/bin/python -m mra.cli run --all --report /tmp/run_summary.json   # does not overwrite the committed file
 .venv/bin/python scripts/qa08_compare.py --report /tmp/run_summary.json
 .venv/bin/python -m pytest tests/test_rules_payment.py tests/test_rules_fees_books.py \
   tests/test_rules_bank_cash_mkt.py tests/test_forecast.py tests/test_pipeline.py -q
 ```
 
-| ID | Quy tắc | Đơn | Kỳ vọng (mã, exposure, người duyệt) | Test |
+| ID | Rule | Order | Expected (code, exposure, approvers) | Test |
 |---|---|---|---|---|
-| E01 | Ngày nghỉ 02/09, khấu trừ GrabFood | ORD-00029 | NONE, 0 | test_forecast, test_rules_payment |
-| E02 | Ân hạn qua cuối tuần, hoàn tiền chưa đảo sổ | ORD-00031 | REFUND_NOT_SYNCED, 0, 2 người | test_rules_fees_books |
-| E03 | SLA 3 ngày làm việc TikTok | ORD-00032 | NONE, 0 | test_rules_payment |
-| E04 | SLA 1 ngày làm việc VNPAY | ORD-00033 | NONE, 0 | test_rules_payment |
-| E05 | Hoàn tất sau giờ chốt | ORD-00207 | SETTLEMENT_LATE, +237.360, 1 người | test_rules_payment |
-| E06 | Đặt trước giờ chốt, hoàn tất sau giờ chốt | ORD-00782 | NONE, 0 | test_forecast, test_rules_payment |
-| E07 | SLA 0, ngày chốt = ngày hết ân hạn | ORD-02304 | IN_TRANSIT, 0 | test_pipeline, test_rules_payment |
-| E08 | Khoản lớn còn trong hạn | ORD-02306 | IN_TRANSIT, 0 | test_pipeline, test_rules_payment |
-| E09 | Ngày cuối biểu phí MoMo cũ, phí chưa ghi sổ | ORD-01193 | FEE_NOT_ACCRUED, 0, 2 người | test_rules_fees_books |
-| E10 | Tuyến thẻ quốc tế khớp phí | ORD-00049 | NONE, 0 | test_contracts, test_forecast |
-| E11 | Không xác định được tuyến thẻ | ORD-00223 | FEE_OVERCHARGE, +20.000, 1 người, cần xem lại | test_rules_fees_books |
-| E12 | Chênh phí nhạy với tuyến thẻ | ORD-01267 | FEE_OVERCHARGE, +33.128, 1 người | test_rules_fees_books |
-| E13 | COD payout đúng ngày chốt | ORD-02181 | IN_TRANSIT, 0 | test_pipeline |
-| E14 | COD trên 1 triệu còn trong hạn | ORD-02190 | IN_TRANSIT, 0 | test_pipeline |
-| E15 | COD ân hạn qua cuối tuần | ORD-02197 | IN_TRANSIT, 0 | test_pipeline |
-| E16 | Đặt COD vào cuối tuần | ORD-02234 | IN_TRANSIT, 0 | test_pipeline |
-| E17 | Payment MoMo gắn nhầm đơn, hoàn tất Chủ nhật (tentative) | ORD-01482 / ORD-01483 | ORDER_MAPPING_ERROR, +1.918.000 / 0, 2+2 người | test_rules_bank_cash_mkt |
-| E18 | Thanh toán một phần | ORD-00060 | PARTIAL_PAYMENT, +41.000, 1 + 2 người | test_forecast, test_rules_payment |
-| E19 | Provider hold quá hạn nội bộ | ORD-00380 | PROVIDER_HOLD, +60.329, 1 người | test_forecast, test_rules_payment |
-| E20 | Hủy đơn đã thu chưa hoàn | ORD-00700 | CANCEL_NOT_REFUNDED, −797.240, 1 + 2 người | test_rules_payment |
-| E21 | Payment VietQR gắn nhầm đơn giá trị lớn (tentative) | ORD-01236 / ORD-01237 | ORDER_MAPPING_ERROR, +4.884.000 / 0, 2+2 người | test_rules_bank_cash_mkt, test_linking |
-| E22 | Payment VNPAY gắn nhầm đơn giá trị nhỏ (tentative) | ORD-00408 / ORD-00409 | ORDER_MAPPING_ERROR, +125.000 / 0, 2+2 người | test_rules_bank_cash_mkt, test_linking |
-| E23 | OMS báo paid nhưng không có giao dịch thật | ORD-00010 | FALSE_PAYMENT_SUCCESS, +139.000, 1 + 2 người | test_rules_payment |
-| E24 | Chargeback sau payout thành công (tentative) | ORD-01219 | CHARGEBACK, +339.000, 1 + 2 người | test_rules_bank_cash_mkt |
-| E25 | Bỏ khoảng trắng mã đơn khi nối | ORD-00072 | NONE, 0 | test_rules_payment |
-| E26 | Thiếu quỹ gán cho đơn tiền mặt lớn nhất ngày | ORD-00104 | CASH_DRAWER_SHORT, +50.000, 1 + 2 người | test_rules_bank_cash_mkt |
-| E27 | Payout bị trừ phạt dù giao đúng hẹn | ORD-00270 | PAYOUT_NETTING, +15.000, 1 người | test_rules_bank_cash_mkt |
-| E28 | MoMo ghi sổ phí cũ sau ngày đổi biểu | ORD-01247 | STALE_FEE_SCHEDULE, 0, 2 người | test_rules_fees_books |
+| E01 | Holiday 02/09, GrabFood withholding | ORD-00029 | NONE, 0 | test_forecast, test_rules_payment |
+| E02 | Grace over a weekend, refund not reversed in the books | ORD-00031 | REFUND_NOT_SYNCED, 0, 2 people | test_rules_fees_books |
+| E03 | TikTok SLA of 3 business days | ORD-00032 | NONE, 0 | test_rules_payment |
+| E04 | VNPAY SLA of 1 business day | ORD-00033 | NONE, 0 | test_rules_payment |
+| E05 | Completed after cutoff time | ORD-00207 | SETTLEMENT_LATE, +237,360, 1 person | test_rules_payment |
+| E06 | Ordered before cutoff time, completed after cutoff time | ORD-00782 | NONE, 0 | test_forecast, test_rules_payment |
+| E07 | SLA 0, cut-off date = grace end date | ORD-02304 | IN_TRANSIT, 0 | test_pipeline, test_rules_payment |
+| E08 | Large amount still within the deadline | ORD-02306 | IN_TRANSIT, 0 | test_pipeline, test_rules_payment |
+| E09 | Last day of the old MoMo fee schedule, fee not booked | ORD-01193 | FEE_NOT_ACCRUED, 0, 2 people | test_rules_fees_books |
+| E10 | International card route, fee matches | ORD-00049 | NONE, 0 | test_contracts, test_forecast |
+| E11 | Card route cannot be determined | ORD-00223 | FEE_OVERCHARGE, +20,000, 1 person, needs review | test_rules_fees_books |
+| E12 | Fee difference sensitive to card route | ORD-01267 | FEE_OVERCHARGE, +33,128, 1 person | test_rules_fees_books |
+| E13 | COD payout on the cut-off date | ORD-02181 | IN_TRANSIT, 0 | test_pipeline |
+| E14 | COD over 1 million still within the deadline | ORD-02190 | IN_TRANSIT, 0 | test_pipeline |
+| E15 | COD grace over a weekend | ORD-02197 | IN_TRANSIT, 0 | test_pipeline |
+| E16 | COD ordered at the weekend | ORD-02234 | IN_TRANSIT, 0 | test_pipeline |
+| E17 | MoMo payment linked to the wrong order, completed on Sunday (tentative) | ORD-01482 / ORD-01483 | ORDER_MAPPING_ERROR, +1,918,000 / 0, 2+2 people | test_rules_bank_cash_mkt |
+| E18 | Partial payment | ORD-00060 | PARTIAL_PAYMENT, +41,000, 1 + 2 people | test_forecast, test_rules_payment |
+| E19 | Provider hold past the internal deadline | ORD-00380 | PROVIDER_HOLD, +60,329, 1 person | test_forecast, test_rules_payment |
+| E20 | Cancelled order captured but not refunded | ORD-00700 | CANCEL_NOT_REFUNDED, −797,240, 1 + 2 people | test_rules_payment |
+| E21 | VietQR payment linked to the wrong high-value order (tentative) | ORD-01236 / ORD-01237 | ORDER_MAPPING_ERROR, +4,884,000 / 0, 2+2 people | test_rules_bank_cash_mkt, test_linking |
+| E22 | VNPAY payment linked to the wrong low-value order (tentative) | ORD-00408 / ORD-00409 | ORDER_MAPPING_ERROR, +125,000 / 0, 2+2 people | test_rules_bank_cash_mkt, test_linking |
+| E23 | OMS reports paid but there is no real transaction | ORD-00010 | FALSE_PAYMENT_SUCCESS, +139,000, 1 + 2 people | test_rules_payment |
+| E24 | Chargeback after a successful payout (tentative) | ORD-01219 | CHARGEBACK, +339,000, 1 + 2 people | test_rules_bank_cash_mkt |
+| E25 | Strip whitespace from order ID when linking | ORD-00072 | NONE, 0 | test_rules_payment |
+| E26 | Cash drawer shortage assigned to the day's largest cash order | ORD-00104 | CASH_DRAWER_SHORT, +50,000, 1 + 2 people | test_rules_bank_cash_mkt |
+| E27 | Payout netted for a penalty despite on-time delivery | ORD-00270 | PAYOUT_NETTING, +15,000, 1 person | test_rules_bank_cash_mkt |
+| E28 | MoMo books the old fee after the schedule change date | ORD-01247 | STALE_FEE_SCHEDULE, 0, 2 people | test_rules_fees_books |
 
-"1 + 2 người" nghĩa là ca có hai đề xuất: một cần 1 người duyệt, một cần 2 (thường là bút toán).
+"1 + 2 people" means the case has two proposals: one needs 1 approver, the other needs 2 (usually a journal entry).
 
 ### 7.5 AI
 
-Kiểm AI không cần khóa: `pytest tests/test_guardrails.py tests/test_ai_client.py tests/test_investigator.py
-tests/test_evidence.py tests/test_masking.py -q` (mock từ chối, hết giờ, `max_tokens`, JSON hỏng, rò PII,
-sai merchant, số tiền lệch, ngôn từ "đã thực hiện"). `tests/test_export_prompt_doc.py` kiểm SHA256 trong
-`docs/PROMPT_ENGINEERING.md` bằng file prompt thật. Bộ eval 14 ca (plan 04 §7: 4 ca demo, 4 ca biên,
-2 ca cho mỗi mã TRANSFER_UNMATCHED, ORDER_MAPPING_ERROR, FALSE_PAYMENT_SUCCESS) chạy bằng
-`python -m mra.cli ai --cases eval --mode live`, rồi `python scripts/ai_eval.py` sinh `docs/ai_eval.md`
-(đồng thuận mã chính, số tiền khớp rule, vi phạm G4/G5/G9, chi phí). Kết quả với Claude Opus 5.5
-ngày 19/12/2026: 14/14 ca qua guardrail, khớp mã chính và số tiền 14/14, 0 vi phạm G4/G5/G9, 2 ca
-chuyển người xem, ~1,21 USD. Lượt chạy đầu chỉ 7/14 qua: G3 gộp nhầm số tài khoản với số tiền
-("Nợ 112 922.807 đ") và prompt chưa cấm "thất thoát" trong câu phủ định, "khách đã chuyển",
-số tiền lấy từ `records`. Đã sửa regex G3 và prompt rồi chạy lại cùng 14 ca, nên 14/14 là trên
-chính bộ dùng để sửa prompt.
+AI checks without a key: `pytest tests/test_guardrails.py tests/test_ai_client.py tests/test_investigator.py
+tests/test_evidence.py tests/test_masking.py -q` (mocks for refusal, timeout, `max_tokens`, broken JSON, PII leak,
+wrong merchant, mismatched amount, "already done" wording). `tests/test_export_prompt_doc.py` checks the SHA256 in
+`docs/PROMPT_ENGINEERING.md` against the real prompt files. The 14-case eval set (plan 04 §7: 4 demo cases, 4 edge cases,
+2 cases for each of the codes TRANSFER_UNMATCHED, ORDER_MAPPING_ERROR, FALSE_PAYMENT_SUCCESS) runs with
+`python -m mra.cli ai --cases eval --mode live`, then `python scripts/ai_eval.py` generates `docs/ai_eval.md`
+(main code agreement, amounts matching the rules, G4/G5/G9 violations, cost). Result with Claude Opus 5.5
+on 19/12/2026: 14/14 cases passed the guardrails, main code and amount matched 14/14, 0 G4/G5/G9 violations, 2 cases
+handed to a person, ~USD 1.21. The first run passed only 7/14: G3 mistook an account number for an amount
+("Nợ 112 922.807 đ" (Dr 112 VND 922,807)) and the prompt did not yet forbid "thất thoát" (leakage) in negative sentences, "khách đã chuyển" (the customer has transferred),
+or amounts taken from `records`. The G3 regex and the prompt were fixed and the same 14 cases re-run, so 14/14 is on
+the very set used to fix the prompt.
 
-**Kiểm độc lập (holdout):** máy tự chọn mỗi mã gốc một ca chưa từng dùng để sửa prompt (21 ca, 14 mã
-không có trong bộ eval), chạy một lần với prompt đã khóa: `python -m mra.cli ai --cases holdout --mode live`
-rồi `python scripts/ai_eval.py --cases holdout`. Kết quả 21/21 khớp mã chính, 21/21 khớp số tiền, 0 vi
-phạm G1–G9, 2 ca chuyển người xem (thẻ chưa rõ tuyến, cặp đơn gắn nhầm), 1,84 USD. Chi tiết và giới
-hạn: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md), [`docs/ai_eval.md`](docs/ai_eval.md).
+**Independent check (holdout):** the machine picks one case per root code that was never used to fix the prompt (21 cases, 14 codes
+not in the eval set), run once with the locked prompt: `python -m mra.cli ai --cases holdout --mode live`
+then `python scripts/ai_eval.py --cases holdout`. Result: 21/21 main code matched, 21/21 amounts matched, 0
+G1–G9 violations, 2 cases handed to a person (card with unclear route, wrongly linked order pair), USD 1.84. Details and
+limitations: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md) (Vietnamese), [`docs/ai_eval.md`](docs/ai_eval.md) (Vietnamese).
 
-**AI xin thêm bằng chứng (EXT-01):** AI được ghi tối đa 2 lớp bằng chứng còn thiếu
-(`evidence_requests`). Nếu cửa hàng có bản ghi mới ở lớp đó, hệ thống dựng gói lượt 2 chỉ từ dữ liệu
-của đúng cửa hàng và gọi thêm đúng một lần; không có bản ghi mới thì không gọi (không tốn thêm tiền).
-Trang chi tiết ghi rõ kết luận đến từ lượt 2.
+**AI asks for more evidence (EXT-01):** the AI may record up to 2 missing evidence layers
+(`evidence_requests`). If the shop has new records in that layer, the system builds a round-2 pack only from the data
+of that same shop and makes exactly one more call; with no new records there is no call (no extra cost).
+The detail page states clearly that the conclusion came from round 2.
 
-**AI tóm tắt cho chủ shop (EXT-06):** prompt riêng `owner_summary_v2.md`, đầu vào chỉ là số tổng hợp đã
-tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền phải
-có trong đầu vào, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
-về là mất, S5 mã đơn phải thuộc danh sách việc của shop, S6 không nêu số người duyệt (mỗi đề xuất có số
-riêng, app hiện ở từng đề xuất). Không qua thì không lưu; UI dùng mẫu soạn sẵn
-và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
+**AI summary for the shop owner (EXT-06):** a dedicated prompt `owner_summary_v2.md`; the input is only the already computed
+aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount must
+appear in the input, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
+lost, S5 order IDs must belong to the shop's task list, S6 no number of approvers stated (each proposal has its own
+number, shown by the app on each proposal). If it fails, it is not saved; the UI uses a pre-written template
+and shows "Lộc soạn theo mẫu" (Lộc wrote this from a template) rather than calling it AI.
 
-## 8. Giả định và giới hạn
+## 8. Assumptions and limitations
 
-- **Đối tác là mô phỏng.** Cổng, sàn, hãng vận chuyển, ngân hàng chỉ là dữ liệu SQLite giả lập của BTC,
-  đọc một lần ở chế độ chỉ đọc. Không có API thật, không gửi claim hay email nào.
-- **Không thực thi.** Đủ người duyệt thì đề xuất chỉ ở trạng thái "sẵn sàng thực hiện thủ công ngoài
-  hệ thống". Hoàn tiền, claim, bút toán do người làm ngoài hệ thống.
-- **Ngày chốt cố định** hết ngày 02/12/2026; lịch sandbox T2–T6, nghỉ 02/09/2026.
-- **Quy tắc tạm** (ghi trong `docs/DECISIONS.md`, `docs/HANDOVER.md` §6):
-  - gắn nhầm cặp đơn (ORDER_MAPPING_ERROR): một ca cho cả cặp, exposure ở đơn A (E17, E21, E22);
-  - hạn phản hồi chargeback 7 ngày là giả định, chưa có nguồn (E24);
-  - thẻ không rõ tuyến: FEE_OVERCHARGE theo tuyến nội địa, đánh dấu cần người xem;
-  - FALSE_PAYMENT_SUCCESS gồm cả 5 đơn chỉ có payment `failed`;
-  - VAT tách làm tròn xuống cho khớp sổ của bộ dữ liệu.
-- **Doanh thu đã xác minh** chỉ gồm đơn khớp đầu-cuối (NONE), không gồm góp vốn, lãi tiền gửi, tiền
-  đang về. Chỉ có một mục đích đồng ý (chia sẻ cho ngân hàng, mô phỏng); bản tóm tắt không gửi đi đâu.
-- **Người duyệt mô phỏng** trong `config/users.yaml`; không có đăng nhập thật.
-- **Theo dõi sau duyệt (EXT-04):** ca chỉ "Đã đóng" khi engine chạy lại không còn thấy lệch, duyệt
-  xong chưa phải là làm xong. Ngày kiểm lại = ngày engine hẹn, không có thì ngày chốt + 7 ngày làm việc
-  (đòi tiền, hoàn tiền) hoặc 1 ngày (sửa sổ, điều tra) — giả định `FOLLOW_UP_BUSINESS_DAYS`. Cảnh báo
-  "sắp hết hạn" khiếu nại tranh chấp thẻ khi còn ≤ 3 ngày (`CHARGEBACK_WARN_DAYS`, giả định).
-- **Tín hiệu cho ngân hàng (EXT-05):** tính từ sao kê đã phân loại và ca của engine; tiền chủ nạp và
-  tiền không rõ nguồn chỉ là việc cần chủ shop giải thích, không phải kết luận. Chỉ chia sẻ khi có đồng ý.
-- **AI:** `ai_cache/` có kết quả đã qua guardrail cho 14 ca eval (gồm 4 ca demo), 21 ca holdout và
-  tóm tắt cho 3 cửa hàng demo. Ca khác ở
-  `AI_MODE=cache` hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Đổi prompt hoặc
-  schema thì cache cũ không còn khớp: chạy lại `python -m mra.cli ai --cases eval --mode live`.
-  Eval 35 ca vẫn là mẫu nhỏ (1–3 ca mỗi mã gốc), xem `docs/ai_eval.md` mục Kết luận và giới hạn.
-- **Gợi ý kênh:** luật minh bạch trong `src/mra/recommend/channels.py`; ngưỡng COD 20% là giả định
-  của đội. Phí và thời gian tiền về của VPBank lấy từ nguồn công khai
-  có ngày (`docs/business/vpbank_services.md`), không dùng phí của hợp đồng sandbox.
-- **Tài nguyên bên thứ ba:** thư viện Python trong `pyproject.toml` (pandas, Streamlit, pydantic,
-  anthropic, PyYAML, python-dotenv, FastAPI, uvicorn; pytest, ruff, httpx khi phát triển); trong `app/welcome/assets/`: biểu
-  tượng Lucide (ISC), phông Nunito (OFL), three.js (MIT), giấy phép kèm theo từng thư mục. Mô hình
-  AI: Claude (`claude-opus-5-5`) qua Anthropic API. Biểu phí VPBank: nguồn công khai ghi ngày trong
-  `docs/business/vpbank_services.md`. Số tài chính: `docs/business/financial_model.md`.
-- **Giới hạn kỹ thuật:** một máy, SQLite, Streamlit. API HTTP (FastAPI) dùng header `X-Merchant-Id`
-  làm phạm vi mô phỏng, chưa có xác thực thật: chỉ chạy trên máy. Dữ liệu
-  2.400 đơn chạy dưới 1 giây trên macOS, 2,7–4,7 giây trên Windows; chưa thử với dữ liệu lớn.
+- **Partners are simulated.** Gateways, marketplaces, carriers and banks are only the organisers' simulated SQLite data,
+  read once in read-only mode. There are no real APIs, and no claims or emails are sent.
+- **No execution.** With enough approvers, a proposal only reaches the state "ready for manual execution outside the
+  system". Refunds, claims and journal entries are done by people outside the system.
+- **Fixed cut-off date** at end of 02/12/2026; sandbox calendar Mon–Fri, holiday 02/09/2026.
+- **Provisional rules** (recorded in `docs/DECISIONS.md`, `docs/HANDOVER.md` §6):
+  - wrongly linked order pair (ORDER_MAPPING_ERROR): one case for the whole pair, exposure on order A (E17, E21, E22);
+  - the 7-day chargeback response deadline is an assumption with no source yet (E24);
+  - card with unknown route: FEE_OVERCHARGE on the domestic route, flagged for human review;
+  - FALSE_PAYMENT_SUCCESS also includes the 5 orders that only have a `failed` payment;
+  - VAT split rounds down to match the dataset's books.
+- **Verified revenue** includes only end-to-end matched orders (NONE), not capital contributions, deposit interest, or money
+  in transit. There is only one consent purpose (sharing with the bank, simulated); the summary is not sent anywhere.
+- **Simulated approvers** in `config/users.yaml`; there is no real sign-in.
+- **Follow-up after approval (EXT-04):** a case is only "Đã đóng" (Closed) when the engine re-runs and no longer sees a difference; approval
+  is not the same as done. Re-check date = the date the engine schedules, or if none, cut-off date + 7 business days
+  (claims, refunds) or 1 day (fixing the books, investigation) — assumption `FOLLOW_UP_BUSINESS_DAYS`. A
+  "sắp hết hạn" (expiring soon) warning for card dispute claims when ≤ 3 days remain (`CHARGEBACK_WARN_DAYS`, assumption).
+- **Signals for the bank (EXT-05):** computed from the classified bank statement and the engine's cases; owner top-ups and
+  money of unknown source are only items for the shop owner to explain, not conclusions. Shared only with consent.
+- **AI:** `ai_cache/` holds results that passed the guardrails for 14 eval cases (including the 4 demo cases), 21 holdout cases and
+  summaries for the 3 demo shops. Other cases in
+  `AI_MODE=cache` show "Chưa có phân tích AI" (No AI analysis yet) with the rule evidence and proposals. Changing the prompt or
+  schema makes the old cache no longer match: re-run `python -m mra.cli ai --cases eval --mode live`.
+  The 35-case eval is still a small sample (1–3 cases per root code), see `docs/ai_eval.md`, section "Kết luận và giới hạn" (Conclusions and limitations).
+- **Channel suggestions:** transparent rules in `src/mra/recommend/channels.py`; the 20% COD threshold is a team
+  assumption. VPBank fees and payout times come from dated public sources
+  (`docs/business/vpbank_services.md`), not from the sandbox contract fees.
+- **Third-party resources:** Python libraries in `pyproject.toml` (pandas, Streamlit, pydantic,
+  anthropic, PyYAML, python-dotenv, FastAPI, uvicorn; pytest, ruff, httpx for development); in `app/welcome/assets/`: Lucide
+  icons (ISC), Nunito font (OFL), three.js (MIT), with licences in each folder. AI
+  model: Claude (`claude-opus-5-5`) via the Anthropic API. VPBank fee schedule: dated public sources in
+  `docs/business/vpbank_services.md`. Financial figures: `docs/business/financial_model.md`.
+- **Technical limitations:** one machine, SQLite, Streamlit. The HTTP API (FastAPI) uses the `X-Merchant-Id` header
+  as a simulated scope, with no real authentication yet: run it only locally. The
+  2,400-order dataset runs in under 1 second on macOS, 2.7–4.7 seconds on Windows; not yet tried with large data.
 
-## 9. Bản dự thi
+## 9. Submission
 
-_Tag và commit hash được ghi ở đây khi chốt bản dự thi._
+_The tag and commit hash are recorded here when the submission is finalised._

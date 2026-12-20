@@ -1,0 +1,91 @@
+%% BA-10 · As-Is and To-Be business flow (Case Appendix C, 8 order-to-cash stages).
+%% The MVP covers stages 3–7. Each lane (subgraph) is one role. AI and the approver sit in separate lanes.
+flowchart TB
+
+  subgraph ASIS["AS-IS · Manual reconciliation"]
+    direction TB
+    subgraph A_SHOP["Lane: Shop owner / cashier"]
+      A1["1. Sell and collect<br/>POS, KiotViet, Sapo, marketplaces<br/>Money sits in bank accounts, wallets, marketplace balances, carrier COD"]
+      A2["2. Close the day<br/>Count cash, check bank credit notices"]
+      A8["8. File taxes<br/>If books differ from cash, revenue and VAT are wrong"]
+    end
+    subgraph A_KT["Lane: Accountant"]
+      A3["3. Reconcile in Excel, weekly or monthly<br/>Match orders, payout reports, statements<br/>Batched payouts, mismatched references, changing fees"]
+      A4{"4. Difference found?"}
+      A4X["Cannot separate<br/>money in transit from money lost"]
+      A5["5. Call, message bank, gateway,<br/>marketplace, carrier to find the cause"]
+      A6["6. Handle via email, ticket, Zalo groups<br/>Claim, refund, fix invoice<br/>Collect documents by hand for each claim"]
+      A7["7. Track open cases<br/>Often abandoned before money is recovered"]
+    end
+    subgraph A_DT["Lane: Partners (gateways, marketplaces, carriers, banks)"]
+      A9["Slow replies, no order-level detail"]
+    end
+    A1 --> A2 --> A3 --> A4
+    A4 -- "Yes" --> A5 --> A9 --> A6 --> A7 --> A8
+    A4 -- "Unclear" --> A4X --> A8
+    A4 -- "No" --> A8
+  end
+
+  subgraph TOBE["TO-BE · Reconciliation agent, approver decides"]
+    direction TB
+    subgraph T_SRC["Lane: Data sources (data-sharing agreement + merchant consent)"]
+      S0["Merchant consents to data sharing<br/>Bank signs an agreement with each source"]
+      S1["Sales software<br/>KiotViet, Sapo"]
+      S2["Marketplace API<br/>orders, settlement, fees, deductions"]
+      S3["File upload<br/>COD reports, statements, gateway settlement"]
+      S4["VPBank statement<br/>data the bank already holds"]
+      S0 --> S1 & S2 & S3 & S4
+    end
+    subgraph T_ENG["Lane: Deterministic engine (no AI)"]
+      E1["Load and join keys<br/>orders, payments, settlements, statement, COD, books<br/>one merchant's data only"]
+      E2["Forecast per Appendix A<br/>contractual net + payout date + grace end"]
+      E3["Evaluate: expected vs actual<br/>assign 1 primary code of 22, exposure"]
+      E4{"Money and books<br/>fully match?"}
+      E5{"Past<br/>grace period?"}
+      WAIT["WAIT, DO NOTHING<br/>IN_TRANSIT, exposure 0, no claim<br/>Set recheck date (e.g. ORD-02186: 04/12)"]
+      E6["Queue: customer money first (P1)<br/>owner, age"]
+      E7["Proposal: claim, refund, journal entry<br/>amount + number of approvers set by code"]
+      OK["NONE: verified revenue"]
+    end
+    subgraph T_AI["Lane: AI (Claude, read-only)"]
+      AI1["PII-masked evidence pack<br/>for this merchant only"]
+      AI2["Explain the evidence chain<br/>rank candidates, draft in Vietnamese<br/>raise questions for the approver"]
+      AI3{"Guardrails G1–G9<br/>passed?"}
+      AI4["Label: no AI analysis yet<br/>keep the rule's verdict and draft"]
+    end
+    subgraph T_HUM["Lane: Approver (named)"]
+      H1["Approver 1<br/>in the proposal's owner team"]
+      H2{"Over VND 1,000,000<br/>or books change?"}
+      H3["Approver 2, not approver 1 or the draft editor<br/>shop owner, chief accountant, service accountant"]
+      H4["Ready for manual action<br/>approver sends claim, refund, entry"]
+      H5["Rejected"]
+    end
+    subgraph T_AUD["Lane: Audit and bank"]
+      AU["Audit log: person, role, time,<br/>source record, before and after"]
+      CS{"Shop owner consented<br/>to share revenue?"}
+      RM["RM sees verified revenue<br/>suggests channel + VPBank option"]
+      NO["Locked, not shared"]
+    end
+
+    S1 & S2 & S3 & S4 --> E1 --> E2 --> E3 --> E4
+    E4 -- "Yes" --> OK
+    E4 -- "No" --> E5
+    E5 -- "No, still within" --> WAIT
+    WAIT -. "on recheck date" .-> E3
+    E5 -- "Yes, or not deadline-based" --> E6 --> E7
+    E7 --> AI1 --> AI2 --> AI3
+    AI3 -- "Passed, or only disagrees with rule" --> H1
+    AI3 -- "No, error, timeout" --> AI4 --> H1
+    E7 --> H1
+    H1 -- "Approve" --> H2
+    H1 -- "Reject" --> H5
+    H2 -- "Yes" --> H3 --> H4
+    H2 -- "No" --> H4
+    H4 --> AU
+    H5 --> AU
+    OK --> CS
+    CS -- "Yes" --> RM --> AU
+    CS -- "No or revoked" --> NO
+  end
+
+  ASIS ~~~ TOBE
