@@ -63,3 +63,19 @@ Người soạn: Minh Bùi (BA) · Người duyệt: Duy · Cập nhật: 12/12/
 | Q16 | Không gửi (diễn giả VPBank trả lời trong Workshop #2) | Không giới hạn model, dùng model nào cũng được miễn hiệu quả; có nhắc Bedrock của AWS. Ý kiến diễn giả, chưa phải clarifications log. Xem [ghi chú Workshop #2](workshop2_notes.md) | 14/12 | Không: vẫn Claude API (ADR-003) | Không |
 | Q15 | Không gửi (Bảo hỏi trực tiếp) | Quy định chỉ cấm để lộ dataset cho người ngoài; được đưa dataset cho trợ lý AI đọc. Trả lời qua tin nhắn, có ảnh chụp | 12/12 | Có: bỏ giới hạn "chỉ schema và vài dòng đã che" cho trợ lý AI. Dùng tài khoản riêng, tắt cho phép huấn luyện, không chia sẻ link chat | Không đổi code; sản phẩm vẫn che PII |
 | Q17 | Không gửi | Không giới hạn dung lượng file nộp; cách nộp link GitHub và video công bố cùng link nộp bài (thông báo chung) | 12/12 | Giữ: MP4 trong ZIP. Chờ hướng dẫn nộp | Không |
+
+## Xác nhận nghiệp vụ ca biên tạm tính (QA-04 → QA-09)
+
+Người xác nhận: Minh Bùi (BA) · Ngày: 19/12/2026 · Nguồn đối chiếu: `tests/oracle/edge_cases.yaml` trên `main`, `docs/qa/QA-09.md`, `docs/HANDOVER.md` §6 (GĐ-7/D-07, GĐ-8), Q04 và Q11 ở trên.
+
+BA chỉ xác nhận quy tắc nghiệp vụ, không đặt số mới và không sửa oracle. Hiếu là người bỏ cờ `status: tentative` trong oracle nếu đồng ý.
+
+| Ca | Đơn | Nội dung xác nhận | Kết luận BA | Còn mở |
+|---|---|---|---|---|
+| E17 | ORD-01482 (A) · ORD-01483 (B), MCH-031 | D-07: một ca cho cả cặp. B nhận tiền theo mã cổng → exposure 0, ngày payout 27/10, hết ân hạn 28/10 (hoàn tất Chủ nhật 25/10, dời sang thứ Hai, MoMo SLA 1 ngày làm việc). A mở lại công nợ → exposure +1.918.000. Hai book_correction, mỗi cái 2 người duyệt | **Xác nhận** | Q04 chưa có trả lời BTC |
+| E21 | ORD-01236 (A) · ORD-01237 (B), MCH-029 | D-07 như trên. B exposure 0; A exposure +4.884.000. Hai book_correction × 2 người | **Xác nhận** | Q04 |
+| E22 | ORD-00408 (A) · ORD-00409 (B), MCH-007 | D-07 như trên. B exposure 0; A exposure +125.000. Dưới ngưỡng 1.000.000 nhưng là đổi sổ nên vẫn 2 người duyệt (mặc định Q08) | **Xác nhận** | Q04 |
+| E24 | ORD-01219, MCH-001 | CHARGEBACK sau payout. Exposure +339.000 = 239.000 + 100.000 theo dòng ghi nợ ngân hàng của ca. Một claim (1 người) + một book_correction Nợ 138 / Có 112 (2 người). Hạn phản hồi = ngày ghi nợ + `CHARGEBACK_RESPONSE_DAYS` (7 ngày), khóa `next_check_date` theo tham số này | **Xác nhận toàn bộ** | Số 7 ngày vẫn là **[Giả định]** (GĐ-8, Q11): chưa có nguồn công khai có ngày. Có nguồn hoặc trả lời BTC thì đổi tham số trong `config.py` và Hiếu cập nhật `next_check_date` |
+| E26 | ORD-00104, MCH-040 | Đã đóng ở QA-09 theo xác nhận của Bảo (PR #5) và Duy (PR #51): tiền mặt SLA 0, giờ chốt 24; payout 04/09, hết ân hạn 07/09. Mã CASH_DRAWER_SHORT, exposure +50.000 | **Đồng ý, không cần xác nhận thêm** | Không |
+
+Lý do giữ D-07: tiền đã về đúng đơn B, nên ghi exposure ở B sẽ đếm đôi. Đơn A chưa thu được tiền nên công nợ 131 mở lại theo số khách phải trả. Mọi bút toán đều chỉ là **đề xuất**, người duyệt bằng tên mới thực hiện; agent không tự ghi sổ. Nếu BTC trả lời Q04 khác, đảo ngược theo HANDOVER §6 (`rules_bank_cash_mkt.py` và oracle E17/E21/E22).
