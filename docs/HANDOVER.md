@@ -1,15 +1,14 @@
-# HANDOVER — 13/12/2026, commit `ddd203b`
+# HANDOVER — 19/12/2026, commit `341d2db`
 
-> Đức Anh nghỉ 17/12. File viết sớm, ngày 13/12, khi DEV-01…10, DEV-12 và DEV-13 đã merge.
-> Có PR mới trước 17/12 thì cập nhật lại các mục 1, 3 và 4.
+> Cập nhật sau khi chốt `v1.0.0-rc1` (tag tại `85583fb`). Số ở mục 2 đo lại tại `341d2db` trên máy có dữ liệu.
+> Từ rc1 chỉ sửa lỗi P0 (`docs/SCOPE_FREEZE.md`). Hướng dẫn đầy đủ cho người dùng ở `README.md`; file này dành cho người tiếp quản code.
 
 ## 1. Trạng thái 1 dòng
 
-- Engine đã đủ 22 mã (nhóm luật A, B, C) và phần quản trị.
-- `make pipeline` chạy 2.400 đơn trong dưới 1 giây: 0 đơn UNCLASSIFIED, 4 ca `needs_review`.
-- App mới có trang chủ và trang Chi tiết ca bản tối thiểu.
-- Phần AI mới có tham số gọi model (`src/mra/ai/config.py`) và lệnh thử khóa `make ai-ping`;
-  chưa có client, cache và prompt (AI-04…06).
+- **Engine:** đủ 22 mã nguyên nhân. `make pipeline` chạy 2.400 đơn trong dưới 1 giây: 0 đơn UNCLASSIFIED, 4 ca `needs_review`, 469 đề xuất (257 có đổi sổ).
+- **AI:** Claude `claude-opus-5-5` qua `src/mra/ai/`: gói bằng chứng đã che theo merchant, guardrail G1–G9, cache `ai_cache/` 38 file. Eval holdout 21 ca: 21/21 khớp mã chính và số tiền (`docs/ai_eval.md`).
+- **App:** Streamlit, trang chào chọn vai trò và cửa hàng, cùng 7 trang: Tổng quan, Việc cần xử lý, Chi tiết ca, Kênh thanh toán, Phê duyệt, Nhật ký hoạt động, Quyền chia sẻ. Có thêm server FastAPI (`make api`).
+- **Kiểm thử:** 550 test. QA-10 đạt 16/16. QA-11 hồi quy từ clone sạch tại rc1 đạt.
 
 ## 2. Chạy từ đầu (máy trống)
 
@@ -27,22 +26,25 @@ cd VuaCoLau
 make install
 make setup ZIP="<đường dẫn ZIP chính thức>"
 make test
+make check-cache
 make pipeline
 make demo-slice
 make run
 ```
 
-Kết quả mong đợi ở commit `ddd203b`:
+Kết quả mong đợi ở commit `341d2db`:
 
 | Lệnh | Kỳ vọng |
 |---|---|
 | `make setup` | In `18/18 file khớp md5 + số dòng`. Dữ liệu chỉ nằm trong `data/raw/` và `data/work/` (bị ignore) |
-| `make test` | `236 passed`, không xfail, khoảng 50 giây. Máy chưa có dữ liệu: `79 passed, 157 skipped` |
-| `make test-unit` | `79 passed, 157 deselected` (đúng phần CI chạy) |
+| `make test` | `550 passed`, khoảng 2 phút. Máy chưa có dữ liệu: `275 passed, 275 skipped` |
+| `make test-unit` | `275 passed, 275 deselected` (đúng phần CI chạy) |
 | `make lint` | `All checks passed!` |
+| `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` |
 | `make pipeline` | Xem chi tiết ngay dưới bảng |
 | `make demo-slice` | Xem chi tiết ngay dưới bảng |
-| `make run` | Trang chủ (chân trang có commit, `AI_MODE`, ngày chốt) và trang **Chi tiết ca** (chi tiết dưới bảng) |
+| `make run` | Trang chào chọn vai trò và mã cửa hàng, rồi vào 7 trang ở mục 1. Bấm theo 4 tình huống: README §7.2 |
+| `make api` | Server FastAPI ở `http://127.0.0.1:8000`, tài liệu ở `/docs`. Phạm vi theo header `X-Merchant-Id` |
 
 `make pipeline` in ra:
 
@@ -60,14 +62,6 @@ Kết quả mong đợi ở commit `ddd203b`:
   - bút toán 931.000 đ — 2 người duyệt;
   - đòi phí 8.193 đ — 1 người duyệt.
 
-Trang **Chi tiết ca** của `make run` có:
-
-- chọn merchant tạm thời (chờ UI-01);
-- dải "đường đi của tiền";
-- các đề xuất;
-- ô chọn người duyệt;
-- nhật ký audit.
-
 Ghi chú:
 
 - **`reports/run_summary.json`:** `make pipeline` ghi đè file này (file có commit).
@@ -75,100 +69,83 @@ Ghi chú:
   - Nếu số khác thì engine đã đổi; commit file cùng PR đổi engine.
 - **File khác `make pipeline` ghi:**
   - `reports/order_results.csv` (bị ignore);
-  - `data/work/results.sqlite`: ca, đề xuất, phiếu duyệt, audit, đồng ý. File của bản cũ được tự thêm cột.
+  - `data/work/results.sqlite`: ca, đề xuất, phiếu duyệt, audit, đồng ý, kết quả và nhật ký chạy AI.
   - Lệnh thoát mã 1 nếu còn đơn UNCLASSIFIED.
 - **Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mọi phiếu duyệt, audit và đồng ý sẽ mất).
-- **Lệnh chưa làm:** `make check-cache` và `make export-prompts` mới chỉ in TODO (AI-04, DOC-06).
-- **Người duyệt mô phỏng:** khai trong `config/users.yaml`.
-  - Người duyệt 1 phải thuộc đội owner của đề xuất.
-  - Người duyệt 2 phải là chủ shop, kế toán trưởng hoặc kế toán dịch vụ.
-  - Thử duyệt 2 bước trên app: ORD-00373 (MCH-011) → đề xuất bút toán → "Ops thanh toán 1" → "Kế toán trưởng MCH-011".
-
-Sau khi merge 4 PR QA đang mở (#1, #3, #8, #5; xem mục 3):
-
-- Đã thử gộp cục bộ trên `ddd203b`: không xung đột.
-- `make test` kỳ vọng `294 passed, 1 xfailed`. Xfail là `tests/test_isolation.py::test_evidence_pack_is_scoped`, chờ AI-05 vì chưa có `mra.ai.evidence`.
-- `make lint` sẽ báo 4 lỗi thứ tự import (mục 5).
+- **AI ở `AI_MODE=cache`:** ca có trong `ai_cache/` hiện phân tích AI. Ca khác hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Đổi prompt hoặc schema thì `make check-cache` báo lệch; tạo lại cache theo README §7.5.
+- **Người duyệt mô phỏng:** khai trong `config/users.yaml`. Luật duyệt ở `docs/DECISIONS.md` ADR-008.
 
 ## 3. Nhánh và PR đang mở
 
 | Nhánh | PR | Trạng thái | Việc còn lại |
 |---|---|---|---|
-| `qa/qa-01-demo-oracle` | [#1](https://github.com/hqbhqbhqb/VuaCoLau/pull/1) QA-01 | Mở, base `main` | Merge trước tiên, vì #3 và #8 xếp chồng lên nhánh này |
-| `qa/qa-03-oracle-tests` | [#3](https://github.com/hqbhqbhqb/VuaCoLau/pull/3) QA-03 | Mở, base `qa/qa-01-demo-oracle`; Đức Anh đã approve | Sau #1: đổi base sang `main` rồi merge |
-| `qa/qa-05-merchant-isolation` | [#8](https://github.com/hqbhqbhqb/VuaCoLau/pull/8) QA-05 | Mở, base `qa/qa-03-oracle-tests` | Sau #3: đổi base sang `main` rồi merge |
-| `qa/qa-04-edge-oracle` | [#5](https://github.com/hqbhqbhqb/VuaCoLau/pull/5) QA-04 | Mở, base `main`; có comment E26 của Đức Anh | Hiếu trả lời E26 (mục 5) rồi merge |
+| `task/BA-QA09-xac-nhan-ca-bien` | [#87](https://github.com/hqbhqbhqb/VuaCoLau/pull/87) BA-QA09 | Mở, chỉ sửa tài liệu | Hiếu và Duy duyệt rồi merge |
 
-Các nhánh `task/DEV-*` còn trên remote đều đã merge, xóa được.
+Các PR QA #1, #3, #5, #8 ở bản 13/12 đã merge. Các nhánh `task/*`, `qa/*`, `feat/*`, `docs/*` đã merge thì xóa được.
 
-## 4. Việc dở (theo mã task)
+## 4. Việc còn lại đến khi nộp
 
-| Task | % xong | Bước tiếp theo cụ thể | File liên quan |
+| Việc | Người | Bước tiếp theo | File |
 |---|---|---|---|
-| DEV-14 · Trang Chi tiết ca + hộp phê duyệt + panel AI (Đức Anh, hạn 19/12) | ~75% (ước) | (1) đến (3) xong ở PR DEV-14: cờ `needs_review` + `missing_evidence`; cột Sao kê hiện báo có ứng viên của đơn chuyển khoản chưa gắn (ORD-01319 → BNK-000234); trang `5_Phe_duyet.py`. Còn (4) panel AI, làm sau AI-06 | `app/pages/3_Chi_tiet_ca.py`, `app/pages/5_Phe_duyet.py`; `api.case`, `api.money_path`, `api.pending_actions`, `api.approve`, `api.eligible_approvers`, `api.edit_draft`, `api.audit_log` |
-| UI-06 · Trang Audit + Đồng ý (Hiếu) | API đã có, UI chưa làm | Xem các hàm api ngay dưới bảng | `app/pages/6_Audit.py`, `app/pages/7_Dong_y.py`; `src/mra/api.py` |
-| QA-07 · `signal_counts.yaml` (Hiếu) | Chưa có file | Đếm độc lập rồi so với `by_primary_code` trong `reports/run_summary.json`; xác nhận FALSE_PAYMENT_SUCCESS (mục 5) | `tests/oracle/signal_counts.yaml` |
-| AI-04/05/06 (Duy, Hiếu) | `src/mra/ai/` mới có `config.py` (model, effort, max_tokens, timeout, fallback, giá) và `ping.py` | `make check-cache`, `make export-prompts` còn TODO. Test xfail `test_evidence_pack_is_scoped` tự chuyển thành pass khi có `mra.ai.evidence.build_pack` | `Makefile`, `src/mra/ai/` |
-
-Hàm api cho UI-06:
-
-- `api.audit_log(merchant_id, case_id=None, actor=, event=, date_from=, date_to=)`
-- `api.record_consent`, `api.revoke_consent`, `api.consents`
-- `api.verified_revenue_share`: báo `ConsentError` khi chưa có đồng ý. Dùng lỗi này để khóa nút chia sẻ.
+| Bỏ cờ `tentative` của E17, E21, E22, E24 | Hiếu | Sau khi #87 merge, nếu đồng ý kết luận của BA | `tests/oracle/edge_cases.yaml` |
+| Đóng lỗi M4-01 (thiếu cache AI 4 ca demo) | Duy | Không còn tái hiện tại `003adea`; xác nhận đóng | `docs/qa/QA-10-bugs.md` |
+| Duyệt ADR-005…008 (quy tắc tạm của engine) | Duy, Bảo | Duyệt hoặc đảo ngược theo dòng "Đảo ngược" của từng ADR | `docs/DECISIONS.md` |
+| Tag dự thi 21/12 19:00, nghiệm thu ZIP 22/12, Go/No-Go 23/12 12:00, nộp trước 15:00 ngày 23/12 (GMT+7) | Bảo nộp | Ghi tag và commit vào README §9; quay video từ đúng tag | `docs/SCOPE_FREEZE.md`, `README.md`, `docs/video_script.md` |
+| Q&A còn chờ BTC: Q04 (ORDER_MAPPING_ERROR), Q11 (hạn chargeback) | Bảo | BTC trả lời khác thì đảo ngược ADR-005, ADR-007 | `docs/business/qa_questions.md` |
 
 ## 5. Bug đã biết
 
 | Mô tả | Cách tái hiện | Mức (P0/P1/P2) | Gợi ý sửa |
 |---|---|---|---|
-| Oracle E26 (ORD-00104, tiền mặt) để trống ngày payout; engine ra 04/09/2026, ân hạn 07/09/2026 | `python -m mra.cli forecast` → dòng ORD-00104 trong `reports/forecast.csv`, so với E26 trong `tests/oracle/edge_cases.yaml` (PR #5) | P2 | Engine theo Phụ lục A: CASH SLA 0, giờ chốt 24. 3 đơn tiền mặt trong practice của BTC đều có ngày. Đề nghị QA sửa oracle; dev không tự sửa oracle |
-| FALSE_PAYMENT_SUCCESS ra 15 đơn: 10 đơn `paid` không có payment, 5 đơn chỉ có payment `failed` | `make pipeline` → `by_primary_code.FALSE_PAYMENT_SUCCESS` | P2, chờ xác nhận | QA-07 đếm độc lập. Nếu chốt 10 thì Minh/Duy quyết mã cho 5 đơn còn lại |
-| Sau khi merge các PR QA, `make lint` báo 4 lỗi I001 (thứ tự import) ở `tests/oracle/loader.py`, `tests/test_demo_cases.py`, `tests/test_isolation.py`, `tests/test_practice_set.py` | Merge #1, #3, #8, #5 rồi chạy `make lint` | P2 (CI không chạy lint nên không đỏ) | `.venv/bin/python -m ruff check --fix tests` |
+| M4-01: thiếu cache AI của bốn ca demo | Không còn tái hiện tại `003adea` (QA-10 kiểm lại) | P1, chờ đóng | Duy xác nhận đóng; `make check-cache` phải báo 0 lỗi |
+
+Đã đóng từ bản 13/12:
+
+- E26 (ORD-00104, tiền mặt): oracle và engine đã khớp, đóng ở QA-09 (#68).
+- FALSE_PAYMENT_SUCCESS 15 đơn: QA-07 đếm độc lập ra 10 + 5 (#40). Quy tắc giữ ở ADR-005.
+- 4 lỗi I001 thứ tự import: `make lint` đã sạch.
+- Trang ca chưa hiện cờ "cần xem lại": đã sửa ở DEV-14 (#31).
 
 ## 6. Quyết định tạm (đã ghi DECISIONS.md)
 
-`docs/DECISIONS.md` chưa có trong repo (PO-01 của Duy). Các quyết định dưới đây đã ghi trong mô tả PR tương ứng. Duy và Bảo chép sang DECISIONS.md hoặc đảo ngược. Mã "TẠM-n" chỉ dùng tạm để tra.
+Các quy tắc tạm của engine nay ở `docs/DECISIONS.md` ADR-005…008, trạng thái chờ Duy và Bảo duyệt. Bảng dưới để tra mã cũ sang ADR và file code.
 
-| ID | Quyết định | Lý do | Cách đảo ngược |
+| ID cũ | ADR | Quyết định (tóm tắt) | File |
 |---|---|---|---|
-| GĐ-8 | `CHARGEBACK_RESPONSE_DAYS = 7` (hạn khiếu nại chargeback); với ORD-01219 hạn đã qua | Không có nguồn có ngày (Q11) | Sửa `src/mra/config.py`; UI ghi nhãn "giả định" |
-| GĐ-7 / D-07 | ORDER_MAPPING_ERROR: một ca cho cả cặp đơn; đơn B exposure 0, đơn A + số khách phải trả; đổi sổ nên cần 2 người duyệt | Gói dữ liệu không có ví dụ mẫu (03 §5.2) | `src/mra/evaluate/rules_bank_cash_mkt.py`; oracle E17/E21/E22 đang `tentative` |
-| TẠM-1 | FALSE_PAYMENT_SUCCESS gồm cả 5 đơn chỉ có payment `failed` | 04 §5 có dòng "Payment failed: 5" | `src/mra/evaluate/rules_payment.py` |
-| TẠM-2 | Tách VAT làm tròn xuống: `vat = số tiền × thuế // (10000 + thuế)` | Khớp cách làm tròn của sổ trên cả 2.400 đơn | `rules_payment.py` (hàm tách VAT) |
-| TẠM-3 | Hủy đơn: đảo doanh thu sang 3387. Thu trùng: Có 3387. Khoản bị trừ do tranh chấp và phần thiếu quỹ: treo ở 138 | Danh mục tài khoản của đề không có tài khoản dự phòng | `src/mra/recommend/actions.py`, `rules_bank_cash_mkt.py` |
-| TẠM-4 | Thẻ không rõ tuyến (4 đơn): FEE_OVERCHARGE + `needs_review`, không ép mã | Dữ liệu không ghi tuyến thẻ | `src/mra/evaluate/rules_fees_books.py` |
-| TẠM-5 | PROVIDER_HOLD dùng lịch payout tham chiếu (`internal_schedule`) | Hợp đồng không có lịch cho lần `held` | `rules_payment.py` |
-| TẠM-6 | Mã hoa hồng / khấu trừ chỉ gắn khi dòng settlement đúng số theo hợp đồng. Lệch số thì để người xem | Tránh gắn sai mã | `rules_fees_books.py` |
-| TẠM-7 | `days_overdue` chỉ tính cho COD_NOT_REMITTED, SETTLEMENT_LATE, PROVIDER_HOLD; IN_TRANSIT = 0; mã khác ghi `-` | Chỉ các mã này gắn với hạn tiền về | `src/mra/evaluate/classifier.py` |
-| TẠM-8 | Duyệt: xem quy tắc ngay dưới bảng | 03 §5.5 | `src/mra/governance/approvals.py`, `config/users.yaml` |
-| TẠM-9 | Đồng ý: xem quy tắc ngay dưới bảng | ĐỀ tr.4 §6.4, tr.11 | `src/mra/governance/consent.py` |
+| GĐ-7 / D-07 | ADR-005 | ORDER_MAPPING_ERROR: một ca cho cả cặp; đơn B exposure 0; 2 người duyệt | `src/mra/evaluate/rules_bank_cash_mkt.py` |
+| TẠM-1 | ADR-005 | FALSE_PAYMENT_SUCCESS gồm cả 5 đơn chỉ có payment `failed` | `src/mra/evaluate/rules_payment.py` |
+| TẠM-4 | ADR-005 | Thẻ không rõ tuyến: FEE_OVERCHARGE + `needs_review` | `src/mra/evaluate/rules_fees_books.py` |
+| TẠM-5 | ADR-005 | PROVIDER_HOLD dùng lịch payout tham chiếu | `src/mra/evaluate/rules_payment.py` |
+| TẠM-6 | ADR-005 | Hoa hồng / khấu trừ chỉ gắn khi đúng số hợp đồng | `src/mra/evaluate/rules_fees_books.py` |
+| TẠM-7 | ADR-005 | `days_overdue` chỉ cho COD_NOT_REMITTED, SETTLEMENT_LATE, PROVIDER_HOLD | `src/mra/evaluate/classifier.py` |
+| TẠM-2 | ADR-006 | Tách VAT làm tròn xuống | `src/mra/evaluate/rules_payment.py` |
+| TẠM-3 | ADR-006 | Tài khoản 3387 (hủy, thu trùng) và 138 (tranh chấp, thiếu quỹ) | `src/mra/recommend/actions.py`, `rules_bank_cash_mkt.py` |
+| GĐ-8 | ADR-007 | Hạn hồ sơ chargeback 7 ngày (giả định) | `src/mra/config.py` |
+| — | ADR-007 | Cửa sổ ghép báo có: ngày đặt đơn đến +3 ngày làm việc | `src/mra/config.py`, `rules_bank_cash_mkt.py` |
+| TẠM-8 | ADR-008 | Luật người duyệt 1 và 2, người sửa nháp không duyệt | `src/mra/governance/approvals.py`, `config/users.yaml` |
+| TẠM-9 | ADR-008 | Đồng ý chia sẻ chỉ do chủ shop; doanh thu đã xác minh = net đơn NONE | `src/mra/governance/consent.py` |
 
-Quy tắc duyệt (TẠM-8):
-
-- Người duyệt 1 thuộc đội owner, kể cả khi đề xuất chỉ cần 1 người.
-- Người duyệt 2 chỉ là chủ shop, kế toán trưởng hoặc kế toán dịch vụ.
-- Người sửa nháp (maker) không được duyệt hay từ chối.
-- Sửa nháp làm phiếu duyệt cũ hết hiệu lực.
-
-Quy tắc đồng ý (TẠM-9):
-
-- Chỉ chủ shop của chính merchant được ghi hoặc thu hồi đồng ý.
-- Doanh thu đã xác minh = net của các đơn NONE, không gồm góp vốn và lãi tiền gửi.
+Giả định của phần mở rộng (theo dõi sau duyệt, cảnh báo chargeback, ngưỡng gợi ý kênh) ghi ở README §8.
 
 ## 7. Liên hệ
 
-- Hiếu điều phối 17/12. Duy (AI) có mặt 17/12. Đức Anh quay lại 18/12.
-- Câu hỏi về engine: ghi vào PR hoặc issue cho Đức Anh (GitHub VuHuyDucAnh).
-- Bước nào trong mục 2 không chạy được: ghi vào task QA-08 (03 §7, DEV-11).
+- Engine, pipeline, duyệt và audit: Đức Anh (GitHub VuHuyDucAnh). Ghi câu hỏi vào PR hoặc issue.
+- AI (prompt, cache, eval): Duy. Oracle và kiểm thử: Hiếu. Nghiệp vụ: Minh. Phạm vi, tag và nộp bài: Bảo.
+- Khóa Claude: Đức Anh giữ; Bảo phụ trách hạn mức chi.
+- Bước nào ở mục 2 không chạy được: mở issue, ghi lệnh, commit và kết quả thật.
 
 ## Phụ lục — tìm code ở đâu
 
 | Việc | File |
 |---|---|
-| Tham số nghiệp vụ (ngày chốt, ngưỡng duyệt, ân hạn, thứ tự mã) | `src/mra/config.py` |
+| Tham số nghiệp vụ (ngày chốt, ngưỡng duyệt, ân hạn, thứ tự mã, giả định) | `src/mra/config.py` |
 | Nạp dữ liệu chỉ đọc | `src/mra/loader.py`, `scripts/setup_data.py` |
 | Lịch, hợp đồng, nối khóa, forecast (Phụ lục A) | `calendar.py`, `contracts.py`, `linking.py`, `forecast.py` |
 | 22 mã: luật A / B / C / COD, chọn mã chính | `src/mra/evaluate/rules_*.py`, `classifier.py` |
-| Đề xuất + nháp + bút toán | `src/mra/recommend/actions.py` |
+| Đề xuất + nháp + bút toán, gợi ý kênh | `src/mra/recommend/actions.py`, `channels.py` |
 | Duyệt, audit, đồng ý | `src/mra/governance/`, `src/mra/store.py` |
 | Chạy 2.400 đơn, run_summary | `src/mra/pipeline.py`, `src/mra/cli.py` |
+| AI: gói bằng chứng, che dữ liệu, client, guardrail, cache | `src/mra/ai/`, `src/mra/governance/masking.py`, `ai_cache/` |
 | Mọi dữ liệu cho UI (luôn kèm `merchant_id`, sai merchant → `ScopeError`) | `src/mra/api.py` |
+| Giao diện Streamlit, phiên vai trò và cửa hàng | `app/Home.py`, `app/session.py`, `app/pages/` |
+| Server HTTP | `src/mra/server.py` |
