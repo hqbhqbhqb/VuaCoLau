@@ -20,8 +20,8 @@ services:
       Mỗi đơn một mã QR có sẵn số tiền và mã đơn, nên tiền về tự khớp đúng đơn. Chuyển khoản tay
       thường thiếu nội dung, kế toán phải dò sao kê. Phí VietQR Pay 0,3% (chưa VAT).
     condition: >-
-      Chỉ hơn cách đang làm nếu VPBank cấp được QR động theo đơn hoặc tài khoản định danh cho shop
-      (đội đang hỏi BTC/VPBank, câu Q13). Nếu chưa có, cách tạm là in mã đơn vào nội dung chuyển khoản.
+      Chỉ hơn cách đang làm nếu VPBank cấp được QR động theo đơn hoặc tài khoản định danh cho shop.
+      Nếu chưa có, cách tạm là in mã đơn vào nội dung chuyển khoản.
     fee_source: *s1
   ecompay:
     service: EcomPay (cổng thanh toán thẻ trực tuyến)

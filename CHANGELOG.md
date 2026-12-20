@@ -13,6 +13,11 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
 Đóng băng tính năng (DEV-16). Từ đây chỉ sửa lỗi P0. `make test` 550 passed, `make check-cache` 38 file 0 lỗi,
 QA-10 lượt đầu 15/16 tại `f4350d5`, mục 02 đạt khi kiểm lại tại `003adea` (#82), rà code 04 §8 đạt 12/12 (`docs/qa/DEV-20.md`).
 
+## 20/12/2026
+
+- #89 sửa chữ hiển thị: thẻ "MerchantQR – QR theo từng đơn" trên màn Kênh thanh toán hiện ghi chú nội bộ
+  của đội (câu hỏi Q13); bỏ ghi chú, nghĩa câu giữ nguyên (`src/mra/recommend/vpbank_catalog.yaml`).
+
 ## 19/12/2026
 
 - #82 QA-10 biên bản kiểm thử M4 (16 mục, lượt đầu 15/16 tại `f4350d5`) và kiểm lại mục 02, 15 tại `003adea`;
