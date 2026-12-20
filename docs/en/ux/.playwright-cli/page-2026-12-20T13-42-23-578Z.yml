@@ -1,0 +1,933 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]: Wireframe v0 · lo-fi · 12/12/2026
+    - heading "Tiền Về (working name) · Merchant Revenue Assurance Agent" [level=1] [ref=e4]
+    - paragraph [ref=e5]: "The 7 MVP screens per plan 01 §A.6, built with Streamlit. Main users: older owners of household businesses with no accountant of their own. Each screen lists: data shown, action buttons, roles that can see it, and how to build it in Streamlit."
+    - generic [ref=e6]:
+      - generic [ref=e7]: 1 · Choose role and shop
+      - text: →
+      - generic [ref=e8]: 2 · Today
+      - text: →
+      - generic [ref=e9]: 3 · To do
+      - text: →
+      - generic [ref=e10]: 4 · Case detail
+      - text: →
+      - generic [ref=e11]: 6 · Pending approval and log
+    - generic [ref=e12]:
+      - generic [ref=e13]: 5 · Payment channels and VPBank
+      - generic [ref=e14]: 7 · Verified revenue and consent
+      - generic [ref=e15]: (opened from the sidebar)
+    - generic [ref=e16]:
+      - generic [ref=e17]:
+        - generic [ref=e18]: "Principle 1: plain words first"
+        - text: Titles like "J&T collected the customer's money but has not paid it to you". Technical codes and record IDs sit in the "Full view" layer.
+      - generic [ref=e19]:
+        - generic [ref=e20]: "Principle 2: most urgent on top"
+        - text: Customer money always comes first, then money at risk, books to fix; money in transit only says "nothing to do".
+      - generic [ref=e21]:
+        - generic [ref=e22]: "Principle 3: proposals only"
+        - text: The reassurance line is always shown. No "execute" button. Approval by name; over VND 1,000,000 or a books change needs a 2nd person, different from the 1st.
+    - paragraph [ref=e23]:
+      - text: Figures in this wireframe are ILLUSTRATIVE (shop "Trà Bà Hạnh"), not competition data. The real app gets figures through
+      - code [ref=e24]: mra.api
+      - text: for the selected merchant.
+  - generic [ref=e25]:
+    - generic [ref=e26]:
+      - generic [ref=e27]: Screen 1
+      - heading "\"Chọn vai trò và cửa hàng\" (Choose role and shop)" [level=1] [ref=e28]
+      - generic [ref=e29]: app/Home.py · UI-01
+    - generic [ref=e30]:
+      - generic [ref=e31]: localhost:8501
+      - generic [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e41]: Tiền Về
+          - generic [ref=e42]: Has all the shop's money arrived, who owes it, what to do today
+        - generic [ref=e43]: Who are you?
+        - generic [ref=e44]:
+          - generic [ref=e45]:
+            - generic [ref=e47]: Shop owner
+            - generic [ref=e48]: See incoming money, approve to-dos
+            - generic [ref=e49]: selected
+          - generic [ref=e50]:
+            - generic [ref=e52]: Accountant
+            - generic [ref=e53]: See details, formulas, log
+          - generic [ref=e54]:
+            - generic [ref=e56]: Approver
+            - generic [ref=e57]: Approve own team's proposals
+            - generic [ref=e58]: Owner team
+            - generic [ref=e59]: Shipping operations ▾
+          - generic [ref=e60]:
+            - generic [ref=e62]: Bank staff
+            - generic [ref=e63]: See verified revenue once the shop owner consents
+        - generic [ref=e64]:
+          - generic [ref=e65]: Shop
+          - generic [ref=e66]: Trà Bà Hạnh · household business ▾
+        - generic [ref=e67]: Go in →
+        - generic [ref=e68]: Customer names and phone numbers are always masked. Every following page shows only the selected shop's data.
+    - complementary [ref=e69]:
+      - generic [ref=e70]:
+        - heading "Data shown" [level=3] [ref=e71]
+        - list [ref=e72]:
+          - listitem [ref=e73]: "4 roles with a one-line description: Shop owner, Accountant, Approver, bank RM"
+          - listitem [ref=e74]: "Approver: list of 6 owner teams"
+          - listitem [ref=e75]: Shop list by permission (a shop owner sees only their own shop)
+      - generic [ref=e76]:
+        - heading "Action buttons" [level=3] [ref=e77]
+        - list [ref=e78]:
+          - listitem [ref=e79]: Pick role (4 large cards)
+          - listitem [ref=e80]: "Approver: must pick an owner team; other roles pick no team"
+          - listitem [ref=e81]: Pick shop
+          - listitem [ref=e82]: "\"Go in\" → Screen 2"
+      - generic [ref=e83]:
+        - heading "Roles that can see it" [level=3] [ref=e84]
+        - list [ref=e85]:
+          - listitem [ref=e86]: All
+      - generic [ref=e87]:
+        - heading "Rules" [level=3] [ref=e88]
+        - list [ref=e89]:
+          - listitem [ref=e90]: Changing shop clears the old state
+          - listitem [ref=e91]:
+            - text: Every later query carries the selected
+            - code [ref=e92]: merchant_id
+            - text: "[UI-01]"
+          - listitem [ref=e93]: "Role sets the default mode: shop owner \"Simple view\", accountant \"Full view\""
+      - generic [ref=e94]:
+        - heading "Build in Streamlit" [level=3] [ref=e95]
+        - list [ref=e96]:
+          - listitem [ref=e97]:
+            - code [ref=e98]: st.columns(4)
+            - text: + 4 tall
+            - code [ref=e99]: st.button
+            - text: or
+            - code [ref=e100]: st.container(border=True)
+          - listitem [ref=e101]:
+            - code [ref=e102]: st.selectbox
+            - text: for shop
+          - listitem [ref=e103]:
+            - text: Store in
+            - code [ref=e104]: st.session_state
+  - generic [ref=e105]:
+    - generic [ref=e106]:
+      - generic [ref=e107]: Screen 2
+      - heading "\"Hôm nay\" (Today) · shop overview" [level=1] [ref=e108]
+      - generic [ref=e109]: app/pages/1_Tong_quan.py · UI-02, UI-03
+    - generic [ref=e110]:
+      - generic [ref=e111]: localhost:8501/Tong_quan
+      - generic [ref=e116]:
+        - navigation [ref=e117]:
+          - generic [ref=e118]: Tiền Về
+          - generic [ref=e119]: Today
+          - generic [ref=e121]:
+            - text: To do
+            - generic [ref=e123]: "4"
+          - generic [ref=e124]:
+            - text: Pending approval and log
+            - generic [ref=e126]: "5"
+          - generic [ref=e127]: Payment channels
+          - generic [ref=e129]: Revenue and consent
+          - generic [ref=e131]: Change role / shop
+        - generic [ref=e133]:
+          - generic [ref=e134]:
+            - generic [ref=e135]: Trà Bà Hạnh
+            - generic [ref=e136]: Figures to 02/12/2026
+            - generic [ref=e137]:
+              - generic [ref=e138]: Simple view
+              - generic [ref=e139]: Full view
+            - generic [ref=e140]: Shop owner ▾
+            - generic [ref=e141]: The system only proposes. It never moves money or edits the books by itself.
+          - generic [ref=e142]:
+            - generic [ref=e143]:
+              - generic [ref=e144]: Today you have 3 things to check
+              - generic [ref=e145]: Figures as of end of 02/12/2026
+            - generic [ref=e146]:
+              - generic [ref=e147]:
+                - generic [ref=e148]: Customer money
+                - generic [ref=e151]: VND 753,312
+                - generic [ref=e152]: 1 customer charged twice, needs refund
+                - generic [ref=e153]: Do first
+              - generic [ref=e154]:
+                - generic [ref=e155]: Money at risk
+                - generic [ref=e158]: VND 521,200
+                - generic [ref=e159]: 2 items to claim
+              - generic [ref=e160]:
+                - generic [ref=e161]: Books to fix
+                - generic [ref=e164]: VND 245,000
+                - generic [ref=e165]: 1 item not matched to order
+              - generic [ref=e166]:
+                - generic [ref=e167]: Money in transit
+                - generic [ref=e170]: VND 1,284,000
+                - generic [ref=e171]: 6 items, still on time
+                - generic [ref=e172]: Nothing to do
+            - generic [ref=e173]: 3 things to do today
+            - generic [ref=e174]:
+              - generic [ref=e175]: "1"
+              - generic [ref=e176]:
+                - generic [ref=e177]: Customer money
+                - text: Refund the customer charged twice · VND 760,000
+                - generic [ref=e178]: Priority 1 · needs 1 approver
+              - generic [ref=e179]: View and approve
+            - generic [ref=e180]:
+              - generic [ref=e181]: "2"
+              - generic [ref=e182]:
+                - generic [ref=e183]: Money at risk
+                - text: Claim COD money from J&T for order ORD-10482 · VND 501,200
+                - generic [ref=e184]: 16 days late · needs 1 approver
+              - generic [ref=e185]: View and approve
+            - generic [ref=e186]:
+              - generic [ref=e187]: "3"
+              - generic [ref=e188]:
+                - generic [ref=e189]: Books to fix
+                - text: Post the VND 245,000 transfer to the right order ORD-10533
+                - generic [ref=e190]: Needs 2 approvers because the books change
+              - generic [ref=e191]: View
+            - generic [ref=e192]:
+              - generic [ref=e194]: 6 items arriving on time, nothing to do
+              - generic [ref=e195]: View
+            - generic [ref=e196]:
+              - text: "\"Full view\" layer"
+              - generic [ref=e197]: Detailed figures (each metric has a formula and denominator)
+              - generic [ref=e198]:
+                - generic [ref=e199]:
+                  - text: Match rate
+                  - generic [ref=e200]: 92.6%
+                  - text: 50/54 orders due
+                - generic [ref=e201]:
+                  - text: Fees and deductions
+                  - generic [ref=e202]: 1.8%
+                  - text: 1,152,000 / VND 64,000,000
+                - generic [ref=e203]:
+                  - text: Payout speed
+                  - generic [ref=e204]: 2.6 days
+                  - text: average, paid orders
+                - generic [ref=e205]:
+                  - text: Open differences
+                  - generic [ref=e206]: 4 items
+                  - text: VND 1,519,512
+                - generic [ref=e207]:
+                  - text: Ageing
+                  - generic [ref=e208]: "0–7 days: 0 · 8–30: 2 · over 30: 0"
+                - generic [ref=e209]:
+                  - text: Non-sales
+                  - generic [ref=e210]: VND 30,000,000
+                  - text: owner capital 15/11, separated
+                - generic [ref=e211]:
+                  - text: Cash at counter
+                  - generic [ref=e212]: Missing data
+                  - text: no cash count sheet yet
+                - generic [ref=e213]:
+                  - text: By channel
+                  - generic [ref=e214]: full table on Screen 5
+    - complementary [ref=e215]:
+      - generic [ref=e216]:
+        - heading "Data shown" [level=3] [ref=e217]
+        - list [ref=e218]:
+          - listitem [ref=e219]: "4 money tiles: customer money, money at risk, books to fix, money in transit (ordered by urgency)"
+          - listitem [ref=e220]: 3 most urgent items by priority P1→P5
+          - listitem [ref=e221]: "Reassurance line: number of items arriving on time"
+          - listitem [ref=e222]: "Full layer: Analyze KPIs [Case §6.2]: match rate, effective fees and deductions, payout speed, open differences, ageing, non-sales money separated, \"missing data\" status"
+      - generic [ref=e223]:
+        - heading "Action buttons" [level=3] [ref=e224]
+        - list [ref=e225]:
+          - listitem [ref=e226]: "\"View and approve\" → Screen 4 for that case"
+          - listitem [ref=e227]: "\"View\" → Screen 3 pre-filtered"
+          - listitem [ref=e228]: Simple view / Full view switch
+      - generic [ref=e229]:
+        - heading "Roles that can see it" [level=3] [ref=e230]
+        - list [ref=e231]:
+          - listitem [ref=e232]: "Shop owner: simple by default"
+          - listitem [ref=e233]: "Accountant: full by default"
+          - listitem [ref=e234]: "RM: only after consent (Screen 7)"
+      - generic [ref=e235]:
+        - heading "Build in Streamlit" [level=3] [ref=e236]
+        - list [ref=e237]:
+          - listitem [ref=e238]:
+            - code [ref=e239]: st.columns(4)
+            - text: +
+            - code [ref=e240]: st.container(border=True)
+            - text: +
+            - code [ref=e241]: st.metric
+          - listitem [ref=e242]:
+            - text: "Each item:"
+            - code [ref=e243]: st.container(border=True)
+            - text: +
+            - code [ref=e244]: st.columns([1,8,3])
+            - text: +
+            - code [ref=e245]: st.button
+          - listitem [ref=e246]:
+            - text: "Full layer:"
+            - code [ref=e247]: st.expander
+            - text: or driven by
+            - code [ref=e248]: st.toggle
+            - text: in the top bar
+  - generic [ref=e249]:
+    - generic [ref=e250]:
+      - generic [ref=e251]: Screen 3
+      - heading "\"Việc cần xử lý\" (To do) · exception queue" [level=1] [ref=e252]
+      - generic [ref=e253]: app/pages/2_Ngoai_le.py · UI-04
+    - generic [ref=e254]:
+      - generic [ref=e255]: localhost:8501/Ngoai_le
+      - generic [ref=e260]:
+        - navigation [ref=e261]:
+          - generic [ref=e262]: Tiền Về
+          - generic [ref=e263]: Today
+          - generic [ref=e265]:
+            - text: To do
+            - generic [ref=e267]: "4"
+          - generic [ref=e268]:
+            - text: Pending approval and log
+            - generic [ref=e270]: "5"
+          - generic [ref=e271]: Payment channels
+          - generic [ref=e273]: Revenue and consent
+          - generic [ref=e275]: Change role / shop
+        - generic [ref=e277]:
+          - generic [ref=e278]:
+            - generic [ref=e279]: Trà Bà Hạnh
+            - generic [ref=e280]: Figures to 02/12/2026
+            - generic [ref=e281]:
+              - generic [ref=e282]: Simple view
+              - generic [ref=e283]: Full view
+            - generic [ref=e284]: Shop owner ▾
+            - generic [ref=e285]: The system only proposes. It never moves money or edits the books by itself.
+          - generic [ref=e286]:
+            - generic [ref=e287]:
+              - generic [ref=e288]: To do
+              - generic [ref=e289]: 4 differences · customer money always on top
+            - generic [ref=e290]:
+              - generic [ref=e291]:
+                - generic [ref=e292]: Type
+                - generic [ref=e293]: All ▾
+              - generic [ref=e294]:
+                - generic [ref=e295]: Handling team
+                - generic [ref=e296]: All ▾
+              - generic [ref=e297]:
+                - generic [ref=e298]: Days late
+                - generic [ref=e299]: All ▾
+              - generic [ref=e300]: Also show items arriving on time (6)
+            - table [ref=e303]:
+              - rowgroup [ref=e304]:
+                - row [ref=e305]:
+                  - columnheader "Priority" [ref=e306]
+                  - columnheader "Type" [ref=e307]
+                  - columnheader "What" [ref=e308]
+                  - columnheader "Amount" [ref=e309]
+                  - columnheader "Late" [ref=e310]
+                  - columnheader "Handled by" [ref=e311]
+                  - columnheader [ref=e312]
+                - row [ref=e313]:
+                  - cell "1" [ref=e314]
+                  - cell "Customer money" [ref=e316]
+                  - cell "Customer charged twice via QR ORD-10391 · 3 proposals" [ref=e317]: Customer charged twice via QRORD-10391 · 3 proposals
+                  - cell "VND 753,312" [ref=e318]
+                  - cell "—" [ref=e319]
+                  - cell "Payments" [ref=e320]
+                  - cell "View" [ref=e321]
+                - row [ref=e323]:
+                  - cell "2" [ref=e324]
+                  - cell "Money at risk" [ref=e326]
+                  - cell "J&T collected the money but has not paid it to you ORD-10482 · waybill JNT-88231470" [ref=e327]: J&T collected the money but has not paid it to youORD-10482 · waybill JNT-88231470
+                  - cell "VND 501,200" [ref=e328]
+                  - cell "16 days" [ref=e329]
+                  - cell "Delivery operations" [ref=e330]
+                  - cell "View" [ref=e331]
+                - row [ref=e333]:
+                  - cell "2" [ref=e334]
+                  - cell "Money at risk" [ref=e336]
+                  - cell "GHTK charged a higher fee than the contract ORD-10377" [ref=e337]: GHTK charged a higher fee than the contractORD-10377
+                  - cell "VND 20,000" [ref=e338]
+                  - cell "9 days" [ref=e339]
+                  - cell "Delivery operations" [ref=e340]
+                  - cell "View" [ref=e341]
+                - row [ref=e343]:
+                  - cell "4" [ref=e344]
+                  - cell "Books to fix" [ref=e346]
+                  - cell "VND 245,000 transfer not posted to an order ORD-10533 · customer sent no transfer memo" [ref=e347]: VND 245,000 transfer not posted to an orderORD-10533 · customer sent no transfer memo
+                  - cell "VND 245,000" [ref=e348]
+                  - cell "—" [ref=e349]
+                  - cell "Bank reconciliation" [ref=e350]
+                  - cell "View" [ref=e351]
+                - row [ref=e353]:
+                  - 'cell "Hidden by default: 6 items arriving on time, each with \"recheck on …\". Turn on the switch to see them." [ref=e354]'
+            - generic [ref=e355]: "When empty: \"Nothing to handle. Money arrived in full and on time.\" (the empty state must have a message)"
+    - complementary [ref=e356]:
+      - generic [ref=e357]:
+        - heading "Data shown" [level=3] [ref=e358]
+        - list [ref=e359]:
+          - listitem [ref=e360]: "All of the shop's exception cases: priority, type (plain words), what, amount, days late, team"
+          - listitem [ref=e361]: "Sort: P1→P5, then amount, then days late"
+          - listitem [ref=e362]: Full layer adds root-cause code (COD_NOT_REMITTED…) and record ID columns
+      - generic [ref=e363]:
+        - heading "Action buttons" [level=3] [ref=e364]
+        - list [ref=e365]:
+          - listitem [ref=e366]: "3 filters: type, team, days late"
+          - listitem [ref=e367]: Switch to show money in transit (off by default)
+          - listitem [ref=e368]: "\"View\" → Screen 4"
+      - generic [ref=e369]:
+        - heading "Roles that can see it" [level=3] [ref=e370]
+        - list [ref=e371]:
+          - listitem [ref=e372]: Shop owner, accountant
+          - listitem [ref=e373]: "RM: no"
+      - generic [ref=e374]:
+        - heading "Build in Streamlit" [level=3] [ref=e375]
+        - list [ref=e376]:
+          - listitem [ref=e377]:
+            - code [ref=e378]: st.selectbox
+            - text: × 3 +
+            - code [ref=e379]: st.toggle
+          - listitem [ref=e380]:
+            - text: "List:"
+            - code [ref=e381]: st.dataframe
+            - text: with row selection, or one
+            - code [ref=e382]: st.container(border=True)
+            - text: per case (easier to read for older users)
+  - generic [ref=e383]:
+    - generic [ref=e384]:
+      - generic [ref=e385]: Screen 4
+      - 'heading "\"Chi tiết ca\" (Case detail): ORD-10482" [level=1] [ref=e386]'
+      - generic [ref=e387]: app/pages/3_Chi_tiet_ca.py · DEV-07, DEV-14
+    - generic [ref=e388]:
+      - generic [ref=e389]: localhost:8501/Chi_tiet_ca?order=ORD-10482
+      - generic [ref=e394]:
+        - navigation [ref=e395]:
+          - generic [ref=e396]: Tiền Về
+          - generic [ref=e397]: Today
+          - generic [ref=e399]:
+            - text: To do
+            - generic [ref=e401]: "4"
+          - generic [ref=e402]:
+            - text: Pending approval and log
+            - generic [ref=e404]: "5"
+          - generic [ref=e405]: Payment channels
+          - generic [ref=e407]: Revenue and consent
+          - generic [ref=e409]: Change role / shop
+        - generic [ref=e411]:
+          - generic [ref=e412]:
+            - generic [ref=e413]: Trà Bà Hạnh
+            - generic [ref=e414]: Figures to 02/12/2026
+            - generic [ref=e415]:
+              - generic [ref=e416]: Simple view
+              - generic [ref=e417]: Full view
+            - generic [ref=e418]: Shop owner ▾
+            - generic [ref=e419]: The system only proposes. It never moves money or edits the books by itself.
+          - generic [ref=e420]:
+            - generic [ref=e421]: ← To do
+            - generic [ref=e422]:
+              - generic [ref=e423]: J&T collected the customer's money but has not paid it to you
+              - generic [ref=e424]: Money at risk
+              - generic [ref=e425]: Priority P2
+              - generic [ref=e426]: Delivery operations
+              - generic [ref=e427]: COD_NOT_REMITTED
+            - generic [ref=e428]:
+              - generic [ref=e429]:
+                - text: To claim
+                - generic [ref=e430]: VND 501,200
+              - generic [ref=e431]:
+                - text: Late
+                - generic [ref=e432]: 16 days
+              - generic [ref=e433]:
+                - text: Due date
+                - generic [ref=e434]: 13/11/2026
+                - text: grace until 16/11
+              - generic [ref=e435]:
+                - text: Approval needed
+                - generic [ref=e436]: 1 person
+                - text: under VND 1,000,000, no books change
+            - generic [ref=e437]: Money path
+            - generic [ref=e438]:
+              - generic [ref=e439]:
+                - generic [ref=e440]: ✓ Customer orders
+                - text: (Order)
+                - generic [ref=e441]: VND 520,000
+                - generic [ref=e442]: ORD-10482 · 04/11
+              - generic [ref=e443]:
+                - text: →
+                - generic [ref=e444]: ✓ Shipper collects
+                - text: (Payment)
+                - generic [ref=e445]: VND 520,000
+                - generic [ref=e446]: PAY-20871 · 05/11
+              - generic [ref=e447]:
+                - text: →
+                - generic [ref=e448]: ✗ Shipper pays out
+                - text: (Settlement)
+                - generic [ref=e449]: none yet
+                - generic [ref=e450]: no remittance report
+              - generic [ref=e451]:
+                - text: →
+                - generic [ref=e452]: ✗ Money reaches account
+                - text: (Statement)
+                - generic [ref=e453]: none yet
+                - generic [ref=e454]: VND 0 received
+              - generic [ref=e455]:
+                - text: →
+                - generic [ref=e456]: ⚠ Booking
+                - text: (Books)
+                - generic [ref=e457]: open receivable VND 501,200
+                - generic [ref=e458]: pending
+            - generic [ref=e459]:
+              - generic [ref=e460]:
+                - generic [ref=e461]:
+                  - generic [ref=e462]: Why VND 501,200?
+                  - generic [ref=e463]: "J&T fee = 520,000 × 1.5% + 11,000 = VND 18,800J&T must pay: 520,000 − 18,800 = VND 501,200, by 13/11/2026 at the latest"
+                - generic [ref=e464]:
+                  - generic [ref=e465]:
+                    - text: AI assistant explains
+                    - generic [ref=e466]: AI and rules agree ✓
+                  - generic [ref=e467]:
+                    - generic [ref=e468]:
+                      - text: Order delivered 05/11
+                      - generic [ref=e469]: SHP-30112
+                    - generic [ref=e470]:
+                      - text: J&T recorded VND 520,000 collected
+                      - generic [ref=e471]: PAY-20871
+                    - generic [ref=e472]: "05/11–02/12: no J&T remittance report contains this order"
+                    - generic [ref=e473]: No VND 501,200 credit reached the account
+                    - generic [ref=e474]: "Conclusion: J&T is holding the COD money"
+                  - generic [ref=e475]:
+                    - text: "AI suggests: also check J&T's remittance report for the week 16–20/11"
+                    - generic [ref=e476]: See more
+                  - generic [ref=e477]: AI only explains and drafts; amounts are calculated by the rules.
+              - generic [ref=e478]:
+                - generic [ref=e479]:
+                  - generic [ref=e480]: "Proposal: ask J&T to pay VND 501,200"
+                  - generic [ref=e481]: Draft, not sent
+                  - generic [ref=e486]: Copy draft
+                - generic [ref=e487]:
+                  - generic [ref=e488]: Approval (0/1)
+                  - generic [ref=e489]: Approver name
+                  - generic [ref=e490]: Nguyễn Thị Hạnh
+                  - generic [ref=e491]:
+                    - generic [ref=e492]: Approve request
+                    - generic [ref=e493]: Reject
+                  - generic [ref=e494]: "After approval: \"Ready to send manually. The system does not send it.\""
+            - generic [ref=e495]: Log for this case · 02/12 09:14 System created proposal · 02/12 09:14 AI explained (agrees with rules) · … → see Screen 6
+    - complementary [ref=e496]:
+      - generic [ref=e497]:
+        - heading "Data shown" [level=3] [ref=e498]
+        - list [ref=e499]:
+          - listitem [ref=e500]: Plain-words title + type, priority, team; root-cause code in the full layer
+          - listitem [ref=e501]: "Key figures: to claim / customer money / in transit; days late; due date and grace; number of approvers"
+          - listitem [ref=e502]: "5-step money path (Order → Payment → Settlement → Statement → Books), each step: amount, record ID, status matched / missing / different [v2]"
+          - listitem [ref=e503]: Calculation per contract
+          - listitem [ref=e504]: "AI: reasoning steps tied to record IDs, AI–rules agree/disagree label, draft, suggestion to check more evidence"
+          - listitem [ref=e505]: Approval path and case log
+      - generic [ref=e506]:
+        - heading "Action buttons" [level=3] [ref=e507]
+        - list [ref=e508]:
+          - listitem [ref=e509]: "\"Approve request\", \"Reject\" (name required)"
+          - listitem [ref=e510]: "\"Copy draft\""
+          - listitem [ref=e511]: "\"See more\" for evidence the AI suggests (EXT-01, show only by default)"
+          - listitem [ref=e512]: No "execute" button
+      - generic [ref=e513]:
+        - heading "Roles that can see it" [level=3] [ref=e514]
+        - list [ref=e515]:
+          - listitem [ref=e516]: "Approver from the owner team: step 1"
+          - listitem [ref=e517]: "Shop owner, chief accountant, service accountant: step 2 (not the step 1 approver or the draft editor)"
+          - listitem [ref=e518]: "RM: no"
+      - generic [ref=e519]:
+        - heading "Display rules" [level=3] [ref=e520]
+        - list [ref=e521]:
+          - listitem [ref=e522]: "\"In transit\" case (IN_TRANSIT): replace the \"To claim\" tile with \"In transit VND X · nothing to do yet · recheck on …\""
+          - listitem [ref=e523]: "AI disagrees with rules: label \"Needs human review\", no quick-approve button"
+      - generic [ref=e524]:
+        - heading "Build in Streamlit" [level=3] [ref=e525]
+        - list [ref=e526]:
+          - listitem [ref=e527]:
+            - code [ref=e528]: st.columns(4)
+            - text: key figures;
+            - code [ref=e529]: st.columns(5)
+            - text: +
+            - code [ref=e530]: st.container(border=True)
+            - text: for the money path
+          - listitem [ref=e531]:
+            - code [ref=e532]: st.columns([5,4])
+            - text: ": AI on the left, proposal + approval"
+            - code [ref=e533]: st.form
+            - text: on the right
+          - listitem [ref=e534]:
+            - text: "Draft:"
+            - code [ref=e535]: st.text_area(disabled=True)
+  - generic [ref=e536]:
+    - generic [ref=e537]:
+      - generic [ref=e538]: Screen 5
+      - heading "\"Kênh thanh toán\" (Payment channels) and VPBank option" [level=1] [ref=e539]
+      - generic [ref=e540]: app/pages/4_Kenh.py · UI-05, REC-01
+    - generic [ref=e541]:
+      - generic [ref=e542]: localhost:8501/Kenh
+      - generic [ref=e547]:
+        - navigation [ref=e548]:
+          - generic [ref=e549]: Tiền Về
+          - generic [ref=e550]: Today
+          - generic [ref=e552]:
+            - text: To do
+            - generic [ref=e554]: "4"
+          - generic [ref=e555]:
+            - text: Pending approval and log
+            - generic [ref=e557]: "5"
+          - generic [ref=e558]: Payment channels
+          - generic [ref=e560]: Revenue and consent
+          - generic [ref=e562]: Change role / shop
+        - generic [ref=e564]:
+          - generic [ref=e565]:
+            - generic [ref=e566]: Trà Bà Hạnh
+            - generic [ref=e567]: Figures to 02/12/2026
+            - generic [ref=e568]:
+              - generic [ref=e569]: Simple view
+              - generic [ref=e570]: Full view
+            - generic [ref=e571]: Shop owner ▾
+            - generic [ref=e572]: The system only proposes. It never moves money or edits the books by itself.
+          - generic [ref=e573]:
+            - generic [ref=e574]:
+              - generic [ref=e575]: Payment channels
+              - generic [ref=e576]: November 2026 · 60 orders · VND 64,000,000
+            - table [ref=e577]:
+              - rowgroup [ref=e578]:
+                - row [ref=e579]:
+                  - columnheader "Channel" [ref=e580]
+                  - columnheader "Orders" [ref=e581]
+                  - columnheader "Revenue" [ref=e582]
+                  - columnheader "Fees and deductions" [ref=e583]
+                  - columnheader "Money arrives after" [ref=e584]
+                  - columnheader "Differences" [ref=e585]
+                - row [ref=e586]:
+                  - cell "Counter · cash" [ref=e587]
+                  - cell "20" [ref=e588]
+                  - cell "VND 14,800,000" [ref=e589]
+                  - cell "0%" [ref=e590]
+                  - cell "immediately" [ref=e591]
+                  - cell "missing data" [ref=e592]
+                - row [ref=e593]:
+                  - cell "Counter · card" [ref=e594]
+                  - cell "8" [ref=e595]
+                  - cell "VND 9,600,000" [ref=e596]
+                  - cell "1.1%" [ref=e597]
+                  - cell "1 day" [ref=e598]
+                  - cell "0" [ref=e599]
+                - row [ref=e600]:
+                  - cell "QR bank transfer" [ref=e601]
+                  - cell "12" [ref=e602]
+                  - cell "VND 13,200,000" [ref=e603]
+                  - cell "0%" [ref=e604]
+                  - cell "immediately" [ref=e605]
+                  - cell "1" [ref=e606]
+                - row [ref=e607]:
+                  - cell "Website · COD (J&T, GHTK)" [ref=e608]
+                  - cell "14" [ref=e609]
+                  - cell "VND 17,300,000" [ref=e610]
+                  - cell "5.6%" [ref=e611]
+                  - cell "7–10 days" [ref=e612]
+                  - cell "2" [ref=e613]
+                - row [ref=e614]:
+                  - cell "Website · QR gateway and wallet" [ref=e615]
+                  - cell "6" [ref=e616]
+                  - cell "VND 9,100,000" [ref=e617]
+                  - cell "0.88%" [ref=e618]
+                  - cell "1 day" [ref=e619]
+                  - cell "1" [ref=e620]
+            - generic [ref=e621]: Suggestions for the shop
+            - generic [ref=e622]:
+              - generic [ref=e623]:
+                - generic [ref=e624]: Add
+                - generic [ref=e625]: Dynamic per-order QR at delivery
+                - generic [ref=e626]: COD costs 5.6% and arrives 7–10 days late. Per-order QR pays immediately and matches the order automatically.
+                - generic [ref=e627]: "Evidence: 2/4 differences are COD"
+              - generic [ref=e628]:
+                - generic [ref=e629]: Keep
+                - generic [ref=e630]: Counter sales (cash, card)
+                - generic [ref=e631]: Stable. Record an end-of-day cash count sheet to remove "missing data".
+              - generic [ref=e632]:
+                - generic [ref=e633]: Review
+                - generic [ref=e634]: QR gateway on the website
+                - generic [ref=e635]: 1 case of charging a customer twice. Check the configuration or consider changing gateway.
+            - generic [ref=e637]:
+              - generic [ref=e639]:
+                - generic [ref=e640]: "Closest VPBank option: MerchantQR (dynamic per-order QR)"
+                - generic [ref=e641]:
+                  - text: "Compared with suggestion no. 1: same per-order QR collection, money arrives in a VPBank account. Fees and payout time:"
+                  - generic [ref=e642]: ASSUMPTION
+                  - text: (no published source yet).
+                - generic [ref=e643]: "VPBank is better when: the shop receives money into a VPBank account, fees are equal to or lower than what it pays now, money arrives the same day."
+              - generic [ref=e644]: "Source: VPBank service snapshot, read 07/12/2026"
+    - complementary [ref=e645]:
+      - generic [ref=e646]:
+        - heading "Data shown" [level=3] [ref=e647]
+        - list [ref=e648]:
+          - listitem [ref=e649]: "Current channel table: orders, revenue, effective fees and deductions, payout speed, number of differences"
+          - listitem [ref=e650]: "Suggestion cards: keep / change / add / drop, with reason and evidence"
+          - listitem [ref=e651]: "VPBank card [Case §6.3]: closest service, compared with option no. 1, conditions for VPBank to be better, dated source label or ASSUMPTION"
+      - generic [ref=e652]:
+        - heading "Action buttons" [level=3] [ref=e653]
+        - list [ref=e654]:
+          - listitem [ref=e655]: No money actions; view only
+          - listitem [ref=e656]: (Optional) "See evidence" for each suggestion
+      - generic [ref=e657]:
+        - heading "Roles that can see it" [level=3] [ref=e658]
+        - list [ref=e659]:
+          - listitem [ref=e660]: Shop owner, accountant
+          - listitem [ref=e661]: "RM: no. The RM sees only aggregate revenue on Screen 7 while the shop's consent is active; without consent or after revocation it is blocked, with no order detail"
+      - generic [ref=e662]:
+        - heading "Rules" [level=3] [ref=e663]
+        - list [ref=e664]:
+          - listitem [ref=e665]: Do not use sandbox contract fees for VPBank
+          - listitem [ref=e666]: "Honest ranking: VPBank in first place needs evidence like any other option"
+      - generic [ref=e667]:
+        - heading "Build in Streamlit" [level=3] [ref=e668]
+        - list [ref=e669]:
+          - listitem [ref=e670]:
+            - code [ref=e671]: st.dataframe
+            - text: for the channel table
+          - listitem [ref=e672]:
+            - code [ref=e673]: st.columns(3)
+            - text: +
+            - code [ref=e674]: st.container(border=True)
+            - text: for suggestions
+          - listitem [ref=e675]:
+            - text: "VPBank card: its own"
+            - code [ref=e676]: st.container(border=True)
+            - text: ", with a source label"
+  - generic [ref=e677]:
+    - generic [ref=e678]:
+      - generic [ref=e679]: Screen 6
+      - heading "\"Chờ duyệt và nhật ký\" (Pending approval and log)" [level=1] [ref=e680]
+      - generic [ref=e681]: app/pages/5_Duyet.py, 6_Audit.py · UI-06, DEV-13
+    - generic [ref=e682]:
+      - generic [ref=e683]: localhost:8501/Audit
+      - generic [ref=e688]:
+        - navigation [ref=e689]:
+          - generic [ref=e690]: Tiền Về
+          - generic [ref=e691]: Today
+          - generic [ref=e693]:
+            - text: To do
+            - generic [ref=e695]: "4"
+          - generic [ref=e696]:
+            - text: Pending approval and log
+            - generic [ref=e698]: "5"
+          - generic [ref=e699]: Payment channels
+          - generic [ref=e701]: Revenue and consent
+          - generic [ref=e703]: Change role / shop
+        - generic [ref=e705]:
+          - generic [ref=e706]:
+            - generic [ref=e707]: Trà Bà Hạnh
+            - generic [ref=e708]: Figures to 02/12/2026
+            - generic [ref=e709]:
+              - generic [ref=e710]: Simple view
+              - generic [ref=e711]: Full view
+            - generic [ref=e712]: Shop owner ▾
+            - generic [ref=e713]: The system only proposes. It never moves money or edits the books by itself.
+          - generic [ref=e714]:
+            - generic [ref=e715]: Pending approval (5)
+            - table [ref=e716]:
+              - rowgroup [ref=e717]:
+                - row [ref=e718]:
+                  - columnheader "Proposal" [ref=e719]
+                  - columnheader "Amount" [ref=e720]
+                  - columnheader "Approvers" [ref=e721]
+                  - columnheader "Why 2 people" [ref=e722]
+                  - columnheader [ref=e723]
+                - row [ref=e724]:
+                  - cell "Refund the customer (second charge) ORD-10391" [ref=e725]: Refund the customer (second charge)ORD-10391
+                  - cell "VND 760,000" [ref=e726]
+                  - cell "0/1" [ref=e727]
+                  - cell "—" [ref=e728]
+                  - cell "View and approve" [ref=e729]
+                - row [ref=e731]:
+                  - cell "Record payable to customer (suspense entry) ORD-10391" [ref=e732]: Record payable to customer (suspense entry)ORD-10391
+                  - cell "VND 760,000" [ref=e733]
+                  - cell "1/2 · Nguyễn Thị Hạnh approved 01/12 15:20" [ref=e734]
+                  - 'cell "Books change: 2nd person must differ from the 1st" [ref=e735]'
+                  - cell "View and approve" [ref=e736]
+                - row [ref=e738]:
+                  - cell "Claim back duplicate transaction fee ORD-10391" [ref=e739]: Claim back duplicate transaction feeORD-10391
+                  - cell "VND 6,688" [ref=e740]
+                  - cell "0/1" [ref=e741]
+                  - cell "—" [ref=e742]
+                  - cell "View and approve" [ref=e743]
+                - row [ref=e745]:
+                  - cell "Ask J&T to pay COD money ORD-10482" [ref=e746]: Ask J&T to pay COD moneyORD-10482
+                  - cell "VND 501,200" [ref=e747]
+                  - cell "0/1" [ref=e748]
+                  - cell "—" [ref=e749]
+                  - cell "View and approve" [ref=e750]
+                - row [ref=e752]:
+                  - cell "Post transfer to the right order ORD-10533" [ref=e753]: Post transfer to the right orderORD-10533
+                  - cell "VND 245,000" [ref=e754]
+                  - cell "0/2" [ref=e755]
+                  - cell "Books change" [ref=e756]
+                  - cell "View and approve" [ref=e757]
+            - generic [ref=e759]:
+              - generic [ref=e760]: Log
+              - generic [ref=e761]:
+                - generic [ref=e762]: Case
+                - generic [ref=e763]: All ▾
+              - generic [ref=e764]:
+                - generic [ref=e765]: Approver
+                - generic [ref=e766]: All ▾
+            - table [ref=e767]:
+              - rowgroup [ref=e768]:
+                - row [ref=e769]:
+                  - columnheader "Time" [ref=e770]
+                  - columnheader "Person" [ref=e771]
+                  - columnheader "Role" [ref=e772]
+                  - columnheader "Action" [ref=e773]
+                  - columnheader "Before → after" [ref=e774]
+                  - columnheader "Source records" [ref=e775]
+                - row [ref=e776]:
+                  - cell "02/12 09:14" [ref=e777]
+                  - cell "System" [ref=e778]
+                  - cell "—" [ref=e779]
+                  - cell "Created J&T claim proposal" [ref=e780]
+                  - cell "— → pending approval" [ref=e781]
+                  - cell "ORD-10482, SHP-30112, PAY-20871" [ref=e782]
+                - row [ref=e783]:
+                  - cell "02/12 09:14" [ref=e784]
+                  - cell "AI assistant" [ref=e785]
+                  - cell "—" [ref=e786]
+                  - cell "Explained case, agrees with rules" [ref=e787]
+                  - cell "—" [ref=e788]
+                  - cell "ORD-10482" [ref=e789]
+                - row [ref=e790]:
+                  - cell "01/12 15:20" [ref=e791]
+                  - cell "Nguyễn Thị Hạnh" [ref=e792]
+                  - cell "Shop owner" [ref=e793]
+                  - cell "Approved suspense entry (1/2)" [ref=e794]
+                  - cell "pending approval → approved 1/2" [ref=e795]
+                  - cell "ORD-10391, PAY-20788, PAY-20789" [ref=e796]
+                - row [ref=e797]:
+                  - cell "30/11 10:30" [ref=e798]
+                  - cell "Trần Thu Lan" [ref=e799]
+                  - cell "Accountant" [ref=e800]
+                  - 'cell "Rejected proposal (note: handled outside)" [ref=e801]'
+                  - cell "pending approval → rejected" [ref=e802]
+                  - cell "ORD-10290" [ref=e803]
+    - complementary [ref=e804]:
+      - generic [ref=e805]:
+        - heading "Data shown" [level=3] [ref=e806]
+        - list [ref=e807]:
+          - listitem [ref=e808]: "Proposals pending approval: action, amount, approval progress 0/1, 1/2…, reason a 2nd person is needed"
+          - listitem [ref=e809]: "Log: time, person, role, action, status before → after, source records [Case §6.4]"
+      - generic [ref=e810]:
+        - heading "Action buttons" [level=3] [ref=e811]
+        - list [ref=e812]:
+          - listitem [ref=e813]: "\"View and approve\" → Screen 4 for the case"
+          - listitem [ref=e814]: Filter the log by case, approver
+      - generic [ref=e815]:
+        - heading "Roles that can see it" [level=3] [ref=e816]
+        - list [ref=e817]:
+          - listitem [ref=e818]: "Shop owner, accountant: both parts"
+          - listitem [ref=e819]: "Approver: only their team's proposals waiting for step 1"
+          - listitem [ref=e820]: "RM: no"
+      - generic [ref=e821]:
+        - heading "Rules" [level=3] [ref=e822]
+        - list [ref=e823]:
+          - listitem [ref=e824]: "Step 1: only someone from the proposal's owner team"
+          - listitem [ref=e825]: "Step 2 (over VND 1,000,000 or a books change): shop owner, chief accountant or service accountant; not the step 1 approver and not the draft editor"
+          - listitem [ref=e826]: The 2nd person must differ from the 1st; the system blocks a duplicate name
+          - listitem [ref=e827]: All approvers in → "Ready for manual action", no execute button
+      - generic [ref=e828]:
+        - heading "Build in Streamlit" [level=3] [ref=e829]
+        - list [ref=e830]:
+          - listitem [ref=e831]:
+            - code [ref=e832]: st.dataframe
+            - text: for both tables
+          - listitem [ref=e833]:
+            - code [ref=e834]: st.selectbox
+            - text: filters
+  - generic [ref=e835]:
+    - generic [ref=e836]:
+      - generic [ref=e837]: Screen 7
+      - heading "\"Doanh thu đã xác minh\" (Verified revenue) and sharing consent" [level=1] [ref=e838]
+      - generic [ref=e839]: app/pages/7_Dong_y.py · UI-06
+    - generic [ref=e840]:
+      - generic [ref=e841]: localhost:8501/Dong_y
+      - generic [ref=e846]:
+        - navigation [ref=e847]:
+          - generic [ref=e848]: Tiền Về
+          - generic [ref=e849]: Today
+          - generic [ref=e851]:
+            - text: To do
+            - generic [ref=e853]: "4"
+          - generic [ref=e854]:
+            - text: Pending approval and log
+            - generic [ref=e856]: "5"
+          - generic [ref=e857]: Payment channels
+          - generic [ref=e859]: Revenue and consent
+          - generic [ref=e861]: Change role / shop
+        - generic [ref=e863]:
+          - generic [ref=e864]:
+            - generic [ref=e865]: Trà Bà Hạnh
+            - generic [ref=e866]: Figures to 02/12/2026
+            - generic [ref=e867]:
+              - generic [ref=e868]: Simple view
+              - generic [ref=e869]: Full view
+            - generic [ref=e870]: Shop owner ▾
+            - generic [ref=e871]: The system only proposes. It never moves money or edits the books by itself.
+          - generic [ref=e872]:
+            - generic [ref=e873]: Verified revenue
+            - generic [ref=e874]:
+              - generic [ref=e875]:
+                - text: November 2026
+                - generic [ref=e876]: VND 58,420,000
+                - generic [ref=e877]: Money received in the account and matched to orders, after fees · 50/54 orders due
+                - generic [ref=e882]: ■ verified · ■ in transit VND 1,284,000 · □ unmatched VND 1,519,512
+              - generic [ref=e883]:
+                - text: Not counted as revenue
+                - generic [ref=e884]: VND 30,000,000
+                - generic [ref=e885]: Owner capital contribution on 15/11. Recorded, kept separate.
+            - generic [ref=e886]:
+              - generic [ref=e887]: Consent to share with the bank
+              - generic [ref=e888]:
+                - generic [ref=e889]:
+                  - generic [ref=e890]: Purpose
+                  - generic [ref=e891]: For the bank to assess a business loan limit ▾
+                - generic [ref=e892]:
+                  - generic [ref=e893]: Data shared
+                  - generic [ref=e894]: Monthly verified revenue, order count, match rate. No customer names.
+              - generic [ref=e895]:
+                - generic [ref=e896]:
+                  - generic [ref=e897]: Full name of person consenting
+                  - generic [ref=e898]: Nguyễn Thị Hạnh
+                - generic [ref=e899]: I consent to sharing for this purpose and can withdraw at any time
+                - generic [ref=e902]: Record consent
+              - generic [ref=e904]: "Status: no consent yet"
+            - generic [ref=e905]:
+              - generic [ref=e906]: Locked · Share with the bank
+              - generic [ref=e907]: "Button locked because the shop owner has not consented. After consent: shows \"Consented at … by …\" and unlocks."
+    - complementary [ref=e908]:
+      - generic [ref=e909]:
+        - heading "Data shown" [level=3] [ref=e910]
+        - list [ref=e911]:
+          - listitem [ref=e912]: Monthly verified revenue + denominator
+          - listitem [ref=e913]: "Ratio bar: verified / in transit / unmatched"
+          - listitem [ref=e914]: Non-revenue money kept separate (capital contribution, AML signal) [Case p.11]
+          - listitem [ref=e915]: "Consent status: person, time, purpose [Case §6.4]"
+      - generic [ref=e916]:
+        - heading "Action buttons" [level=3] [ref=e917]
+        - list [ref=e918]:
+          - listitem [ref=e919]: "\"Record consent\" (name + consent tick required)"
+          - listitem [ref=e920]: "\"Share with the bank\": locked until consent"
+          - listitem [ref=e921]: "\"Withdraw consent\""
+      - generic [ref=e922]:
+        - heading "Roles that can see it" [level=3] [ref=e923]
+        - list [ref=e924]:
+          - listitem [ref=e925]: "Shop owner: records consent"
+          - listitem [ref=e926]: "Accountant: view"
+          - listitem [ref=e927]: "RM: sees revenue only after consent"
+      - generic [ref=e928]:
+        - heading "Build in Streamlit" [level=3] [ref=e929]
+        - list [ref=e930]:
+          - listitem [ref=e931]:
+            - code [ref=e932]: st.metric
+            - text: + ratio bar with
+            - code [ref=e933]: st.progress
+            - text: or light HTML
+          - listitem [ref=e934]:
+            - code [ref=e935]: st.form
+            - text: ":"
+            - code [ref=e936]: st.selectbox
+            - text: ","
+            - code [ref=e937]: st.text_input
+            - text: ","
+            - code [ref=e938]: st.checkbox
+          - listitem [ref=e939]:
+            - code [ref=e940]: st.button(disabled=not consent)
+            - text: +
+            - code [ref=e941]: st.caption
+            - text: with the reason
