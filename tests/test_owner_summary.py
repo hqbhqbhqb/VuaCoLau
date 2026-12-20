@@ -37,7 +37,6 @@ FACTS = {
             "days_overdue": 0,
             "next_check_date": None,
             "needs_review": False,
-            "max_required_approvals": 1,
         }
     ],
 }
@@ -58,6 +57,8 @@ GOOD = {
         ({"summary_vi": "Khách Tên Người Mua đang chờ."}, "S3"),
         ({"summary_vi": "Tiền đang về, chưa mất đồng nào."}, "S4"),
         ({"first_step_vi": "Bạn mở đơn ORD-09999 trước nhé."}, "S5"),
+        ({"first_step_vi": "Mỗi đề xuất cần 2 người có thẩm quyền duyệt."}, "S6"),
+        ({"first_step_vi": "Việc sửa sổ cần hai người duyệt."}, "S6"),
     ],
 )
 def test_check_blocks_each_kind_of_bad_text(change, code):
@@ -130,6 +131,7 @@ def test_facts_stay_inside_one_merchant_without_customer_data(db_path, monkeypat
         assert data["merchant_id"] == "MCH-018"
         for row in data["top_actions"]:
             api.require_order(row["order_id"], "MCH-018")
+            assert "max_required_approvals" not in row  # số cả ca, AI từng đọc nhầm
         assert not find_leaks(data, directory_for(api.dataset()))
         with pytest.raises(ScopeError):
             owner_summary.facts("MCH-999")

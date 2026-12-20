@@ -2,7 +2,7 @@
 
 > Tài liệu sinh tự động bằng `make export-prompts` (`tools/export_prompt_doc.py`). Không sửa tay: sửa code rồi chạy lại lệnh.
 
-- Commit lúc sinh: `032abedbcb232c0e2f3153f890499dac3d9b15c6` (có thay đổi chưa commit ở src/mra/ai)
+- Commit lúc sinh: `5776f215882ef8b36c09e2853e8e3e2df8ddac1f` (có thay đổi chưa commit ở src/mra/ai)
 - Tag: `chưa có tag`
 - Prompt version `v1`, schema version `v1`
 
@@ -50,7 +50,7 @@ Gọi bằng `client.beta.messages.parse(..., output_format=InvestigationResult)
 |---|---|
 | `src/mra/ai/prompts/examples_v1.json` | `a8b58de9f5b3b4da89e92d95432606a58f1f15e8cc1fe78a9a1ec9eec7fd7582` |
 | `src/mra/ai/prompts/investigator_v1.md` | `6c7ed2514f5c2682c3d794bd2906d0d021c7c7b98f4224f0c8254a80c3177a1f` |
-| `src/mra/ai/prompts/owner_summary_v1.md` | `42c6e10b5eccf35f3096ae4c39ee0f833f73b6487c6d15ee8f5cd4ddec5ba6a1` |
+| `src/mra/ai/prompts/owner_summary_v2.md` | `87d4b72a200845ef90af5557701dbdd0ec80f6f6580bcc49d680712c8b5b08cb` |
 
 Kiểm lại: `shasum -a 256 src/mra/ai/prompts/*`.
 
@@ -383,7 +383,7 @@ Trả một đối tượng `InvestigationResult` đúng schema.
 6. Viết `owner_summary_vi` bằng 2–3 câu tiếng Việt cho chủ shop: tiền đang ở đâu, việc gì nên làm hoặc khi nào kiểm lại. Dùng từ thông thường và nhắc bước duyệt khi phù hợp.
 ````
 
-### `owner_summary_v1.md`
+### `owner_summary_v2.md`
 
 ````markdown
 Bạn là trợ lý đối soát doanh thu cho chủ cửa hàng nhỏ ở Việt Nam. Đầu vào là một JSON số liệu của đúng một cửa hàng tại ngày chốt `as_of`, do hệ thống đối soát đã tính sẵn. Bạn không tính lại và không thêm số.
@@ -403,6 +403,8 @@ Quy tắc:
 5. Chỉ nhắc mã đơn có trong `top_actions`. Không nêu tên khách, số điện thoại, email hay số tài khoản.
 6. Xưng "bạn", dùng từ thông thường. Không dùng thuật ngữ tiếng Anh hay mã như COD_NOT_REMITTED; dùng `primary_name`.
 7. Số liệu nào là `null` thì nói chưa có dữ liệu, không đoán.
+8. Không nêu số người duyệt. Mỗi đề xuất có số người duyệt riêng và app hiện con số đó ngay ở đề xuất.
+9. Viết ngày dạng `02/12/2026`, không viết dạng `2026-12-02`.
 ````
 
 ## 4. Đầu vào: gói bằng chứng (`src/mra/ai/evidence.py`)

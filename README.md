@@ -76,7 +76,7 @@ qua nếu thiếu.
 | `make run` | Mở app Streamlit (`AI_MODE=cache`) |
 | `python -m mra.cli ai --cases demo --mode live` | Điều tra bốn ca demo bằng Claude, ghi kết quả đã kiểm tra và cache. Cần key. |
 | `python -m mra.cli ai --cases demo --mode cache` | Đọc lại cache bốn ca demo và lưu kết quả vào SQLite. Thoát mã 1 nếu còn ca thiếu kết quả. |
-| `python -m mra.cli ai-summary --mode live` | AI tóm tắt cho chủ shop 3 cửa hàng demo (MCH-018, MCH-011, MCH-005), chỉ lưu bản qua kiểm S1–S5. Cần key |
+| `python -m mra.cli ai-summary --mode live` | AI tóm tắt cho chủ shop 3 cửa hàng demo (MCH-018, MCH-011, MCH-005), chỉ lưu bản qua kiểm S1–S6. Cần key |
 | `make api` | Server FastAPI ở `http://127.0.0.1:8000/docs` (chỉ đọc + duyệt, xem `docs/API.md` §6) |
 | `make ai-ping` | Thử khóa Claude bằng 1 request rất nhỏ, dưới 0,01 USD (cần khóa, xem mục 5) |
 | `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |
@@ -157,7 +157,7 @@ src/mra/
   followup.py          theo dõi ca sau duyệt, hạn khiếu nại tranh chấp thẻ (EXT-04)
   governance/          approvals (1/2 người, maker ≠ checker), audit, consent, masking (che PII)
   ai/                  evidence (gói bằng chứng, lượt 2), client, cache, guardrails G1–G9, investigator,
-                       owner_summary (tóm tắt cho chủ shop, kiểm S1–S5), prompts/, schemas, config, ping
+                       owner_summary (tóm tắt cho chủ shop, kiểm S1–S6), prompts/, schemas, config, ping
   store.py             results.sqlite: cases, actions, approvals, audit_events, consents, ai_runs
   pipeline.py, cli.py  chạy 2.400 đơn, dòng lệnh
   api.py               facade duy nhất cho UI và test (luôn nhận merchant_id)
@@ -377,10 +377,11 @@ hạn: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md), [`docs/ai_eval.md`]
 của đúng cửa hàng và gọi thêm đúng một lần; không có bản ghi mới thì không gọi (không tốn thêm tiền).
 Trang chi tiết ghi rõ kết luận đến từ lượt 2.
 
-**AI tóm tắt cho chủ shop (EXT-06):** prompt riêng `owner_summary_v1.md`, đầu vào chỉ là số tổng hợp đã
+**AI tóm tắt cho chủ shop (EXT-06):** prompt riêng `owner_summary_v2.md`, đầu vào chỉ là số tổng hợp đã
 tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền phải
 có trong đầu vào, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
-về là mất, S5 mã đơn phải thuộc danh sách việc của shop. Không qua thì không lưu; UI dùng mẫu soạn sẵn
+về là mất, S5 mã đơn phải thuộc danh sách việc của shop, S6 không nêu số người duyệt (mỗi đề xuất có số
+riêng, app hiện ở từng đề xuất). Không qua thì không lưu; UI dùng mẫu soạn sẵn
 và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
 
 ## 8. Giả định và giới hạn
