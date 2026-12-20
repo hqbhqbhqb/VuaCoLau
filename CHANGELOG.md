@@ -7,6 +7,9 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
 - DOC-01/BA-10/DOC-02/DOC-03/DEV-17/DOC-06: sequence diagram, business flow As-Is/To-Be, `docs/API.md`,
   README §2–8 (cài đặt, chạy, Testing 4 tình huống, 2 merchant view, 28 ca biên), `make export-prompts`
   sinh `docs/PROMPT_ENGINEERING.md`, CHANGELOG.
+- Sửa tóm tắt AI cho chủ shop: bản cũ ở MCH-011 ghi "mỗi đề xuất cần 2 người duyệt" trong khi đề xuất
+  hoàn tiền chỉ cần 1. Bỏ số người duyệt của cả ca khỏi đầu vào, prompt `owner-v2` cấm nêu số này
+  và viết ngày dạng 02/12/2026, thêm kiểm S6; tạo lại `ai_cache/owner_summary/` 3 shop demo.
 
 ## v1.0.0-rc1 · 19/12/2026
 

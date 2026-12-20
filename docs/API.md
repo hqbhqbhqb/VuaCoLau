@@ -24,7 +24,7 @@ Quy ước chung:
 | `exception_queue(merchant_id, include_in_transit=False, **filters)` | lọc `code`, `owner_team`, `priority`, `aging_bucket` (1 giá trị hoặc danh sách) | Ca ngoại lệ theo thứ tự P1 trước, \|exposure\| lớn trước; IN_TRANSIT ẩn mặc định, NONE không bao giờ có | `ScopeError`; bộ lọc lạ → `ValueError` |
 | `channel_recommendations(merchant_id)` | merchant | Đề xuất kênh `keep`/`switch`/`add`/`drop`, `reason_vi` dẫn số đếm của shop, `option_rank`, `vpbank_option` (dịch vụ, so sánh, điều kiện, nguồn phí có ngày) hoặc `None` cho kênh sàn | `ScopeError` |
 | `bank_signals(merchant_id)` | merchant | 5 tín hiệu ngân hàng quan tâm (EXT-05): tỷ lệ hoàn tiền, tiền bị trừ vì tranh chấp thẻ, thanh toán không khớp đơn, tiền chủ shop tự nạp (cờ AML), tiền không rõ nguồn; mỗi tín hiệu có `source`, `records`, `amount_vnd`; `consent_active` | `ScopeError` |
-| `owner_summary(merchant_id)` | merchant | Tóm tắt AI cho chủ shop (EXT-06) `{title_vi, summary_vi, first_step_vi}` từ cache đã qua kiểm S1–S5, hoặc `None` (UI dùng mẫu soạn sẵn và ghi rõ là mẫu) | `ScopeError` |
+| `owner_summary(merchant_id)` | merchant | Tóm tắt AI cho chủ shop (EXT-06) `{title_vi, summary_vi, first_step_vi}` từ cache đã qua kiểm S1–S6, hoặc `None` (UI dùng mẫu soạn sẵn và ghi rõ là mẫu) | `ScopeError` |
 | `bank_lines(merchant_id, kinds=None)` | loại dòng sao kê | Dòng sao kê đã phân loại (`payout`, `owner_capital`, `interest`…), cờ `revenue`, `aml_flag`; không có nội dung, số tài khoản | `ScopeError` |
 
 Chạy cả 2.400 đơn ngoài app: `make pipeline` (`mra.pipeline.run`) ghi `reports/run_summary.json` và

@@ -487,7 +487,7 @@ Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm trên `ma
 | P5 | BR-18 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408 |
 | P6 | BR-19 | `analyze.py` · `bank_signals`; `api.bank_signals`; `app/welcome/guide.js` · `bankCard` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018 |
 | P5 | BR-20 | `followup.py` · `follow_up`, `chargeback_deadline`; `api.follow_up_cases`; `app/pages/5_Phe_duyet.py` | `test_followup.py` | Phê duyệt |
-| P1 | BR-21 | `ai/owner_summary.py` · `check` (S1–S5), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 shop demo |
+| P1 | BR-21 | `ai/owner_summary.py` · `check` (S1–S6), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 shop demo |
 | — | BR-22 | `server.py` | `test_server.py` | `docs/openapi.json` |
 | P6 | NFR-03 | `config.ai_mode`; `ai/config.py` · `make_client` | `test_ai_client.py::test_off_does_not_load_prompt_or_create_sdk`, `test_smoke.py::test_ai_mode_is_off_in_tests` | `AI_MODE=cache` mặc định |
 | P5 | NFR-05 | Không có hàm thực thi; G4 | `test_governance.py::test_no_function_executes_anything`, `test_guardrails.py::test_g4_replaces_execution_language` | Trạng thái cuối `ready_manual` |

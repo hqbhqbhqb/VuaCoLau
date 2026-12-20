@@ -23,12 +23,14 @@ from mra.ai.guardrails import _EXECUTED, _LOSS, _money_in, _numbers
 from mra.governance.masking import Directory, directory_for, find_leaks
 from mra.store import Store, now_iso
 
-PROMPT_FILE = "owner_summary_v1.md"
-PROMPT_VERSION = "owner-v1"
+PROMPT_FILE = "owner_summary_v2.md"
+PROMPT_VERSION = "owner-v2"
 CACHE_SUBDIR = "owner_summary"
 EFFORT = "low"
 MAX_TOKENS = 2000
 _ORDER = re.compile(r"\bORD-\d{5}\b")
+# Số người duyệt thuộc từng đề xuất; tóm tắt cấp cửa hàng không nêu được đúng nên cấm hẳn.
+_PEOPLE = re.compile(r"\b(?:\d+|một|hai|ba)\s*người\b", re.IGNORECASE)
 _OVERVIEW = (
     "as_of",
     "order_count",
@@ -51,7 +53,6 @@ _ACTION = (
     "days_overdue",
     "next_check_date",
     "needs_review",
-    "max_required_approvals",
 )
 
 
@@ -106,7 +107,7 @@ def check(
     result: dict[str, Any], data: dict[str, Any], directory: Directory | None
 ) -> tuple[str, ...]:
     """S1 số tiền không có trong đầu vào · S2 lời như đã thực thi · S3 lộ thông tin cá nhân ·
-    S4 nói mất tiền · S5 mã đơn ngoài danh sách việc."""
+    S4 nói mất tiền · S5 mã đơn ngoài danh sách việc · S6 nêu số người duyệt."""
     text = " ".join(str(result[key]) for key in ("title_vi", "summary_vi", "first_step_vi"))
     allowed = {abs(number) for number in _numbers(data)}
     orders = {row["order_id"] for row in data["top_actions"]}
@@ -116,6 +117,7 @@ def check(
         "S3": bool(find_leaks(result, directory)),
         "S4": bool(_LOSS.search(text)),
         "S5": any(order not in orders for order in _ORDER.findall(text)),
+        "S6": bool(_PEOPLE.search(text)),
     }
     return tuple(code for code, bad in failed.items() if bad)
 
@@ -143,7 +145,7 @@ def summary(merchant_id: str) -> dict[str, Any] | None:
 def generate(
     merchant_id: str, *, client: Any, store: Store
 ) -> tuple[dict[str, Any] | None, tuple[str, ...], float, str | None]:
-    """Gọi Claude một lần cho một cửa hàng; chỉ lưu cache khi qua đủ S1–S5."""
+    """Gọi Claude một lần cho một cửa hàng; chỉ lưu cache khi qua đủ S1–S6."""
     api.require_merchant(merchant_id)
     data = facts(merchant_id)
     directory = directory_for(api.dataset())
