@@ -1,7 +1,7 @@
 /* Dùng chung trong component và trên các trang Streamlit thuần. */
 :root {
-  --scroll-thumb: rgb(69 102 128 / 34%);
-  --scroll-hover: rgb(8 110 129 / 67%);
+  --scroll-thumb: #353A43;
+  --scroll-hover: #6B7280;
 }
 @media (forced-colors: none) {
   @supports selector(::-webkit-scrollbar) {
@@ -11,7 +11,7 @@
       background: var(--scroll-thumb);
       border: 1px solid transparent;
       background-clip: padding-box;
-      border-radius: 99px;
+      border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active {
       background-color: var(--scroll-hover);
