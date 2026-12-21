@@ -1,26 +1,6 @@
 import {motion} from "./mascot.js";
 import {send} from "./bridge.js";
 const $ = selector => document.querySelector(selector);
-// Static bands of refracted light. Render at half resolution once, not per frame.
-function water(canvas){
-  const ctx=canvas.getContext("2d");
-  const w=canvas.width=900, h=canvas.height=255;
-  const light=ctx.createImageData(w,h);
-  for(let y=0; y<h; y++){
-    const z=1+y/h, b=26*Math.log(z)*2.1;
-    for(let x=0; x<w; x++){
-      const a=(x-w/2)/23/z;
-      const u=a+.56*Math.sin(1.4*b)+Math.sin(.66*b-a);
-      const v=b+.73*Math.sin(a+b*.54)+.38*Math.sin(a*2.3-b*.41);
-      const wave=Math.sin(u*2+v)+Math.cos(v*2-u)+.62*Math.cos(u+v*4);
-      const i=(y*w+x)*4;
-      light.data[i]=light.data[i+1]=light.data[i+2]=255;
-      light.data[i+3]=56/(1+8*wave*wave);
-    }
-  }
-  ctx.putImageData(light,0,0);
-}
-water($("#water"));
 
 const form = $("#merchant"), shop = $("#shop"), choices = $("#choices");
 const team = $("#team"), start = $("#start"), roles = $("#roles");

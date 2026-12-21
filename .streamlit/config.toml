@@ -6,7 +6,49 @@ gatherUsageStats = false
 [client]
 toolbarMode = "viewer"
 
-# Luôn nền sáng: các khung tự viết (Tổng quan, Ngoại lệ…) chỉ có bản sáng, máy để chế độ tối
-# thì trang Streamlit gốc sẽ tối, lệch màu với các khung đó.
+# Phục vụ phông Be Vietnam Pro từ máy (app/static trỏ tới app/welcome/assets), không tải từ mạng.
+[server]
+enableStaticServing = true
+
+# Luôn nền tối "Noir ledger": các khung tự viết (Tổng quan, Ngoại lệ…) chỉ có bản tối,
+# nên trang Streamlit gốc cũng cố định tối, kể cả khi máy để chế độ sáng.
+# Màu lấy từ app/welcome/theme.css; đổi ở đó thì đổi cả ở đây.
 [theme]
-base = "light"
+base = "dark"
+primaryColor = "#C6FF3D"
+backgroundColor = "#0A0B0D"
+secondaryBackgroundColor = "#171A1F"
+textColor = "#F3F4F6"
+borderColor = "#262A31"
+linkColor = "#F3F4F6"
+# Bốn màu tiền: đòi/rủi ro, trả lại khách, đang về, AI/thông tin.
+orangeColor = "#FFB547"
+yellowColor = "#FFB547"
+redColor = "#FF5C7A"
+greenColor = "#3DDBB0"
+blueColor = "#4CC9F0"
+grayColor = "#9AA1AC"
+font = "Be Vietnam Pro"
+codeFont = "monospace"
+baseRadius = "8px"
+buttonRadius = "6px"
+
+[[theme.fontFaces]]
+family = "Be Vietnam Pro"
+url = "app/static/BeVietnamPro-Regular.ttf"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Be Vietnam Pro"
+url = "app/static/BeVietnamPro-Medium.ttf"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Be Vietnam Pro"
+url = "app/static/BeVietnamPro-SemiBold.ttf"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Be Vietnam Pro"
+url = "app/static/BeVietnamPro-Bold.ttf"
+weight = 700

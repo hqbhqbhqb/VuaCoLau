@@ -4,53 +4,53 @@
   display:flex;align-items:center;gap:9px
 }
 .access-head{flex-wrap:wrap}
-#access .service{width:42px;height:42px;justify-content:center;border-radius:14px;color:var(--primary);background:linear-gradient(135deg,#e8faff,#c5f5ec)}
-#access .service i{width:23px;height:23px}
-.grant-status{border-radius:20px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:900;padding:6px 12px;background:#fff1d6;color:#83491b;margin-left:auto}
-.grant-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.grant-status.active{color:#04684c;background:#d5f8ed}
-.grant-status.revoked{color:#8b3846;background:#ffebef}
-#access>p,#localSummary p{font-size:15px;line-height:1.55;margin:14px 0}
-#included{background:#eef8fc;padding:0 15px;border-radius:16px}
+#access .service{width:36px;height:36px;justify-content:center;border-radius:var(--radius);color:var(--info);background:var(--surface-2);border:1px solid var(--line)}
+#access .service i{width:18px;height:18px}
+.grant-status{--tone:var(--claim);border-radius:4px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 32%,transparent);margin-left:auto}
+.grant-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.grant-status.active{--tone:var(--wait)}
+.grant-status.revoked{--tone:var(--refund)}
+#access>p,#localSummary p{font-size:14px;line-height:1.6;margin:14px 0}
+#included{background:var(--surface-2);border:1px solid var(--line);padding:0 14px;border-radius:var(--radius)}
 #included[open]{padding-bottom:1px}
-#included summary,#history,.months summary{text-decoration:none;color:var(--primary);font-size:14px;font-weight:850;min-height:46px}
+#included summary,#history,.months summary{text-decoration:none;color:var(--text);font-size:13px;font-weight:500;min-height:44px}
 #included summary i:last-child{margin-left:auto}
 #included[open] summary i:last-child{transform:rotate(180deg)}
 #grantForm,.grant-history{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
-#grantForm label:first-child{display:block;font-weight:900;margin-bottom:7px}
-#grantor{font:inherit;color:var(--ink);background:#fbfdff;border:1px solid #b6d1df;border-radius:13px;min-height:46px;width:100%;padding:8px 12px}
-#grantForm :is(input,select):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#grantForm label:first-child{display:block;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+#grantor{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--strong);border-radius:var(--radius);min-height:44px;width:100%;padding:8px 12px}
+#grantor option{background:var(--surface-2)}
+#grantForm :is(input,select):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .consent-check{display:flex;gap:12px;align-items:flex-start;margin-block:17px;cursor:pointer}
-#agreed{flex:none;width:20px;height:20px;accent-color:var(--primary);margin:1px 0;cursor:pointer}
+#agreed{flex:none;width:18px;height:18px;accent-color:var(--accent);margin:2px 0;cursor:pointer}
 #findings .primary,#revoke,#confirm button{
-  border:1px solid transparent;min-height:46px;padding:10px 19px;border-radius:24px;font-weight:900
+  border:1px solid transparent;min-height:44px;padding:10px 18px;border-radius:var(--radius);font-weight:600;transition:filter var(--fast) var(--ease),background var(--fast) var(--ease)
 }
 #findings .primary{
-  color:white;background:linear-gradient(170deg,var(--primary),#075e70);
-  justify-content:center;box-shadow:inset 0 2px 4px #ffffff50,0 4px 10px #086e8121
+  color:var(--on-accent);background:var(--accent);justify-content:center
 }
 #findings .primary:hover:enabled{filter:brightness(1.09)}
-#findings .primary:disabled{background:#e8f0f5;color:#526d81;box-shadow:none;cursor:not-allowed}
+#findings .primary:disabled{background:var(--surface-2);color:var(--muted);border-color:var(--line);cursor:not-allowed}
 #grantForm small{margin-top:10px}
 #history:hover,#included summary:hover,.months summary:hover{text-decoration:underline}
-#history i,#included summary i{width:17px;height:17px}
+#history i,#included summary i{width:15px;height:15px}
 .grant-history{display:grid;gap:4px;font-variant-numeric:tabular-nums}
-#revoke,#confirmRevoke{color:#963544;background:#ffedf0;margin-top:16px}
-#confirm{margin-top:15px;padding:14px 16px;background:#fff6f4;border-radius:15px}
+#revoke,#confirmRevoke{color:var(--refund);background:transparent;border-color:color-mix(in srgb,var(--refund) 45%,transparent);margin-top:16px}
+#confirm{margin-top:15px;padding:14px 16px;background:color-mix(in srgb,var(--refund) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--refund) 30%,transparent);border-radius:var(--radius)}
 #confirm p{margin-bottom:10px}
-#confirmRevoke{margin:0;background:#973847;color:white}
-#cancel{margin-right:8px;background:white}
-#message{padding:12px 18px;border:1px solid white;border-radius:15px;background:#e0f5fa;font-size:14px}
+#confirmRevoke{margin:0;background:var(--refund);border-color:var(--refund);color:var(--on-accent)}
+#cancel{margin-right:8px;background:var(--surface-2);border-color:var(--strong);color:var(--text)}
+#message{padding:12px 16px;border:1px solid color-mix(in srgb,var(--info) 35%,transparent);border-radius:var(--radius);background:color-mix(in srgb,var(--info) 8%,var(--surface));font-size:13px}
 .revenue{margin:7px 0;display:grid;gap:4px}
-.revenue strong{font-size:28px;letter-spacing:-.03em;color:var(--primary)}
+.revenue strong{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
 .months{margin:4px 0 12px}
-.months summary{display:flex;align-items:center;text-decoration:underline dotted;text-underline-offset:4px}
+.months summary{display:flex;align-items:center;text-decoration:underline dotted var(--faint);text-underline-offset:5px}
 .months div{display:flex;justify-content:space-between;padding-block:8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 @container(max-width:520px){
   .grant-status{margin-left:0}
   #localSummary .heading{flex-wrap:wrap;gap:5px}
   #findings .primary{width:100%;font-size:14px;padding:10px 14px}
-  #access .service{width:33px;height:33px;border-radius:12px}
+  #access .service{width:32px;height:32px}
   .access-head h2{flex:1}
   #grantForm,.grant-history{margin-top:15px;padding-top:14px}
   #access>p,.consent-check{font-size:14px}

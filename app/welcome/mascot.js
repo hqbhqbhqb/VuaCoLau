@@ -10,8 +10,3 @@ function syncMotion(){
 $("#motion").onclick = () => {motion.active = !motion.active; syncMotion();};
 syncMotion();
 
-// Load the 3D scene separately so selection also works without WebGL.
-import("./cat.js").then(({mountCat}) => mountCat($("#cat"), motion))
-  .catch(()=>{$("#cat").hidden=true; $(".model").classList.add("still");});
-$("#cat").addEventListener("webglcontextlost",()=>$(".model").classList.add("still"));
-$("#cat").addEventListener("webglcontextrestored",()=>$(".model").classList.remove("still"));

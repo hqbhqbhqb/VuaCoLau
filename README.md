@@ -418,7 +418,7 @@ and shows "Lộc soạn theo mẫu" (Lộc wrote this from a template) rather th
   (`docs/business/vpbank_services.md`), not from the sandbox contract fees.
 - **Third-party resources:** Python libraries in `pyproject.toml` (pandas, Streamlit, pydantic,
   anthropic, PyYAML, python-dotenv, FastAPI, uvicorn; pytest, ruff, httpx for development); in `app/welcome/assets/`: Lucide
-  icons (ISC), Nunito font (OFL), three.js (MIT), with licences in each folder. AI
+  icons (ISC), Be Vietnam Pro font (OFL), with licences in each folder. AI
   model: Claude (`claude-opus-5-5`) via the Anthropic API. VPBank fee schedule: dated public sources in
   `docs/business/vpbank_services.md`. Financial figures: `docs/business/financial_model.md`.
 - **Technical limitations:** one machine, SQLite, Streamlit. The HTTP API (FastAPI) uses the `X-Merchant-Id` header
