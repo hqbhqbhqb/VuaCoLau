@@ -93,7 +93,7 @@ bằng chứng cùng đề xuất của hệ thống nếu thiếu phân tích A
 đó). Các trang: 1 Tổng quan (4 ô tiền, KPI, AI tóm tắt, thẻ Tín hiệu cho ngân hàng), 2 Ngoại lệ (hàng đợi), 3 Chi tiết ca (đường đi của tiền,
 bằng chứng, phân tích AI, ticket vận hành, hạn khiếu nại tranh chấp thẻ, duyệt, audit), 4 Kênh (KPI theo kênh, gợi ý kênh, phương án VPBank),
 5 Phê duyệt (đề xuất chờ duyệt, ca đang theo dõi đến khi đóng), 6 Nhật ký (audit, lọc theo ca/người/việc), 7 Quyền chia sẻ
-(chủ shop ghi/thu hồi đồng ý; nút chia sẻ khóa khi chưa đồng ý). Chân trang hiện commit, `AI_MODE` và ngày chốt.
+(chủ shop ghi/thu hồi đồng ý; nút chia sẻ khóa khi chưa đồng ý).
 
 **Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mất mọi phiếu duyệt,
 audit và đồng ý). `make pipeline` ghi đè `reports/run_summary.json`; nếu chỉ đổi `generated_at`,

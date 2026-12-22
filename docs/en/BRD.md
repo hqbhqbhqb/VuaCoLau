@@ -186,7 +186,7 @@ AI error, blocked, or disagrees with the engine → keep the engine conclusion, 
 | NFR-06 · Integer money | Every amount is `int` VND; fees rounded half up; floats rejected |
 | NFR-07 · Reproducibility | Reordering rows does not change the result. Rules do not rely on description text, identifiers or row order [Case p.7] |
 | NFR-08 · Performance | 2,400 orders in under 60 seconds (measured at rc1: 0.85 seconds on macOS; 2.7–4.7 seconds on Windows, QA-10) |
-| NFR-09 · Versioning | Footer and `run_summary.json` record the commit hash; video recorded from the exact submitted tag |
+| NFR-09 · Versioning | `run_summary.json` records the commit hash; video recorded from the exact submitted tag |
 | NFR-10 · Confidential data | Never commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
 ---

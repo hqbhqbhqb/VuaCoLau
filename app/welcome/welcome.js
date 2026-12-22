@@ -1,10 +1,9 @@
-import {motion} from "./mascot.js";
 import {send} from "./bridge.js";
 const $ = selector => document.querySelector(selector);
 
 const form = $("#merchant"), shop = $("#shop"), choices = $("#choices");
 const team = $("#team"), start = $("#start"), roles = $("#roles");
-const speech = $(".speech"), steps = [...document.querySelectorAll("li")];
+const speech = $(".speech");
 let currentRole, shops, labels, matches, index, busy = false;
 
 function step(next) {
@@ -14,8 +13,6 @@ function step(next) {
   document.body.classList.toggle("second",second);
   form.hidden=!second;
   roles.hidden=second;
-  steps[+second].setAttribute("aria-current","step");
-  steps[+!second].removeAttribute("aria-current");
   speech.querySelector("strong").textContent=second?"Còn một bước nữa!":"Chào bạn, mình là Lộc!";
   speech.querySelector("h1").textContent=second?"Bạn muốn xem cửa hàng nào?":"Bạn muốn làm việc với vai trò nào?";
   if (!second) {
@@ -118,8 +115,6 @@ form.onsubmit=e=>{
 export function init(args) {
   shops=args.merchants;
   labels=args.roles;
-  $("#version").textContent=args.version;
-  $("#cutoff").textContent=args.cutoff;
   if(roles.childElementCount)return;
   for(const [key,name] of Object.entries(args.teams)) team.add(new Option(name,key));
   for(const [role,label] of Object.entries(labels)) {
@@ -136,7 +131,7 @@ export function init(args) {
       if(busy)return;
       busy=true;
       button.classList.add("picked");
-      setTimeout(()=>{button.classList.remove("picked");step(role);},motion.active?230:0);
+      setTimeout(()=>{button.classList.remove("picked");step(role);},230);
     };
     roles.append(button);
   }

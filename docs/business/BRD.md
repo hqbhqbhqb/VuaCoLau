@@ -186,7 +186,7 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 | NFR-06 · Tiền nguyên | Mọi số tiền là `int` VND; làm tròn phí nửa lên; từ chối số thực |
 | NFR-07 · Tái lập | Đổi thứ tự dòng không đổi kết quả. Quy tắc không dựa vào nội dung mô tả, mã định danh hay thứ tự dòng [Đề tr.7] |
 | NFR-08 · Hiệu năng | 2.400 đơn dưới 60 giây (đo tại rc1: 0,85 giây trên macOS; 2,7–4,7 giây trên Windows, QA-10) |
-| NFR-09 · Phiên bản | Chân trang và `run_summary.json` ghi commit hash; video quay từ đúng tag nộp |
+| NFR-09 · Phiên bản | `run_summary.json` ghi commit hash; video quay từ đúng tag nộp |
 | NFR-10 · Dữ liệu mật | Không commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
 ---

@@ -19,7 +19,6 @@ function mount(){
     <div id="findings"></div>`;
   $("hero").before(host);
   $("flight").append(document.querySelector(".model"));
-  $("advisor").append($("motion"));
   for(const id of ["hero","tiles","note","work","finance","companion"]) $(id).remove();
   $("pageTitle").textContent="Quyền chia sẻ";
   $("home").onclick=()=>go("overview");
