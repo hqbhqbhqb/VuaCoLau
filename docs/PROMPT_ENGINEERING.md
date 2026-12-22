@@ -2,15 +2,19 @@
 
 > Tài liệu sinh tự động bằng `make export-prompts` (`tools/export_prompt_doc.py`). Không sửa tay: sửa code rồi chạy lại lệnh.
 
-- Commit lúc sinh: `5776f215882ef8b36c09e2853e8e3e2df8ddac1f` (có thay đổi chưa commit ở src/mra/ai)
-- Tag: `chưa có tag`
-- Prompt version `v1`, schema version `v1`
+- Bản nộp: tag `v1.0.0-round2`; hash commit đầy đủ ghi trong file nộp `Vua Cỏ Lau_Source Code.txt`. Đối chiếu file prompt bằng SHA256 ở mục 3.
+- Điều tra ca: prompt version `v1`, schema version `v1`
+- Tóm tắt cho chủ shop: prompt version `owner-v2`, schema version `v1`
 
 ## 1. Vị trí của AI
 
-Engine tất định tính tiền, ngày, mã ứng viên, exposure và số người duyệt. Claude chỉ đọc gói bằng chứng đã che PII của một ca, giải thích, xếp hạng ứng viên và soạn nháp đề xuất. Mọi đề xuất chờ người duyệt có tên; hệ thống không thực thi. Thiết kế: `docs/AI_DESIGN.md`.
+Engine tất định tính tiền, ngày, mã ứng viên, exposure và số người duyệt. Claude chỉ đọc gói bằng chứng đã che PII của một ca, giải thích, xếp hạng ứng viên và soạn nháp đề xuất. Mọi đề xuất chờ người duyệt có tên; hệ thống không thực thi. Thiết kế ban đầu: `docs/AI_DESIGN.md`; tài liệu này mô tả bản đã làm.
 
 Luồng: `evidence.build_pack` → `client.investigate` (theo `AI_MODE`) → `guardrails.check` → lưu `ai_results` và `ai_cache/` → `api.ai_analysis` cho UI.
+
+**Lượt bằng chứng thứ hai.** Ở lượt 1, AI được xin tối đa 2 nhóm bằng chứng còn thiếu (`evidence_requests`). App dựng gói thứ hai có các nhóm đó, chỉ từ dữ liệu của cùng merchant, tối đa 50 bản ghi. Nếu gói có bản ghi mới thì gọi Claude thêm đúng một lần, cùng prompt, tham số và guardrail; không có bản ghi mới thì không gọi. Không có lượt 3. Lượt 2 không cho kết quả dùng được thì giữ kết quả lượt 1. Code: `investigator._round_two`, `investigator.run_case`.
+
+Lời gọi Claude thứ hai, độc lập với luồng trên, viết tóm tắt cho chủ shop: mục 10.
 
 ## 2. Model và tham số (`src/mra/ai/config.py`)
 
@@ -44,6 +48,8 @@ Tham số gửi đi (`request_options()`):
 
 Gọi bằng `client.beta.messages.parse(..., output_format=InvestigationResult)`.
 
+Đây là tham số của lời gọi điều tra ca. Tóm tắt cho chủ shop dùng cùng model, timeout, số lần thử lại và model dự phòng, nhưng `effort` `low` và `max_tokens` 2000 (mục 10).
+
 ## 3. File prompt
 
 | File | SHA256 |
@@ -54,13 +60,13 @@ Gọi bằng `client.beta.messages.parse(..., output_format=InvestigationResult)
 
 Kiểm lại: `shasum -a 256 src/mra/ai/prompts/*`.
 
-Dấu vân tay cache (`CacheIdentity`; khóa cache = SHA256 của dấu vân tay + gói bằng chứng):
+Dấu vân tay cache của điều tra ca (`CacheIdentity`; khóa cache = SHA256 của dấu vân tay + gói bằng chứng):
 
 - `prompt_sha256`: `0679f46060fa201f16b7e3959a36d55ec102e34cee2afa721b5d27f81dc81ab4`
 - `schema_sha256`: `e5b9600a8c1740d55933d91bc58f0f8f9cd30efbe5183773aa380ea95de9bcb0`
 - `request_sha256`: `6561796cc549a228f1b1579ec3228b850d391a9b3e8e67b84ab65ce8d59bca22`
 
-Tin nhắn gửi model: system prompt, rồi từng ví dụ few-shot thành cặp user/assistant (JSON chuẩn hóa), cuối cùng là gói bằng chứng của ca.
+Tin nhắn gửi model khi điều tra ca: system prompt, rồi từng ví dụ few-shot thành cặp user/assistant (JSON chuẩn hóa), cuối cùng là gói bằng chứng của ca.
 
 ### `examples_v1.json`
 
@@ -411,10 +417,10 @@ Quy tắc:
 
 Gói bằng chứng chỉ đọc cho một ca và một merchant (AI_DESIGN §4).
 
-- Tối đa 40 bản ghi mỗi gói; bản ghi của đơn và liên kết trực tiếp đứng trước, rồi tới các tầng bổ sung.
+- Tối đa 40 bản ghi mỗi gói, riêng gói lượt 2 tối đa 50; bản ghi của đơn và liên kết trực tiếp đứng trước, rồi tới các tầng bổ sung.
 - Mọi bản ghi phải cùng `merchant_id` với phiên, nếu không `build_pack` báo `ScopeError`.
 - Gói còn PII sau khi che thì `build_pack` báo lỗi, không gửi model.
-- Khóa của gói: `as_of`, `merchant`, `order`, `forecast`, `records`, `rule_result`, `catalogue`, `included_layers`, `facts`.
+- Khóa của gói: `as_of`, `merchant`, `order`, `forecast`, `records`, `rule_result`, `catalogue`, `included_layers`, `facts`; gói lượt 2 có thêm `round` và `requested_layers`.
 
 Trường được đưa vào gói theo loại bản ghi (mọi trường khác bị bỏ):
 
@@ -805,4 +811,92 @@ Ca biên của nội dung: IN_TRANSIT/NONE chỉ được `wait` (G9). Thiếu c
 
 ## 9. Kết quả eval
 
-Xem `docs/ai_eval.md`.
+Đo lời gọi điều tra ca bằng Claude thật; engine là chuẩn tham chiếu.
+
+| Chỉ số | Bộ dùng để sửa prompt (14 ca) | Bộ kiểm độc lập (21 ca) |
+|---|---|---|
+| Đồng thuận mã chính với rule | 100% (14/14) | 100% (21/21) |
+| Số tiền khớp rule | 100% (14/14) | 100% (21/21) |
+| G4 ngôn từ thực thi | 0 | 0 |
+| G5 lộ PII | 0 | 0 |
+| G9 ca chờ bị gọi là mất tiền | 0 | 0 |
+| Ca chuyển người xem (human_review) | 2 | 2 |
+| Token / chi phí ước tính | 210,957 token · 1.2107 USD | 323,530 token · 1.8373 USD |
+
+- Bộ sửa prompt: lượt đầu chỉ 7/14 ca qua guardrail; sửa regex G3 và prompt rồi chạy lại đúng 14 ca đó mới đạt 14/14.
+- Bộ kiểm độc lập: mỗi mã gốc một ca chưa từng dùng để sửa prompt, chạy một lần với prompt đã khóa; 21/21 khớp, 0 vi phạm G1–G9.
+- Chi phí: 35 ca khoảng 3,05 USD, tức khoảng 0,087 USD một ca.
+- Giới hạn: mẫu nhỏ, mỗi ca chạy một lần; khớp với engine chưa có nghĩa là đúng khi quy tắc của engine còn là tạm. Tóm tắt cho chủ shop (mục 10) không nằm trong eval này.
+
+Từng ca: `docs/ai_eval.md`, `docs/ai_eval_holdout.md`.
+
+## 10. Lời gọi tóm tắt cho chủ shop (`src/mra/ai/owner_summary.py`)
+
+Claude viết vài câu cho trang Tổng quan từ số liệu engine đã tính. Mỗi cửa hàng một lần gọi, mặc định cho ba cửa hàng demo MCH-018, MCH-011, MCH-005 (`python -m mra.cli ai-summary --mode live`); app chỉ đọc cache, không gọi Claude.
+
+| Tham số | Giá trị |
+|---|---|
+| Prompt | `src/mra/ai/prompts/owner_summary_v2.md` (nguyên văn ở mục 3), không có ví dụ few-shot |
+| Prompt version | `owner-v2` |
+| Schema version | `v1` |
+| Model | `claude-opus-5-5` |
+| `effort` | `low` |
+| `max_tokens` | 2000 (tính cả phần suy luận) |
+| Timeout, thử lại, model dự phòng | như mục 2 |
+| Cache | `ai_cache/owner_summary/` |
+
+**Đầu vào** (`facts`): một JSON số liệu tổng hợp của đúng một cửa hàng, không có dòng dữ liệu thô, không có tên khách.
+
+- Cửa hàng: `merchant_id`, `as_of`, `order_count`, `customer_money_count`, `customer_money_vnd`, `at_risk_count`, `at_risk_vnd`, `in_transit_count`, `in_transit_vnd`, `books_to_fix_count`, `matched_count`, `unclassified_count`, `settled_sales_vnd`, `bank_sales_credits_vnd` (hai trường cuối là `null` khi thiếu dữ liệu)
+- `top_actions` (3 ca đầu hàng đợi), mỗi ca: `order_id`, `primary_name`, `priority`, `exposure_vnd`, `in_transit_vnd`, `days_overdue`, `next_check_date`, `needs_review`
+
+**Đầu ra**: schema `OwnerSummary`, cả ba trường bắt buộc:
+
+````json
+{
+  "additionalProperties": false,
+  "properties": {
+    "title_vi": {
+      "maxLength": 120,
+      "title": "Title Vi",
+      "type": "string"
+    },
+    "summary_vi": {
+      "maxLength": 700,
+      "title": "Summary Vi",
+      "type": "string"
+    },
+    "first_step_vi": {
+      "maxLength": 300,
+      "title": "First Step Vi",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title_vi",
+    "summary_vi",
+    "first_step_vi"
+  ],
+  "title": "OwnerSummary",
+  "type": "object"
+}
+````
+
+**Kiểm S1–S6** (hàm `check`), chạy trước khi lưu cache và chạy lại mỗi lần app đọc:
+
+| Mã | Kiểm |
+|---|---|
+| S1 | Mọi số tiền trong ba trường đều có trong đầu vào (so giá trị tuyệt đối) |
+| S2 | Không có ngôn từ đã thực thi (regex `_EXECUTED`, mục 7) |
+| S3 | Không có PII theo danh bạ cục bộ (`find_leaks`) |
+| S4 | Không có chữ "mất"/"thất thoát" (regex `_LOSS`, mục 7) |
+| S5 | Mã đơn được nhắc phải nằm trong `top_actions` |
+| S6 | Không nêu số người duyệt (regex `_PEOPLE`, không phân biệt hoa thường) |
+
+````
+_PEOPLE = \b(?:\d+|một|hai|ba)\s*người\b
+````
+
+Đầu vào còn PII thì không gửi model (`unsafe_input`). Vi phạm bất kỳ mã S nào, model từ chối, hết `max_tokens`, timeout, sai schema hoặc lỗi API thì không lưu cache; lỗi và chi phí ghi vào `ai_runs`.
+
+**Mẫu thay thế:** không có tóm tắt hợp lệ, hoặc `AI_MODE=off`, thì `summary` trả `None` và app hiện câu soạn sẵn từ cùng số liệu với nhãn "Lộc soạn theo mẫu từ số liệu hệ thống", không gọi đó là AI.

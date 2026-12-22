@@ -1,0 +1,34 @@
+%% 4. Approve proposals and track the case
+%% One or two named people approve. There is no "execute" function: the system never moves money or changes the books.
+sequenceDiagram
+    autonumber
+    actor R as Approver
+    participant UI as Streamlit app<br/>(app/)
+    participant API as mra.api<br/>(locked to one merchant)
+    participant GOV as governance<br/>.approvals
+    participant ST as results.sqlite<br/>(proposals, audit log)
+    participant ENG as Engine<br/>(fixed rules)
+
+    R->>UI: Open the case, read the proposal
+    UI->>API: eligible_approvers(action, MCH)
+    API-->>UI: Names allowed at this step
+    R->>UI: Choose a name, click Duyệt (Approve)<br/>or Từ chối (Reject, with a reason)
+    UI->>API: approve(action, approver, MCH,<br/>decision, comment)
+    API->>GOV: check_decision()
+    alt Rule broken: wrong team, same person twice, or edited the draft
+        GOV-->>API: ApprovalError
+        API-->>UI: Show the reason, write nothing
+    else Rejected
+        API->>ST: Status rejected + 1 audit log entry
+    else Approval 1 of 2 (above VND 1,000,000, or the books change)
+        API->>ST: Status approved_1 + 1 audit log entry
+    else All approvals in place
+        API->>ST: Status ready_manual + 1 audit log entry
+        API-->>UI: Ready to be done by hand outside the system
+    end
+    Note over R: Sends the claim, refund or journal<br/>entry outside the system
+    R->>UI: Open Phê duyệt (Approvals)
+    UI->>API: follow_up_cases(MCH)
+    API->>ENG: Compute the case from the data
+    ENG-->>API: Difference still there, or gone
+    API-->>UI: Tracking with a re-check date, or closed

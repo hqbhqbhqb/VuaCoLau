@@ -1,0 +1,36 @@
+%% 2. Điều tra một ca
+%% App không bao giờ gọi Claude. App đọc câu trả lời đã lưu khi tạo cache (sơ đồ 3); câu trả lời 2 đến từ lượt gọi Claude thứ hai, không bắt buộc. Khóa: SHA-256 của prompt và gói bằng chứng.
+sequenceDiagram
+    autonumber
+    actor U as Người dùng
+    participant UI as App Streamlit<br/>(Chi tiết ca)
+    participant API as mra.api<br/>(khóa theo một merchant)
+    participant ENG as Engine<br/>(luật cố định)
+    participant ST as results.sqlite<br/>(mra.store)
+    participant AI as mra.ai.investigator<br/>(bằng chứng, che PII)
+    participant C as ai_cache/<br/>(câu trả lời AI đã lưu)
+
+    U->>UI: Mở đơn (vd. ORD-00047)
+    UI->>API: forecast(), money_path(), case()
+    Note over API: require_order(): đơn của<br/>shop khác thì ScopeError
+    API->>ENG: case_for_order()
+    ENG-->>API: Ca, bằng chứng, đề xuất
+    API->>ST: sync_case(): lưu đề xuất mới
+    API-->>UI: Bằng chứng, phép tính, đề xuất
+    UI->>API: ai_analysis(order, MCH)
+    API->>AI: analysis_for_order()
+    alt AI_MODE=off
+        AI-->>API: source = off
+    else AI_MODE=cache (mặc định, không gọi mạng)
+        Note over AI: build_pack(): chỉ shop này,<br/>tối đa 40 bản ghi, đã che PII
+        AI->>C: Tìm câu trả lời 1 (khóa: hash)
+        C-->>AI: Câu trả lời đã lưu, hoặc trượt
+        Note over AI: Kiểm guardrail G1 đến G9
+        opt AI xin thêm bằng chứng, có bản ghi mới
+            Note over AI: build_pack() lần nữa với<br/>lớp được xin, tối đa 50 bản ghi
+            AI->>C: Tìm câu trả lời 2 (khóa: hash)
+            C-->>AI: Câu trả lời đã lưu,<br/>kiểm lại G1 đến G9
+        end
+        AI-->>API: source = cache, hoặc fallback kèm lý do
+    end
+    API-->>UI: Kết quả AI cạnh kết luận của luật,<br/>hoặc "Chưa có phân tích AI"

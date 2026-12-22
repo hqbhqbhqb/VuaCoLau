@@ -1,4 +1,4 @@
-%% BA-10 · As-Is and To-Be business flow (Case Appendix C, 8 order-to-cash stages).
+%% As-Is and To-Be business flow (Case Appendix C, 8 order-to-cash stages).
 %% The MVP covers stages 3–7. Each lane (subgraph) is one role. AI and the approver sit in separate lanes.
 flowchart TB
 
@@ -28,7 +28,7 @@ flowchart TB
 
   subgraph TOBE["TO-BE · Reconciliation agent, approver decides"]
     direction TB
-    subgraph T_SRC["Lane: Data sources (data-sharing agreement + merchant consent)"]
+    subgraph T_SRC["Lane: Data sources (MVP: organisers' simulated files; real connectors = Phase 2, with agreement + consent)"]
       S0["Merchant consents to data sharing<br/>Bank signs an agreement with each source"]
       S1["Sales software<br/>KiotViet, Sapo"]
       S2["Marketplace API<br/>orders, settlement, fees, deductions"]
@@ -63,7 +63,7 @@ flowchart TB
     subgraph T_AUD["Lane: Audit and bank"]
       AU["Audit log: person, role, time,<br/>source record, before and after"]
       CS{"Shop owner consented<br/>to share revenue?"}
-      RM["RM sees verified revenue<br/>suggests channel + VPBank option"]
+      RM["RM sees verified revenue only"]
       NO["Locked, not shared"]
     end
 

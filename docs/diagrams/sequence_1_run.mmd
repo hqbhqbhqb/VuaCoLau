@@ -1,0 +1,21 @@
+%% 1. Chạy đối soát
+%% Tên hàm khớp code. Đối tác (cổng, sàn, hãng vận chuyển, ngân hàng) là MÔ PHỎNG: dữ liệu chỉ đọc của BTC.
+sequenceDiagram
+    autonumber
+    actor U as Người dùng
+    participant UI as App Streamlit<br/>(app/)
+    participant API as mra.api<br/>(khóa theo một merchant)
+    participant ENG as Engine<br/>(luật cố định, không AI)
+    participant SRC as revenue_assurance.sqlite<br/>(chỉ đọc, đối tác mô phỏng)
+
+    U->>UI: Chọn vai trò và merchant (MCH)
+    UI->>API: merchant_overview(MCH), merchant_kpis(MCH),<br/>exception_queue(MCH)
+    Note over API: require_merchant(): sai mã thì ScopeError
+    API->>SRC: loader.load(), một lần rồi giữ trong bộ nhớ
+    SRC-->>API: Đơn, payment, settlement, sao kê, COD, sổ
+    API->>ENG: merchant_cases(MCH)
+    Note over ENG: Nối bản ghi của từng đơn.<br/>Tính net và ngày tiền về (Phụ lục A).<br/>Áp luật, chọn mã chính, soạn đề xuất
+    ENG-->>API: Ca: mã chính, exposure,<br/>owner, ưu tiên, đề xuất
+    API-->>UI: 4 ô tiền, KPI, hàng đợi ngoại lệ
+    UI-->>U: Hàng đợi, tiền của khách (P1) trước.<br/>Tiền đang về không bị coi là mất
+    Note over API,SRC: make pipeline chạy cùng engine này trên đủ 2.400 đơn<br/>và ghi reports/run_summary.json

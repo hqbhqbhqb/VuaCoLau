@@ -1,5 +1,7 @@
 # Phạm vi MVP Vòng 2 · PO-06
 
+> **Kế hoạch lịch sử (bản 14/12/2026).** Các mục EXT-01 đến EXT-07 ghi là ngoài phạm vi ở dưới đã được làm ngày 19/12/2026: xem [CHANGELOG](../CHANGELOG.md) và [Prompt Engineering](en/PROMPT_ENGINEERING.md).
+
 **Bản trình duyệt ngày 14/12/2026.** Duy đề xuất dùng nội dung dưới đây để bàn giao 15–16/12. Chốt sau khi đối chiếu kết quả Workshop #2 và SYNC-1, Bảo duyệt, Hiếu, Minh và Đức Anh xác nhận đã đọc trước 22:00. [Ghi chú Workshop #2](business/workshop2_notes.md) · [ADR đã duyệt](DECISIONS.md)
 
 **Tên đề xuất cho deck và video:** Merchant Revenue Assurance Agent · Vua Cỏ Lau. Phần tên sản phẩm lấy theo tiêu đề app hiện tại, tên đội dùng để nhận diện. Duy và Bảo xác nhận cách ghi cuối trong bước duyệt.
