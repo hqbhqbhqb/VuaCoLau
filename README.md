@@ -117,7 +117,7 @@ always win over `.env`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `AI_MODE` | `cache` | `cache`: only reads `ai_cache/`, no network calls. `off`: no AI (tests, CI). `live`: calls Claude, needs a key |
+| `AI_MODE` | `cache` | `cache`: only reads `ai_cache/`, no network calls. `off`: no AI (tests, CI). `live`: the CLI calls Claude and needs a key; the app only shows cases already run live. Use `cache` for the demo |
 | `MRA_DATA_DIR` | `data/work` | Folder holding `revenue_assurance.sqlite` (read-only) and `results.sqlite` (results, approvals, audit, consent) |
 | `ANTHROPIC_API_KEY` | empty | Only needed for `AI_MODE=live` and `make ai-ping` |
 
@@ -193,17 +193,32 @@ clone to the end of the table (record: [`docs/qa/QA-11.md`](docs/qa/QA-11.md) (V
 
 Code changes since `v1.0.0-rc1`:
 
-- the AI summary for the shop owner has a revised prompt and a new check S6 (no number of approvers stated), with new test
-  cases, and the 3 cached summaries were built again;
-- an internal note was removed from the MerchantQR card text on the channels page;
-- the app has a new dark design and a shorter welcome page;
-- the version number is 1.0.0, and the shared AI design skills used during development were removed from the repo.
+- **Rules:** an order that already has a refund gets no second refund proposal; the case is flagged for human review and
+  money already refunded is taken off the exposure. Several payments that together do not exceed the amount due are not
+  reported as a duplicate capture. A bank credit that differs from the settlement net leaves the order UNCLASSIFIED, with
+  the reason, for a person to check instead of counting it as matched. On the supplied dataset the codes, amounts and proposals of all 2,400 orders are unchanged;
+  only the draft for ORD-01090 has one more sentence (the refund is VND 100,000 more than the customer paid, so check it
+  with the marketplace).
+- **AI guardrails:** G3 now also checks the amounts in the explanation, not only in the draft, and blocks shortened amounts
+  such as "5 triệu" (5 million). G4 catches more "already done" wording, such as "vừa hoàn" (just refunded). G9 also
+  blocks wording that proposes a claim or refund while money is still in transit.
+- **AI summary for the shop owner:** prompt version 3 keeps two figures apart: the refund proposed to customers, and the
+  customer money the shop holds after fees, which is smaller when fees apply. S1 also blocks shortened amounts, and the new check S6
+  blocks any stated number of approvers. The 3 cached summaries were built again.
+- **Approvals:** a rejected side proposal no longer takes the case out of follow-up; buyer names, phone numbers and
+  emails in approval comments are masked before they are stored; the two alternatives of a partial payment case cannot
+  both be approved; a decision based on a proposal that has since changed is refused.
+- **App:** a new dark design, a shorter welcome page, a phone layout fix, and the default Streamlit page menu is hidden.
+  The case page shows approvals in plain Vietnamese and states that the number of approvers is the one shown on each
+  proposal.
+- **Other:** an internal note was removed from the MerchantQR card text on the channels page, the version number is
+  1.0.0, and the shared AI design skills used during development were removed from the repo.
 
 | Command | Result |
 |---|---|
-| `make test` | `552 passed` (about 2–3 minutes) |
-| `make oracle` | `109 passed, 443 deselected` |
-| `make test-unit` | `277 passed, 275 deselected` (the part CI runs, no data needed) |
+| `make test` | `602 passed` (about 2–3 minutes) |
+| `make oracle` | `109 passed, 493 deselected` |
+| `make test-unit` | `309 passed, 293 deselected` (the part CI runs, no data needed) |
 | `node --test tests/*.mjs` | `pass 19, fail 0` (JS UI logic) |
 | `make lint` | `All checks passed!` |
 | `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` (Checked 38 cache files, 0 errors.) (35 cases + 3 shop owner summaries) |
@@ -394,11 +409,12 @@ limitations: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md) (Vietnamese), 
 **AI asks for more evidence:** the AI may record up to 2 missing evidence layers
 (`evidence_requests`). If the shop has new records in that layer, the system builds a round-2 pack only from the data
 of that same shop and makes exactly one more call; with no new records there is no call (no extra cost).
-The detail page states clearly that the conclusion came from round 2.
+The detail page states clearly that the conclusion came from round 2. On the supplied dataset the first pack already holds
+every relevant record of each exception case, so round 2 is never triggered there; it is covered by tests only.
 
-**AI summary for the shop owner:** a dedicated prompt `owner_summary_v2.md`; the input is only the already computed
-aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount must
-appear in the input, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
+**AI summary for the shop owner:** a dedicated prompt `owner_summary_v3.md` (version `owner-v3`); the input is only the already
+computed aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount must
+appear in the input and be written in full, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
 lost, S5 order IDs must belong to the shop's task list, S6 no number of approvers stated (each proposal has its own
 number, shown by the app on each proposal). If it fails, it is not saved; the UI uses a pre-written template
 and shows "Lộc soạn theo mẫu" (Lộc wrote this from a template) rather than calling it AI.
@@ -421,13 +437,20 @@ and shows "Lộc soạn theo mẫu" (Lộc wrote this from a template) rather th
 - **Simulated approvers** in `config/users.yaml`; there is no real sign-in.
 - **Follow-up after approval:** a case is only "Đã đóng" (Closed) when the engine re-runs and no longer sees a difference; approval
   is not the same as done. Re-check date = the date the engine schedules, or if none, cut-off date + 7 business days
-  (claims, refunds) or 1 day (fixing the books, investigation) — assumption `FOLLOW_UP_BUSINESS_DAYS`. A
+  (claims, refunds) or 1 day (fixing the books, investigation) — assumption `FOLLOW_UP_BUSINESS_DAYS`. Rejected
+  proposals are left out; if every proposal is rejected, the case is not followed up. A
   "sắp hết hạn" (expiring soon) warning for card dispute claims when ≤ 3 days remain (`CHARGEBACK_WARN_DAYS`, assumption).
+- **Bank credit check:** the comparison between a bank credit and the settlement net runs only for orders with no other
+  signal. If an order already has a root cause code, a wrong credit amount is not reported separately.
+- **Orders paid in parts:** not fully supported. The contract fee is computed from the first payment only, so an order
+  settled in two or more parts can stay UNCLASSIFIED. If the payments exceed the amount due, every payment after the first
+  is treated as surplus. Check such orders by hand. The supplied dataset has no order paid in several successful parts.
 - **Signals for the bank:** computed from the classified bank statement and the engine's cases; owner top-ups and
   money of unknown source are only items for the shop owner to explain, not conclusions. Shared only with consent.
 - **AI:** `ai_cache/` holds results that passed the guardrails for 14 eval cases (including the 4 demo cases), 21 holdout cases and
   summaries for the 3 demo shops. Other cases in
-  `AI_MODE=cache` show "Chưa có phân tích AI" (No AI analysis yet) with the rule evidence and proposals. Changing the prompt or
+  `AI_MODE=cache` show "Chưa có phân tích AI" (No AI analysis yet) with the rule evidence and proposals. With
+  `AI_MODE=live` the app shows only cases already run live on that machine, so use `cache` for the demo. Changing the prompt or
   schema makes the old cache no longer match: re-run `python -m mra.cli ai --cases eval --mode live`.
   The 35-case eval is still a small sample (1–3 cases per root code), see `docs/ai_eval.md`, section "Kết luận và giới hạn" (Conclusions and limitations).
 - **Channel suggestions:** transparent rules in `src/mra/recommend/channels.py`; the 20% COD threshold is a team

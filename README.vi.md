@@ -115,7 +115,7 @@ luôn thắng `.env`.
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `AI_MODE` | `cache` | `cache`: chỉ đọc `ai_cache/`, không gọi mạng. `off`: không AI (test, CI). `live`: gọi Claude, cần khóa |
+| `AI_MODE` | `cache` | `cache`: chỉ đọc `ai_cache/`, không gọi mạng. `off`: không AI (test, CI). `live`: CLI gọi Claude, cần khóa; app chỉ hiện ca đã chạy live. Demo dùng `cache` |
 | `MRA_DATA_DIR` | `data/work` | Thư mục chứa `revenue_assurance.sqlite` (chỉ đọc) và `results.sqlite` (kết quả, duyệt, audit, đồng ý) |
 | `ANTHROPIC_API_KEY` | trống | Chỉ cần cho `AI_MODE=live` và `make ai-ping` |
 
@@ -191,17 +191,30 @@ bảng (biên bản: [`docs/qa/QA-11.md`](docs/qa/QA-11.md)).
 
 Code đổi từ `v1.0.0-rc1`:
 
-- AI tóm tắt cho chủ shop có prompt đã sửa và thêm kiểm S6 (không nêu số người duyệt), thêm ca test
-  và tạo lại 3 bản tóm tắt trong cache;
-- bỏ ghi chú nội bộ khỏi chữ của thẻ MerchantQR ở trang Kênh thanh toán;
-- app có giao diện tối mới và trang chào ngắn hơn;
-- số phiên bản là 1.0.0, và đã bỏ khỏi repo bộ skill thiết kế AI dùng chung khi phát triển.
+- **Luật:** đơn đã có khoản hoàn thì không đề xuất hoàn lần nữa; ca được gắn cờ cần người xem lại và phần đã hoàn
+  xong được trừ khỏi exposure. Khách trả làm nhiều lần mà tổng chưa vượt số phải trả thì không bị coi là thu trùng.
+  Báo có khác net settlement thì đơn để UNCLASSIFIED kèm lý do cho người xem, không tính là đã khớp. Trên bộ dữ liệu được cấp, mã, số tiền
+  và đề xuất của cả 2.400 đơn không đổi; chỉ nháp của ORD-01090 có thêm một câu (khoản hoàn lớn hơn số khách trả
+  100.000 đ, cần đối chiếu với sàn).
+- **Guardrail AI:** G3 kiểm cả số tiền trong phần giải thích, không chỉ trong nháp, và chặn số viết tắt như
+  "5 triệu". G4 bắt thêm cách nói như đã làm xong, ví dụ "vừa hoàn". G9 chặn thêm lời đề nghị đòi hoặc hoàn tiền
+  khi tiền còn đang về.
+- **AI tóm tắt cho chủ shop:** prompt phiên bản 3 tách hai số: số tiền đề xuất hoàn cho khách, và tiền của khách
+  shop đang giữ sau phí (nhỏ hơn khi có phí). S1 chặn thêm số viết tắt; kiểm S6 mới không cho nêu số người duyệt. Đã tạo
+  lại 3 bản tóm tắt trong cache.
+- **Duyệt:** từ chối một đề xuất phụ không còn làm ca rời khỏi danh sách theo dõi; tên người mua, số điện thoại và
+  email trong ghi chú duyệt được che trước khi lưu; hai phương án của ca thanh toán một phần không thể cùng được
+  duyệt; quyết định dựa trên đề xuất đã thay đổi thì bị từ chối.
+- **App:** giao diện tối mới, trang chào ngắn hơn, sửa bố cục trên điện thoại, ẩn menu trang mặc định của Streamlit.
+  Trang Chi tiết ca hiện phiếu duyệt bằng tiếng Việt dễ đọc và ghi rõ số người duyệt áp dụng là số ở từng đề xuất.
+- **Khác:** bỏ ghi chú nội bộ khỏi chữ của thẻ MerchantQR ở trang Kênh thanh toán, số phiên bản là 1.0.0, và bỏ khỏi
+  repo bộ skill thiết kế AI dùng chung khi phát triển.
 
 | Lệnh | Kết quả |
 |---|---|
-| `make test` | `552 passed` (khoảng 2–3 phút) |
-| `make oracle` | `109 passed, 443 deselected` |
-| `make test-unit` | `277 passed, 275 deselected` (phần CI chạy, không cần dữ liệu) |
+| `make test` | `602 passed` (khoảng 2–3 phút) |
+| `make oracle` | `109 passed, 493 deselected` |
+| `make test-unit` | `309 passed, 293 deselected` (phần CI chạy, không cần dữ liệu) |
 | `node --test tests/*.mjs` | `pass 19, fail 0` (logic giao diện JS) |
 | `make lint` | `All checks passed!` |
 | `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` (35 ca + 3 bản tóm tắt chủ shop) |
@@ -391,11 +404,12 @@ hạn: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md), [`docs/ai_eval.md`]
 **AI xin thêm bằng chứng:** AI được ghi tối đa 2 lớp bằng chứng còn thiếu
 (`evidence_requests`). Nếu cửa hàng có bản ghi mới ở lớp đó, hệ thống dựng gói lượt 2 chỉ từ dữ liệu
 của đúng cửa hàng và gọi thêm đúng một lần; không có bản ghi mới thì không gọi (không tốn thêm tiền).
-Trang chi tiết ghi rõ kết luận đến từ lượt 2.
+Trang chi tiết ghi rõ kết luận đến từ lượt 2. Trên bộ dữ liệu được cấp, gói lượt 1 đã có đủ bản ghi liên quan
+của mọi ca ngoại lệ nên lượt 2 không chạy lần nào; phần này mới được kiểm bằng test.
 
-**AI tóm tắt cho chủ shop:** prompt riêng `owner_summary_v2.md`, đầu vào chỉ là số tổng hợp đã
+**AI tóm tắt cho chủ shop:** prompt riêng `owner_summary_v3.md` (phiên bản `owner-v3`), đầu vào chỉ là số tổng hợp đã
 tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền phải
-có trong đầu vào, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
+có trong đầu vào và viết đầy đủ, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
 về là mất, S5 mã đơn phải thuộc danh sách việc của shop, S6 không nêu số người duyệt (mỗi đề xuất có số
 riêng, app hiện ở từng đề xuất). Không qua thì không lưu; UI dùng mẫu soạn sẵn
 và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
@@ -418,13 +432,20 @@ và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
 - **Người duyệt mô phỏng** trong `config/users.yaml`; không có đăng nhập thật.
 - **Theo dõi sau duyệt:** ca chỉ "Đã đóng" khi engine chạy lại không còn thấy lệch, duyệt
   xong chưa phải là làm xong. Ngày kiểm lại = ngày engine hẹn, không có thì ngày chốt + 7 ngày làm việc
-  (đòi tiền, hoàn tiền) hoặc 1 ngày (sửa sổ, điều tra) — giả định `FOLLOW_UP_BUSINESS_DAYS`. Cảnh báo
+  (đòi tiền, hoàn tiền) hoặc 1 ngày (sửa sổ, điều tra) — giả định `FOLLOW_UP_BUSINESS_DAYS`. Đề xuất bị từ
+  chối thì không tính; mọi đề xuất đều bị từ chối thì ca không vào danh sách theo dõi. Cảnh báo
   "sắp hết hạn" khiếu nại tranh chấp thẻ khi còn ≤ 3 ngày (`CHARGEBACK_WARN_DAYS`, giả định).
+- **Kiểm báo có:** việc so báo có với net settlement chỉ chạy cho đơn không có dấu hiệu lệch nào khác. Đơn đã có mã
+  nguyên nhân thì số báo có sai không được báo riêng.
+- **Đơn trả làm nhiều lần:** chưa hỗ trợ đầy đủ. Phí hợp đồng chỉ tính theo lần trả đầu, nên đơn được quyết toán làm
+  hai phần trở lên có thể vẫn ở UNCLASSIFIED. Khi tổng vượt số phải trả thì mọi lần sau lần đầu đều bị coi là thu thừa.
+  Gặp đơn như vậy cần kiểm tay. Bộ dữ liệu được cấp không có đơn nào trả thành công làm nhiều phần.
 - **Tín hiệu cho ngân hàng:** tính từ sao kê đã phân loại và ca của engine; tiền chủ nạp và
   tiền không rõ nguồn chỉ là việc cần chủ shop giải thích, không phải kết luận. Chỉ chia sẻ khi có đồng ý.
 - **AI:** `ai_cache/` có kết quả đã qua guardrail cho 14 ca eval (gồm 4 ca demo), 21 ca holdout và
   tóm tắt cho 3 cửa hàng demo. Ca khác ở
-  `AI_MODE=cache` hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Đổi prompt hoặc
+  `AI_MODE=cache` hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Ở
+  `AI_MODE=live`, app chỉ hiện ca đã chạy live trên máy đó, nên demo dùng `cache`. Đổi prompt hoặc
   schema thì cache cũ không còn khớp: chạy lại `python -m mra.cli ai --cases eval --mode live`.
   Eval 35 ca vẫn là mẫu nhỏ (1–3 ca mỗi mã gốc), xem `docs/ai_eval.md` mục Kết luận và giới hạn.
 - **Gợi ý kênh:** luật minh bạch trong `src/mra/recommend/channels.py`; ngưỡng COD 20% là giả định

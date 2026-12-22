@@ -167,7 +167,7 @@ AI error, blocked, or disagrees with the engine → keep the engine conclusion, 
 | BR-15 | Track chargeback response deadlines | Should | P5 | Done (the number of days is [Assumption]) |
 | BR-16 | Reason required on rejection | Should | P5 | Done (#54) |
 | BR-17 | Show related operations tickets on Case detail, warn against creating a duplicate claim | Could | P5 | Done (#73) |
-| BR-18 | AI requests up to 2 more evidence layers from the same store and runs one more pass | Could | P5 | Done (#74) |
+| BR-18 | AI requests up to 2 more evidence layers from the same store and runs one more pass | Could | P5 | Done (#74), proven by tests only: on the supplied dataset the first pack already holds every relevant record, so the second pass is never triggered |
 | BR-19 | "Tín hiệu cho ngân hàng" (Signals for the bank) card on Overview, shared only with the shop owner's consent | Could | P6 | Done (#75) |
 | BR-20 | Track cases after approval until the engine no longer sees a mismatch; card dispute deadline on the case | Could | P5 | Done (#76) |
 | BR-21 | AI summary for the shop owner, checking amounts, order IDs and wording before display | Could | P1 | Done (#78) |
@@ -178,7 +178,7 @@ AI error, blocked, or disagrees with the engine → keep the engine conclusion, 
 | ID | Requirement |
 |---|---|
 | NFR-01 · Merchant isolation | Every `api` function takes `merchant_id`; wrong merchant → `ScopeError`. Records of other merchants never reach screens, evidence packs or proposals. Session scope cannot be changed via URL |
-| NFR-02 · PII masking | Buyer name, phone number, email and account number become stable per-merchant tokens before being sent to the model, logged or cached. Real names appear only in the UI for authorised users |
+| NFR-02 · PII masking | Buyer name, phone number, email and account number become stable per-merchant tokens before being sent to the model, logged or cached. Approval comments are masked before they are stored (emails and runs of 9 or more digits become `[đã ẩn]`, hidden). Real names appear only in the UI for authorised users |
 | NFR-03 · AI_MODE | `live` / `cache` / `off`, default `cache`. Only `live` calls the network. Amounts and dates do not depend on AI |
 | NFR-04 · Audit | Approve, reject, draft edit, record/withdraw consent, revenue sharing each write one row: person, timestamp, case ID, source record ID |
 | NFR-05 · No execution | No function moves money, sends claims or posts to the books. Wording such as "refunded", "sent"… in AI drafts is replaced (G4) |
@@ -459,6 +459,7 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 - Given a proposal that fixes the books or is > VND 1,000,000. Then:
   - the step 1 approver belongs to the owner team; the step 2 approver differs from the step 1 approver and from the person who edited the draft; editing a draft invalidates earlier approvals;
   - exactly VND 1,000,000, no books fix → 1 approver;
+  - in a partial payment case the two proposals (collect the rest, or reduce the receivable) are alternatives: once one has an approval, the other can only be rejected;
   - (BR-16) Rejecting with an empty reason field → no audit entry, shows "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì" (A rejection must include a reason so the proposer knows what to fix).
 
 **UC-11 · Look up the audit log**
@@ -490,7 +491,7 @@ Problem (§1.3) → requirement (§4) → feature (file · function) → test �
 | P5 | BR-15 | UC-07 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
 | P5 | BR-16 | UC-10 | `api.approve`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_reject_closes_the_action` | Audit includes the rejection reason |
 | P5 | BR-17 | UC-07 | `api.case_tickets`; `app/pages/3_Chi_tiet_ca.py` | `test_case_page.py` (tickets per case, PII masked, other shops blocked) | ORD-01219 MCH-001 |
-| P5 | BR-18 | UC-07 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408 |
+| P5 | BR-18 | UC-07 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408: the AI asked for one layer, no new record, so no second pass |
 | P6 | BR-19 | UC-05 | `analyze.py` · `bank_signals`; `api.bank_signals`; `app/welcome/guide.js` · `bankCard` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | "Tổng quan" (Overview) for MCH-018 |
 | P5 | BR-20 | UC-10 | `followup.py` · `follow_up`, `chargeback_deadline`; `api.follow_up_cases`; `app/pages/5_Phe_duyet.py` | `test_followup.py` | "Phê duyệt" (Approvals) |
 | P1 | BR-21 | UC-05 | `ai/owner_summary.py` · `check` (S1–S6), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 demo shops |

@@ -1,5 +1,7 @@
 # Kịch bản video demo · Vòng 2
 
+> **Bản kế hoạch tiếng Việt (19/12/2026).** Video nộp có lời thoại và phụ đề tiếng Anh, theo kịch bản cuối ở [docs/en/video_script.md](en/video_script.md).
+
 Đội Vua Cỏ Lau · Topic 2 AI Merchant Revenue Assurance Agent. Độ dài mục tiêu **4:00–4:45** (đề cho
 3–5 phút, tính cả mở và kết). Theo plan 05 §6. Số liệu trong lời thoại lấy từ README §7.2 (oracle QA),
 `reports/run_summary.json` và màn hình app tại commit `114bb93`. Không thêm số mới khi quay.

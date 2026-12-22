@@ -8,7 +8,7 @@
 - **Engine:** đủ 22 mã nguyên nhân. `make pipeline` chạy 2.400 đơn trong dưới 1 giây: 0 đơn UNCLASSIFIED, 4 ca `needs_review`, 469 đề xuất (257 có đổi sổ).
 - **AI:** Claude `claude-opus-5-5` qua `src/mra/ai/`: gói bằng chứng đã che theo merchant, guardrail G1–G9, cache `ai_cache/` 38 file. Eval holdout 21 ca: 21/21 khớp mã chính và số tiền (`docs/ai_eval.md`).
 - **App:** Streamlit, trang chào chọn vai trò và cửa hàng, cùng 7 trang: Tổng quan, Việc cần xử lý, Chi tiết ca, Kênh thanh toán, Phê duyệt, Nhật ký hoạt động, Quyền chia sẻ. Có thêm server FastAPI (`make api`).
-- **Kiểm thử:** 552 test. QA-10 đạt 16/16. QA-11 hồi quy từ clone sạch tại rc1 đạt.
+- **Kiểm thử:** 602 test. QA-10 đạt 16/16. QA-11 hồi quy từ clone sạch tại rc1 đạt.
 
 ## 2. Chạy từ đầu (máy trống)
 
@@ -37,8 +37,8 @@ Kết quả mong đợi trên code dự thi (đo 22/12/2026):
 | Lệnh | Kỳ vọng |
 |---|---|
 | `make setup` | In `18/18 file khớp md5 + số dòng`. Dữ liệu chỉ nằm trong `data/raw/` và `data/work/` (bị ignore) |
-| `make test` | `552 passed`, khoảng 2 phút. Máy chưa có dữ liệu: `277 passed, 226 skipped` |
-| `make test-unit` | `277 passed, 275 deselected` (đúng phần CI chạy) |
+| `make test` | `602 passed`, khoảng 2 phút. Máy chưa có dữ liệu: `309 passed, 244 skipped` |
+| `make test-unit` | `309 passed, 293 deselected` (đúng phần CI chạy) |
 | `make lint` | `All checks passed!` |
 | `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` |
 | `make pipeline` | Xem chi tiết ngay dưới bảng |
@@ -72,7 +72,7 @@ Ghi chú:
   - `data/work/results.sqlite`: ca, đề xuất, phiếu duyệt, audit, đồng ý, kết quả và nhật ký chạy AI.
   - Lệnh thoát mã 1 nếu còn đơn UNCLASSIFIED.
 - **Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mọi phiếu duyệt, audit và đồng ý sẽ mất).
-- **AI ở `AI_MODE=cache`:** ca có trong `ai_cache/` hiện phân tích AI. Ca khác hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Đổi prompt hoặc schema thì `make check-cache` báo lệch; tạo lại cache theo README §7.5.
+- **AI ở `AI_MODE=cache`:** ca có trong `ai_cache/` hiện phân tích AI. Ca khác hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Ở `AI_MODE=live`, app chỉ hiện ca đã chạy live bằng CLI, nên demo dùng `cache`. Đổi prompt hoặc schema thì `make check-cache` báo lệch; tạo lại cache theo README §7.5.
 - **Người duyệt mô phỏng:** khai trong `config/users.yaml`. Luật duyệt ở `docs/DECISIONS.md` ADR-008.
 
 ## 3. Nhánh và PR đang mở
@@ -99,12 +99,15 @@ Các PR QA #1, #3, #5, #8 ở bản 13/12 đã merge. Các nhánh `task/*`, `qa/
 |---|---|---|---|
 | M4-01: thiếu cache AI của bốn ca demo | Không còn tái hiện tại `003adea` (QA-10 kiểm lại) | P1, chờ đóng | Duy xác nhận đóng; `make check-cache` phải báo 0 lỗi |
 
+Giới hạn còn lại (chi tiết ở README §8): so báo có với net settlement chỉ chạy cho đơn không có dấu hiệu lệch khác; chưa hỗ trợ đầy đủ đơn trả làm nhiều lần; lượt 2 của AI chưa chạy lần nào trên bộ dữ liệu được cấp, chỉ có test.
+
 Đã đóng từ bản 13/12:
 
 - E26 (ORD-00104, tiền mặt): oracle và engine đã khớp, đóng ở QA-09 (#68).
 - FALSE_PAYMENT_SUCCESS 15 đơn: QA-07 đếm độc lập ra 10 + 5 (#40). Quy tắc giữ ở ADR-005.
 - 4 lỗi I001 thứ tự import: `make lint` đã sạch.
 - Trang ca chưa hiện cờ "cần xem lại": đã sửa ở DEV-14 (#31).
+- Lỗi về theo dõi sau khi từ chối, hoàn tiền trùng, báo có lệch, ghi chú duyệt và hai quyết định cùng lúc: đã sửa ngày 22/12, liệt kê ở README §7.1.
 
 ## 6. Quyết định tạm (đã ghi DECISIONS.md)
 

@@ -167,7 +167,7 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 | BR-15 | Theo dõi hạn phản hồi chargeback | Should | P5 | Đã có (số ngày là [Giả định]) |
 | BR-16 | Bắt buộc ghi lý do khi từ chối | Should | P5 | Đã có (#54) |
 | BR-17 | Hiện ticket vận hành liên quan trên Chi tiết ca, nhắc không tạo yêu cầu đòi tiền trùng | Could | P5 | Đã có (#73) |
-| BR-18 | AI xin thêm tối đa 2 lớp bằng chứng của đúng cửa hàng, chạy thêm một lượt | Could | P5 | Đã có (#74) |
+| BR-18 | AI xin thêm tối đa 2 lớp bằng chứng của đúng cửa hàng, chạy thêm một lượt | Could | P5 | Đã có (#74), mới kiểm bằng test: trên bộ dữ liệu được cấp, gói lượt 1 đã có đủ bản ghi liên quan nên lượt 2 không chạy lần nào |
 | BR-19 | Thẻ "Tín hiệu cho ngân hàng" trên Tổng quan, chỉ chia sẻ khi chủ shop đồng ý | Could | P6 | Đã có (#75) |
 | BR-20 | Theo dõi ca sau duyệt đến khi engine hết thấy lệch; hạn khiếu nại tranh chấp thẻ trên ca | Could | P5 | Đã có (#76) |
 | BR-21 | AI tóm tắt cho chủ shop, kiểm số tiền, mã đơn, từ ngữ trước khi hiện | Could | P1 | Đã có (#78) |
@@ -178,7 +178,7 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 | ID | Yêu cầu |
 |---|---|
 | NFR-01 · Cô lập merchant | Mọi hàm `api` nhận `merchant_id`; sai merchant → `ScopeError`. Bản ghi merchant khác không vào màn hình, gói bằng chứng, đề xuất. Không đổi phạm vi phiên qua URL |
-| NFR-02 · Che PII | Tên, số điện thoại, email người mua và số tài khoản thành token ổn định theo merchant trước khi gửi model, ghi log, cache. Tên thật chỉ hiện ở giao diện cho người có quyền |
+| NFR-02 · Che PII | Tên, số điện thoại, email người mua và số tài khoản thành token ổn định theo merchant trước khi gửi model, ghi log, cache. Ghi chú duyệt được che trước khi lưu (email và dãy từ 9 chữ số thành `[đã ẩn]`). Tên thật chỉ hiện ở giao diện cho người có quyền |
 | NFR-03 · AI_MODE | `live` / `cache` / `off`, mặc định `cache`. Chỉ `live` gọi mạng. Tiền và ngày không phụ thuộc AI |
 | NFR-04 · Audit | Duyệt, từ chối, sửa nháp, ghi/thu hồi đồng ý, chia sẻ doanh thu đều ghi một dòng: người, thời điểm, mã ca, mã bản ghi nguồn |
 | NFR-05 · Không thực thi | Không hàm nào chuyển tiền, gửi claim, ghi sổ. Ngôn từ "đã hoàn", "đã gửi"… trong nháp AI bị thay (G4) |
@@ -459,6 +459,7 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
 - Given đề xuất sửa sổ hoặc > 1.000.000 đ. Then:
   - người bước 1 thuộc đội owner; người bước 2 khác người bước 1 và khác người sửa nháp; sửa nháp làm phiếu cũ hết hiệu lực;
   - đúng 1.000.000 đ, không sửa sổ → 1 người;
+  - ca thanh toán một phần có hai đề xuất thay thế nhau (thu nốt, hoặc giảm công nợ): một đề xuất đã có phiếu duyệt thì đề xuất kia chỉ từ chối được;
   - (BR-16) Từ chối khi ô lý do trống → không ghi audit, hiện "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì".
 
 **UC-11 · Tra nhật ký audit**
@@ -490,7 +491,7 @@ Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm) → test
 | P5 | BR-15 | UC-07 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
 | P5 | BR-16 | UC-10 | `api.approve`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_reject_closes_the_action` | Audit có lý do từ chối |
 | P5 | BR-17 | UC-07 | `api.case_tickets`; `app/pages/3_Chi_tiet_ca.py` | `test_case_page.py` (ticket theo ca, che PII, chặn shop khác) | ORD-01219 MCH-001 |
-| P5 | BR-18 | UC-07 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408 |
+| P5 | BR-18 | UC-07 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408: AI xin một lớp, không có bản ghi mới nên không chạy lượt 2 |
 | P6 | BR-19 | UC-05 | `analyze.py` · `bank_signals`; `api.bank_signals`; `app/welcome/guide.js` · `bankCard` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018 |
 | P5 | BR-20 | UC-10 | `followup.py` · `follow_up`, `chargeback_deadline`; `api.follow_up_cases`; `app/pages/5_Phe_duyet.py` | `test_followup.py` | Phê duyệt |
 | P1 | BR-21 | UC-05 | `ai/owner_summary.py` · `check` (S1–S6), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 shop demo |

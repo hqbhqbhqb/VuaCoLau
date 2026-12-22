@@ -93,6 +93,7 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 - Given a proposal that fixes the books or is > VND 1,000,000. Then:
   - the step 1 approver belongs to the owner team; the step 2 approver differs from the step 1 approver and from the person who edited the draft; editing a draft invalidates earlier approvals;
   - exactly VND 1,000,000, no books fix → 1 approver;
+  - in a partial payment case the two proposals (collect the rest, or reduce the receivable) are alternatives: once one has an approval, the other can only be rejected;
   - (BR-16) Rejecting with an empty reason field → no audit entry, shows "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì" (A rejection must include a reason so the proposer knows what to fix).
 
 **UC-11 · Look up the audit log**

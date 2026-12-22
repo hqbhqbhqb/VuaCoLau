@@ -22,7 +22,7 @@ Nguyên tắc: engine quy tắc tính số tiền và ngày (Phụ lục A của
 
 ### 1.2 Bốn ví dụ số
 
-Số kỳ vọng lấy từ oracle QA-04 `tests/oracle/edge_cases.yaml` (các ca không ở trạng thái tentative) và bảng kỳ vọng trong `tests/test_forecast.py`; nguồn ghi riêng cho từng ví dụ, vì không phải ca nào cũng có ở cả hai nơi. Cả sáu đơn minh họa đều **không** thuộc 50 đơn của `practice_t2_payouts.csv`. Không tự đặt số. Chỉ ghi mã đơn và số kỳ vọng đã có trong repo; không chép dòng dữ liệu gốc.
+Số kỳ vọng lấy từ oracle `tests/oracle/edge_cases.yaml` (các ca không ở trạng thái tentative) và bảng kỳ vọng trong `tests/test_forecast.py`; nguồn ghi riêng cho từng ví dụ, vì không phải ca nào cũng có ở cả hai nơi. Cả sáu đơn minh họa đều **không** thuộc 50 đơn của `practice_t2_payouts.csv`. Không tự đặt số. Chỉ ghi mã đơn và số kỳ vọng đã có trong repo; không chép dòng dữ liệu gốc.
 
 **Ví dụ 1 — COD đặt vào ngày nghỉ** (ORD-02234; nguồn: oracle E16, không có trong `test_forecast.py`)
 
@@ -74,8 +74,8 @@ Nếu không tuyến nào khớp phí (vd. E11, ORD-00223) thì net để trốn
 
 ### 1.3 Điểm còn mở
 
-- Oracle `edge_cases.yaml` (PR #5) đã merge vào main ngày 18/12. Với ví dụ có ở cả hai nguồn, số khớp giữa oracle và `tests/test_forecast.py`.
-- E26 (tiền mặt, ORD-00104): Bảo chốt 18/12 theo Phụ lục A — tiền mặt SLA 0, giờ chốt 24 → payout 04/09/2026, hết ân hạn 07/09/2026; oracle đã sửa theo.
+- Với ví dụ có ở cả hai nguồn, số khớp giữa oracle `edge_cases.yaml` và `tests/test_forecast.py`.
+- E26 (tiền mặt, ORD-00104): nhóm chốt 18/12 theo Phụ lục A — tiền mặt SLA 0, giờ chốt 24 → payout 04/09/2026, hết ân hạn 07/09/2026; oracle đã sửa theo.
 
 ## 2. Bảng tham số
 
@@ -91,7 +91,7 @@ Giá trị lấy đúng từ `src/mra/config.py` (trừ khi ghi khác) tại th�
 | `GRACE_BUSINESS_DAYS` | 1 ngày làm việc | Hết ân hạn = payout + 1 ngày làm việc; chỉ quá hạn khi ngày chốt > hết ân hạn | `sla_policies.grace_business_days` bằng 1 ở mọi dòng; engine đọc theo provider/method, thiếu thì dùng 1 | [Đề] |
 | `COD_SLA_BUSINESS_DAYS` | 7 ngày làm việc, tính từ giờ đặt đơn | Ngày payout COD | Phụ lục A | [Đề] |
 | `sla_business_days`, `cutoff_hour` | theo từng hợp đồng (tiền mặt: SLA 0, giờ chốt 24) | Ngày payout phương thức khác COD | Bảng hợp đồng trong gói dữ liệu; giờ chốt 24 không bao giờ đẩy ngày | [Đề] |
-| `SUCCESS_STATUSES` | `success`, `collected_by_carrier` | Lần thu dùng để tính net và ngày | Tài liệu kỹ thuật 03 §4 | [Đề] |
+| `SUCCESS_STATUSES` | `success`, `collected_by_carrier` | Lần thu dùng để tính net và ngày | Chỉ hai trạng thái này là đã thu được tiền của người mua | [Đề] |
 | Làm tròn phí | nửa lên, số nguyên VND: `(tiền × bps + 5000) // 10000` | Mọi khoản phí, hoa hồng, khấu trừ | Phụ lục A; khớp 50/50 đơn tập luyện tập | [Đề] |
 
 ### 2.2 Duyệt và ưu tiên
@@ -99,10 +99,10 @@ Giá trị lấy đúng từ `src/mra/config.py` (trừ khi ghi khác) tại th�
 | Tham số | Giá trị | Dùng để | Lý do / nguồn | Nhãn |
 |---|---|---|---|---|
 | `APPROVAL_THRESHOLD_VND` | 1.000.000 đ, so **lớn hơn hẳn** | Đề xuất có số tiền > 1.000.000 đ **hoặc** đổi sổ → 2 người duyệt; còn lại 1 người | Đề tr.4 §6.4. Đúng 1.000.000 đ vẫn 1 người. Chỉ áp khi có đề xuất: ca IN_TRANSIT trên 1 triệu vẫn chỉ chờ (oracle E08) | [Đề] |
-| Ai được duyệt | Người 1 thuộc đội owner; người 2 là chủ shop, kế toán trưởng hoặc kế toán dịch vụ; người sửa nháp không được duyệt; sửa nháp làm phiếu cũ hết hiệu lực | Chống một người tự đề xuất, tự duyệt | 03 §5.5; quyết định tạm TẠM-8 (HANDOVER §6) | [Giả định] |
-| `PRIORITY_BY_LOSS_STAGE` | excess → P1 (**tiền của khách**); realized, at_risk → P2; unapplied, allocation → P3; accounting → P4; in_transit → P5; none → P6 | Thứ tự hàng đợi | Cột `loss_stage` của `root_causes.csv` (03 §5.2). Tiền của khách (thu lặp, hủy chưa hoàn) xử lý trước vì shop đang giữ tiền không phải của mình | [Đề] |
-| `CODE_PRECEDENCE` | 22 mã theo thứ tự cố định, DUPLICATE_CAPTURE đứng đầu, NONE cuối | Phá hòa khi một đơn có nhiều tín hiệu | 03 §5.2–5.3 | [Đề] |
-| Hàng đợi mặc định | bỏ IN_TRANSIT và NONE | Kế toán chỉ thấy ca cần làm; ca đang trên đường thì "chờ, không làm gì" | SCOPE_FREEZE (mặc định khi chưa có phản hồi) | [Giả định] |
+| Ai được duyệt | Người 1 thuộc đội owner; người 2 là chủ shop, kế toán trưởng hoặc kế toán dịch vụ; người sửa nháp không được duyệt; sửa nháp làm phiếu cũ hết hiệu lực | Chống một người tự đề xuất, tự duyệt | `docs/DECISIONS.md` ADR-008 | [Giả định] |
+| `PRIORITY_BY_LOSS_STAGE` | excess → P1 (**tiền của khách**); realized, at_risk → P2; unapplied, allocation → P3; accounting → P4; in_transit → P5; none → P6 | Thứ tự hàng đợi | Cột `loss_stage` của `root_causes.csv`. Tiền của khách (thu lặp, hủy chưa hoàn) xử lý trước vì shop đang giữ tiền không phải của mình | [Đề] |
+| `CODE_PRECEDENCE` | 22 mã theo thứ tự cố định, DUPLICATE_CAPTURE đứng đầu, NONE cuối | Phá hòa khi một đơn có nhiều tín hiệu | Thứ tự cố định nên chạy lại luôn ra cùng một mã chính | [Đề] |
+| Hàng đợi mặc định | bỏ IN_TRANSIT và NONE | Kế toán chỉ thấy ca cần làm; ca đang trên đường thì "chờ, không làm gì" | `docs/SCOPE_FREEZE.md` (mặc định khi chưa có phản hồi) | [Giả định] |
 
 ### 2.3 Khớp tiền và tranh chấp
 
@@ -110,8 +110,8 @@ Giá trị lấy đúng từ `src/mra/config.py` (trừ khi ghi khác) tại th�
 |---|---|---|---|---|
 | `TRANSFER_MATCH_WINDOW_BD` | 3 ngày làm việc, tính từ ngày đặt đơn | Tìm báo có chưa đối ứng cho đơn chuyển khoản `pending`: cùng merchant, đúng số phải trả, ngày báo có trong cửa sổ. Đúng 1 ứng viên → đề xuất cấn công nợ; nhiều ứng viên → người chọn dòng sao kê | Team đề xuất, chưa có nguồn bên ngoài. Cửa sổ ngắn để giảm khớp nhầm khi nhiều đơn cùng số tiền | [Giả định] |
 | `CHARGEBACK_FEE_VND` | 100.000 đ | Ghi nợ tranh chấp = tiền giao dịch thẻ + 100.000 | Mẫu SAMPLE-16 trong gói dữ liệu; 15 dòng ghi nợ không e2e đều khớp đúng 1 payment thẻ theo quy tắc này | [Dataset] |
-| `CHARGEBACK_RESPONSE_DAYS` | 7 ngày lịch từ ngày bị ghi nợ | Ngày kiểm lại / hạn chuẩn bị hồ sơ phản hồi chargeback | Chọn mức thận trọng (GĐ-8). **Chưa có nguồn có ngày**; UI ghi nhãn giả định | [Giả định] |
-| Tuyến thẻ khi không khớp phí | CARD_DOM làm số tham chiếu, net để trống, `needs_review` | Không ép mã khi dữ liệu không ghi tuyến | TẠM-4 (HANDOVER §6) | [Giả định] |
+| `CHARGEBACK_RESPONSE_DAYS` | 7 ngày lịch từ ngày bị ghi nợ | Ngày kiểm lại / hạn chuẩn bị hồ sơ phản hồi chargeback | Chọn mức thận trọng (`docs/DECISIONS.md` ADR-007). **Chưa có nguồn có ngày**; UI ghi nhãn giả định | [Giả định] |
+| Tuyến thẻ khi không khớp phí | CARD_DOM làm số tham chiếu, net để trống, `needs_review` | Không ép mã khi dữ liệu không ghi tuyến | `docs/DECISIONS.md` ADR-005 | [Giả định] |
 
 ### 2.4 AI
 

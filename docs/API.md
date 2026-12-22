@@ -35,7 +35,7 @@ bảng `cases`/`actions` trong `data/work/results.sqlite`.
 | Hàm | Đầu vào | Đầu ra chính | Lỗi |
 |---|---|---|---|
 | `forecast(order_id, merchant_id)` | đơn | `contractual_net_vnd`, `expected_payout_date`, `grace_end_date`, `rail`, `rail_unresolved`, `reference_net_vnd`; để trống khi chưa thu thành công | `ScopeError` |
-| `case(order_id, merchant_id)` | đơn | `case_id`, `primary_code`/`primary_name`, `secondary_codes`, `is_exception`, `loss_stage`, `exposure_vnd` (+ `case_exposure_vnd`), `owner_team`, `priority`, `days_overdue`, `next_check_date`, `evidence_ids`, `needs_review`, `missing_evidence`, `actions[]` (loại, người nhận, số tiền, bút toán, số người duyệt, nháp, trạng thái, phiếu duyệt), `follow_up` (`dang_theo_doi` + `recheck_date`, `da_dong`, hoặc `None` khi chưa đủ người duyệt), `chargeback_deadline` (`deadline`, `days_left`, `level`; chỉ ca có CHARGEBACK) | `ScopeError` |
+| `case(order_id, merchant_id)` | đơn | `case_id`, `primary_code`/`primary_name`, `secondary_codes`, `is_exception`, `loss_stage`, `exposure_vnd` (+ `case_exposure_vnd`), `owner_team`, `priority`, `days_overdue`, `next_check_date`, `evidence_ids`, `needs_review`, `missing_evidence`, `actions[]` (loại, người nhận, số tiền, bút toán, số người duyệt, nháp, trạng thái, phiếu duyệt), `follow_up` (`dang_theo_doi` + `recheck_date`, `da_dong`, hoặc `None` khi còn đề xuất chờ duyệt, mọi đề xuất đều bị từ chối, hoặc ca không có đề xuất), `chargeback_deadline` (`deadline`, `days_left`, `level`; chỉ ca có CHARGEBACK) | `ScopeError` |
 | `money_path(order_id, merchant_id)` | đơn | Đơn → payment → vận đơn COD → dòng settlement → sao kê → sổ; `bank_candidates` cho chuyển khoản chưa gắn (cờ `shared` khi một báo có là ứng viên của nhiều đơn) | `ScopeError` |
 | `ai_analysis(order_id, merchant_id)` | đơn | `source` (`off`, `cache`, `live`, `fallback`), `result` (`InvestigationResult` đã qua guardrail, hoặc `None`), `violations` (G1–G9), `round` (1, hoặc 2 khi AI xin thêm bằng chứng), `requested` (lớp bằng chứng AI xin), `added` (mã bản ghi thêm vào lượt 2) | `ScopeError` |
 | `case_tickets(order_id, merchant_id)` | đơn | Ticket vận hành của mọi đơn trong ca, đã che PII, sắp theo ngày mở; chỉ đọc, không tạo ticket | `ScopeError` |
@@ -51,13 +51,20 @@ hiện cạnh kết luận rule, rule là mặc định.
 | Hàm | Đầu vào | Đầu ra chính | Lỗi |
 |---|---|---|---|
 | `pending_actions(merchant_id)` | merchant | Đề xuất `proposed`/`approved_1` theo thứ tự hàng đợi, `approvals_done`/`required_approvals` | `ScopeError` |
-| `follow_up_cases(merchant_id)` | merchant | Ca đã đủ người duyệt: `follow_up` đang theo dõi (ngày kiểm lại) hoặc đã đóng (engine chạy lại không còn thấy lệch), `chargeback_deadline` | `ScopeError` |
+| `follow_up_cases(merchant_id)` | merchant | Ca mà mọi đề xuất không bị từ chối đã đủ người duyệt (ít nhất một đề xuất được duyệt): `follow_up` đang theo dõi (ngày kiểm lại) hoặc đã đóng (engine chạy lại không còn thấy lệch), `chargeback_deadline` | `ScopeError` |
 | `eligible_approvers(action_id, merchant_id, teams=None)` | đề xuất | Tên được duyệt ở bước tiếp theo (rỗng nếu đã chốt) | `ScopeError` |
-| `approve(action_id, approver, merchant_id, decision="approve", comment="")` | `decision`: `approve` hoặc `reject` | `action`, `status`, `step` (1 hoặc 2), `audit_event_id` | `ScopeError`; `ApprovalError` (từ chối mà không ghi lý do, thiếu tên, người không có trong `config/users.yaml`, người 1 không thuộc `owner_team`, người 2 không phải chủ shop/kế toán trưởng/kế toán dịch vụ, trùng người, là maker, đề xuất đã chốt) |
+| `approve(action_id, approver, merchant_id, decision="approve", comment="")` | `decision`: `approve` hoặc `reject` | `action`, `status`, `step` (1 hoặc 2), `audit_event_id` | `ScopeError`; `ApprovalError` (từ chối mà không ghi lý do, thiếu tên, người không có trong `config/users.yaml`, người 1 không thuộc `owner_team`, người 2 không phải chủ shop/kế toán trưởng/kế toán dịch vụ, trùng người, là maker, đề xuất đã chốt, phương án còn lại của ca PARTIAL_PAYMENT đã được duyệt); `RuntimeError` (đề xuất vừa đổi) |
 | `edit_draft(action_id, editor, merchant_id, draft_text)` | nháp mới | `action`, `status` (về `proposed`), `audit_event_id`; người sửa thành maker | `ScopeError`; `ApprovalError` (đã chốt, nháp rỗng, người lạ) |
 
 Cần 2 người khi số tiền **trên** 1.000.000 đ hoặc đổi sổ. Đủ người → `ready_manual`: "sẵn sàng thực
-hiện thủ công ngoài hệ thống". Đề xuất vừa đổi ở phiên khác → `RuntimeError`, UI yêu cầu mở lại ca.
+hiện thủ công ngoài hệ thống". Đề xuất đã đổi nội dung hoặc trạng
+thái từ lúc được đọc (sửa ở phiên khác, hoặc hai người quyết định cùng lúc) → `RuntimeError`, không ghi gì, UI yêu cầu mở lại ca.
+
+`comment` được che trước khi lưu vào phiếu duyệt và audit: tên người mua thành token `KH-XXXX`; email và dãy từ 9 chữ số
+(điện thoại, tài khoản) thành `[đã ẩn]`. Số tiền từ 100.000.000 đ viết trong ghi chú vì thế cũng bị ẩn.
+
+Ca PARTIAL_PAYMENT có hai đề xuất thay thế nhau (thu nốt, hoặc giảm công nợ). Một đề xuất đã có phiếu duyệt thì đề xuất kia
+chỉ từ chối được.
 
 ## 4. Đồng ý và audit
 
@@ -75,6 +82,7 @@ hiện thủ công ngoài hệ thống". Đề xuất vừa đổi ở phiên kh
 |---|---|---|
 | `ScopeError` (`PermissionError`) | Sai merchant, mã không tồn tại | UI báo "không thuộc merchant đang chọn", không hiện gì của shop khác |
 | `ApprovalError` (`ValueError`) | Sai luật duyệt | Báo lý do, không ghi phiếu |
+| `RuntimeError` | Đề xuất đã đổi từ lúc được đọc | Không ghi gì, yêu cầu mở lại ca |
 | `ConsentError` (`PermissionError`) | Chưa có đồng ý | Khóa nút chia sẻ |
 | `FileNotFoundError`, `ValueError` từ `mra.loader` | Thiếu SQLite, thiếu bảng, cột tiền rỗng | Dừng; chạy lại `make setup` (kiểm md5 + số dòng 18 file) |
 | Đơn UNCLASSIFIED | Engine không gán được mã | `make pipeline` thoát mã 1; hiện tại 0 đơn |
@@ -95,5 +103,6 @@ xuất sẵn ở [`docs/openapi.json`](openapi.json) (`make openapi`). Mỗi rou
 
 - Header bắt buộc `X-Merchant-Id` là phạm vi phiên **mô phỏng**, chưa phải xác thực: chỉ chạy trên máy.
 - Mã lỗi: cửa hàng không có → 404; `ScopeError` (shop khác hoặc mã không tồn tại, cùng một lỗi) → 403;
-  `ApprovalError`/`ValueError` → 422; đề xuất vừa đổi ở phiên khác → 409.
+  `ApprovalError`/`ValueError` → 422 (gồm duyệt cả hai phương án của ca PARTIAL_PAYMENT); đề xuất đã đổi hoặc
+  người khác vừa quyết định → 409.
 - Không có route chuyển tiền, ghi sổ, sửa nháp, ghi đồng ý hay gửi tin. AI chỉ đọc theo `AI_MODE`.

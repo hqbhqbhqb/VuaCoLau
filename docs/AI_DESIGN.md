@@ -1,6 +1,6 @@
 # AI_DESIGN: Thiết kế AI v1
 
-> **Kế hoạch lịch sử (bản 12/12/2026).** Các mục EXT-01 đến EXT-07 ghi là ngoài phạm vi ở dưới đã được làm ngày 19/12/2026: xem [CHANGELOG](../CHANGELOG.md) và [Prompt Engineering](en/PROMPT_ENGINEERING.md).
+> **Kế hoạch lịch sử (bản 12/12/2026).** Các mục EXT-01 đến EXT-07 ghi là ngoài phạm vi ở dưới đã được làm ngày 19/12/2026: xem [CHANGELOG](../CHANGELOG.md) và [Prompt Engineering](en/PROMPT_ENGINEERING.md). Bảng guardrail ở mục 6 cũng là bản kế hoạch; quy tắc đang chạy nằm ở mục 7 của Prompt Engineering.
 
 - Trạng thái: v1
 - Ngày: 12/12/2026 · Người viết: Duy (PO-03)

@@ -322,6 +322,7 @@ def test_stale_fee_matches_the_momo_schedule_change(ds, by_code, raw):
     assert "ORD-01247" in expected and "ORD-01193" not in expected
 
 
+@pytest.mark.data
 def test_ord_01090_draft_flags_the_refund_above_what_the_customer_paid(rapi):
     [action] = rapi.case("ORD-01090", "MCH-013")["actions"]
     assert "Khách chỉ trả 232.000 đ: phần chênh 100.000 đ" in action["draft_text"]

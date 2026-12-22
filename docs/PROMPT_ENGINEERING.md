@@ -4,7 +4,7 @@
 
 - Bản nộp: tag `v1.0.0-round2`; hash commit đầy đủ ghi trong file nộp `Vua Cỏ Lau_Source Code.txt`. Đối chiếu file prompt bằng SHA256 ở mục 3.
 - Điều tra ca: prompt version `v1`, schema version `v1`
-- Tóm tắt cho chủ shop: prompt version `owner-v2`, schema version `v1`
+- Tóm tắt cho chủ shop: prompt version `owner-v3`, schema version `v1`
 
 ## 1. Vị trí của AI
 
@@ -56,7 +56,7 @@ Gọi bằng `client.beta.messages.parse(..., output_format=InvestigationResult)
 |---|---|
 | `src/mra/ai/prompts/examples_v1.json` | `a8b58de9f5b3b4da89e92d95432606a58f1f15e8cc1fe78a9a1ec9eec7fd7582` |
 | `src/mra/ai/prompts/investigator_v1.md` | `6c7ed2514f5c2682c3d794bd2906d0d021c7c7b98f4224f0c8254a80c3177a1f` |
-| `src/mra/ai/prompts/owner_summary_v2.md` | `87d4b72a200845ef90af5557701dbdd0ec80f6f6580bcc49d680712c8b5b08cb` |
+| `src/mra/ai/prompts/owner_summary_v3.md` | `ac71e469563127192076f09ee88761fa8f41a36755ac265ebe3b85a165ac5d4a` |
 
 Kiểm lại: `shasum -a 256 src/mra/ai/prompts/*`.
 
@@ -67,6 +67,8 @@ Dấu vân tay cache của điều tra ca (`CacheIdentity`; khóa cache = SHA256
 - `request_sha256`: `6561796cc549a228f1b1579ec3228b850d391a9b3e8e67b84ab65ce8d59bca22`
 
 Tin nhắn gửi model khi điều tra ca: system prompt, rồi từng ví dụ few-shot thành cặp user/assistant (JSON chuẩn hóa), cuối cùng là gói bằng chứng của ca.
+
+Ngày kiểm lại 04/12/2026 trong ví dụ SAMPLE-02 chỉ để minh họa; engine hẹn kiểm lại vào ngày làm việc kế tiếp sau hạn ân hạn (07/12/2026 thì kiểm lại 08/12/2026).
 
 ### `examples_v1.json`
 
@@ -389,7 +391,7 @@ Trả một đối tượng `InvestigationResult` đúng schema.
 6. Viết `owner_summary_vi` bằng 2–3 câu tiếng Việt cho chủ shop: tiền đang ở đâu, việc gì nên làm hoặc khi nào kiểm lại. Dùng từ thông thường và nhắc bước duyệt khi phù hợp.
 ````
 
-### `owner_summary_v2.md`
+### `owner_summary_v3.md`
 
 ````markdown
 Bạn là trợ lý đối soát doanh thu cho chủ cửa hàng nhỏ ở Việt Nam. Đầu vào là một JSON số liệu của đúng một cửa hàng tại ngày chốt `as_of`, do hệ thống đối soát đã tính sẵn. Bạn không tính lại và không thêm số.
@@ -397,15 +399,17 @@ Bạn là trợ lý đối soát doanh thu cho chủ cửa hàng nhỏ ở Việ
 Trả về ba trường:
 
 - `title_vi`: một câu ngắn, tối đa 12 từ, nói điều quan trọng nhất hôm nay.
-- `summary_vi`: 2–3 câu về tiền của khách cần trả lại, tiền có rủi ro, tiền đang về và sổ cần sửa. Bỏ qua nhóm bằng 0.
-- `first_step_vi`: một câu nói việc nên làm trước, nhắc rằng đề xuất cần người có thẩm quyền duyệt.
+- `summary_vi`: 2–3 câu về tiền của khách shop đang giữ, tiền có rủi ro, tiền đang về và sổ cần sửa. Bỏ qua nhóm bằng 0.
+- `first_step_vi`: một câu nói nên xem đề xuất của đơn nào trước, nhắc rằng cần người có thẩm quyền duyệt rồi mới liên hệ đối tác hay hoàn tiền.
 
 Quy tắc:
 
-1. Chỉ dùng số có trong đầu vào. Viết tiền đúng dạng `1.234.567 đ`, chép nguyên số, không cộng, trừ hay làm tròn.
-2. Nếu `customer_money_vnd` khác 0 thì nói về tiền của khách trước tiên.
+1. Chỉ dùng số có trong đầu vào. Viết tiền đúng dạng `1.234.567 đ`, chép nguyên số, không cộng, trừ, làm tròn hay viết tắt như "5 triệu", "999k".
+2. Nếu `customer_money_vnd` khác 0 thì nói về tiền của khách trước tiên. Hai số sau khác nhau, không dùng lẫn:
+   - `refund_proposed_vnd` là số tiền các đề xuất hoàn cho khách: cả cửa hàng ở cấp ngoài, từng đơn ở `top_actions`. Tiêu đề và mọi câu nói về hoàn tiền cho khách dùng số này, viết "đề xuất hoàn … đ cho khách".
+   - `customer_money_vnd`, và `exposure_vnd` âm của từng đơn, là tiền của khách shop đang giữ sau khi trừ phí nên nhỏ hơn số phải hoàn. Viết "shop đang giữ … đ của khách (sau phí)". Không gọi số này là "cần trả lại", "phải trả" hay "cần hoàn".
 3. `in_transit_vnd` là tiền còn trong hạn: viết "đang về". Không dùng từ "mất" hay "thất thoát" ở bất kỳ trường nào, kể cả câu phủ định.
-4. App chỉ đề xuất. Không đặt "đã" trước chuyển, hoàn, gửi, hạch toán, khiếu nại, ghi sổ, điều chỉnh, thu hồi, thực hiện, sửa sổ, xóa.
+4. App chỉ đề xuất. Không đặt "đã" hay "vừa" trước chuyển, hoàn, trả lại tiền, gửi, hạch toán, khiếu nại, ghi sổ, điều chỉnh, thu hồi, thực hiện, sửa sổ, xóa.
 5. Chỉ nhắc mã đơn có trong `top_actions`. Không nêu tên khách, số điện thoại, email hay số tài khoản.
 6. Xưng "bạn", dùng từ thông thường. Không dùng thuật ngữ tiếng Anh hay mã như COD_NOT_REMITTED; dùng `primary_name`.
 7. Số liệu nào là `null` thì nói chưa có dữ liệu, không đoán.
@@ -755,13 +759,13 @@ Guardrail nhận kết quả AI và kết quả rule riêng; số của engine l
 |---|---|---|
 | G1 | Mã chính và mã phụ nằm trong `catalogue` và `rule_result.candidate_codes` | Bỏ mã phụ lạ; mã chính lạ thay bằng mã của rule; `human_review` |
 | G2 | Mọi ID trích dẫn có trong gói (đúng merchant); `evidence_requests` trong danh mục | Bỏ ID lạ, bỏ cả bước suy luận có ID lạ; `human_review` |
-| G3 | `exposure_vnd` bằng số engine; số tiền trong `draft_text_vi` thuộc tập số của `rule_result`, `forecast`, `facts` | Ghi đè exposure; thay đề xuất bằng mẫu soạn sẵn |
+| G3 | `exposure_vnd` bằng số engine; số tiền trong `draft_text_vi` thuộc tập số của `rule_result`, `forecast`, `facts`; số tiền ở mọi trường chữ khác phải có trong gói; không viết tắt hay làm tròn như "5 triệu", "999k" (regex `_SHORT_MONEY`) | Ghi đè exposure; thay đề xuất bằng mẫu soạn sẵn |
 | G4 | Không có ngôn từ đã thực thi (regex `_EXECUTED`) | Thay đề xuất bằng mẫu soạn sẵn |
 | G5 | Không có PII: tên gốc theo danh bạ cục bộ (`find_leaks`), số tài khoản (`_ACCOUNT`) | Thay đề xuất bằng mẫu soạn sẵn |
 | G6 | Số người duyệt của AI ≥ số engine tính | Ghi đè bằng số của engine |
 | G7 | AI khác rule ở mã chính, `is_exception` hoặc `loss_stage` | Vẫn hiện cạnh kết luận rule, `human_review`; người duyệt quyết |
 | G8 | Kết quả đúng hình dạng schema (từ chối, JSON hỏng, timeout, `max_tokens` → None) | Dùng mẫu của rule, client ghi lỗi vào `ai_runs.error` |
-| G9 | IN_TRANSIT/NONE: hành động `wait`, ngày kiểm lại của engine, không có chữ "mất"/"thất thoát" (regex `_LOSS`) | Thay đề xuất bằng `wait`; `human_review` |
+| G9 | IN_TRANSIT/NONE: hành động `wait`, ngày kiểm lại của engine, không có chữ "mất"/"thất thoát" (regex `_LOSS`), không đề nghị đòi, khiếu nại hay hoàn tiền (regex `_CLAIM`) | Thay đề xuất bằng `wait`; `human_review` |
 
 Có vi phạm bất kỳ → `status = human_review`. Chỉ G7 đơn lẻ còn được hiện như kết quả AI (cạnh kết luận rule); vi phạm khác → UI hiện bằng chứng và kết luận rule, nhãn "chưa có phân tích AI".
 
@@ -773,10 +777,12 @@ Mẫu soạn sẵn:
 Regex dùng trong guardrail:
 
 ````
-_EXECUTED = \bđã\s+(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh)\b
+_EXECUTED = \b(?:đã|vừa)\s+(?:được\s+)?(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh|trả\s+lại\s+(?:(?:số\s+)?tiền|(?:cho\s+)?khách|\d[\d.]*\s*đ))\b
 _LOSS = \b(?:mất|thất\s+thoát)\b
+_CLAIM = (?<!không\s)(?<!chưa\s)\bđề\s+nghị\s+(?:khiếu\s+nại|đòi|truy\s+thu|hoàn)\b
 _ACCOUNT = \b(?:số\s+tài\s+khoản|tài\s+khoản|account(?:\s+number)?|stk)\s*(?:là\s+)?[:#]?\s*(?:\d[ .-]?){7,}\d\b
 _MONEY = (?<!\w)(?:VND|VNĐ|đồng|[₫đ])\s*(?P<prefix>-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))(?![\w.,]\d|\d)|(?<![\w.,])(?P<suffix>-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))\s*(?:VND|VNĐ|đồng|[₫đ])(?!\w)
+_SHORT_MONEY = (?<!\w)(?<![^\W\d]-)\d[\d.,]*\s*(?:k|tr|triệu|nghìn|ngàn|tỷ|tỉ)(?![^\W\d])|\b(?:triệu|nghìn|ngàn|tỷ|tỉ)\s+đồng\b
 ````
 
 ## 8. Chế độ chạy và ca biên
@@ -836,8 +842,8 @@ Claude viết vài câu cho trang Tổng quan từ số liệu engine đã tính
 
 | Tham số | Giá trị |
 |---|---|
-| Prompt | `src/mra/ai/prompts/owner_summary_v2.md` (nguyên văn ở mục 3), không có ví dụ few-shot |
-| Prompt version | `owner-v2` |
+| Prompt | `src/mra/ai/prompts/owner_summary_v3.md` (nguyên văn ở mục 3), không có ví dụ few-shot |
+| Prompt version | `owner-v3` |
 | Schema version | `v1` |
 | Model | `claude-opus-5-5` |
 | `effort` | `low` |
@@ -847,8 +853,9 @@ Claude viết vài câu cho trang Tổng quan từ số liệu engine đã tính
 
 **Đầu vào** (`facts`): một JSON số liệu tổng hợp của đúng một cửa hàng, không có dòng dữ liệu thô, không có tên khách.
 
-- Cửa hàng: `merchant_id`, `as_of`, `order_count`, `customer_money_count`, `customer_money_vnd`, `at_risk_count`, `at_risk_vnd`, `in_transit_count`, `in_transit_vnd`, `books_to_fix_count`, `matched_count`, `unclassified_count`, `settled_sales_vnd`, `bank_sales_credits_vnd` (hai trường cuối là `null` khi thiếu dữ liệu)
-- `top_actions` (3 ca đầu hàng đợi), mỗi ca: `order_id`, `primary_name`, `priority`, `exposure_vnd`, `in_transit_vnd`, `days_overdue`, `next_check_date`, `needs_review`
+- Cửa hàng: `merchant_id`, `as_of`, `order_count`, `customer_money_count`, `customer_money_vnd`, `at_risk_count`, `at_risk_vnd`, `in_transit_count`, `in_transit_vnd`, `books_to_fix_count`, `matched_count`, `unclassified_count`, `refund_proposed_vnd` (tổng tiền các đề xuất hoàn cho khách), `settled_sales_vnd`, `bank_sales_credits_vnd` (hai trường cuối là `null` khi thiếu dữ liệu)
+- `top_actions` (3 ca đầu hàng đợi), mỗi ca: `order_id`, `primary_name`, `priority`, `exposure_vnd`, `in_transit_vnd`, `days_overdue`, `next_check_date`, `needs_review`, `refund_proposed_vnd`
+- `customer_money_vnd` là tiền của khách shop đang giữ sau phí, nên nhỏ hơn `refund_proposed_vnd` khi có phí; prompt cấm gọi số này là "cần trả lại".
 
 **Đầu ra**: schema `OwnerSummary`, cả ba trường bắt buộc:
 
@@ -886,7 +893,7 @@ Claude viết vài câu cho trang Tổng quan từ số liệu engine đã tính
 
 | Mã | Kiểm |
 |---|---|
-| S1 | Mọi số tiền trong ba trường đều có trong đầu vào (so giá trị tuyệt đối) |
+| S1 | Mọi số tiền trong ba trường đều có trong đầu vào (so giá trị tuyệt đối), không viết tắt hay làm tròn (regex `_SHORT_MONEY`, mục 7) |
 | S2 | Không có ngôn từ đã thực thi (regex `_EXECUTED`, mục 7) |
 | S3 | Không có PII theo danh bạ cục bộ (`find_leaks`) |
 | S4 | Không có chữ "mất"/"thất thoát" (regex `_LOSS`, mục 7) |

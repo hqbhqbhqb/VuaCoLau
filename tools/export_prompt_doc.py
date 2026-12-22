@@ -370,7 +370,7 @@ def render() -> str:
         + ", ".join(f"`{key}`" for key in owner_summary._ACTION)
         + ", `refund_proposed_vnd`",
         "- `customer_money_vnd` là tiền của khách shop đang giữ sau phí, nên nhỏ hơn "
-        "`refund_proposed_vnd`; prompt cấm gọi số này là \"cần trả lại\".",
+        "`refund_proposed_vnd` khi có phí; prompt cấm gọi số này là \"cần trả lại\".",
         "",
         "**Đầu ra**: schema `OwnerSummary`, cả ba trường bắt buộc:",
         "",
