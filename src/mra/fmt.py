@@ -23,6 +23,15 @@ ACTION_STATUS_VI = {
     "ready_manual": "Sẵn sàng xử lý thủ công",
 }
 
+# Việc trong nhật ký của ca, cùng cách gọi với trang Nhật ký (privacy-model.js).
+EVENT_VI = {
+    "approve": "Đã duyệt đề xuất",
+    "reject": "Đã từ chối đề xuất",
+    "draft_edited": "Đã chỉnh sửa bản nháp",
+    "action_reset": "Đã đặt lại đề xuất",
+    "action_withdrawn": "Đã rút đề xuất",
+}
+
 
 def vnd(amount: int | None, signed: bool = False, unit: str = " đ") -> str:
     """``418460`` → ``"418.460 đ"``; ``signed=True`` thêm dấu ``+`` cho số dương."""
@@ -47,3 +56,13 @@ def action_type(code: str) -> str:
 def action_status(code: str) -> str:
     """``"proposed"`` → ``"Chờ duyệt"``; mã lạ giữ nguyên."""
     return ACTION_STATUS_VI.get(code, code)
+
+
+def event_label(code: str) -> str:
+    """``"approve"`` → ``"Đã duyệt đề xuất"``; mã lạ giữ nguyên."""
+    return EVENT_VI.get(code, code)
+
+
+def when(ts: str) -> str:
+    """``"2026-12-22T22:55:20+07:00"`` → ``"22:55 22/12/2026"``."""
+    return datetime.fromisoformat(ts).strftime("%H:%M %d/%m/%Y")

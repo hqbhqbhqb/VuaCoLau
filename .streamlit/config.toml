@@ -4,6 +4,7 @@ gatherUsageStats = false
 
 # Ẩn nút Deploy và menu nhà phát triển trên app demo.
 [client]
+showSidebarNavigation = false
 toolbarMode = "viewer"
 
 # Phục vụ phông Be Vietnam Pro từ máy (app/static trỏ tới app/welcome/assets), không tải từ mạng.

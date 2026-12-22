@@ -3,13 +3,14 @@
 Bước 7 "theo dõi và đóng" của quy trình Phụ lục C. Trạng thái được suy ra từ ca của engine và
 trạng thái đề xuất trong bảng ``actions``, không có bảng mới, không ghi audit (chỉ hiển thị).
 
-- Mọi đề xuất của ca đã đủ người duyệt (``approved`` / ``ready_manual``) → ``dang_theo_doi`` kèm
-  ngày kiểm lại. Còn đề xuất chờ duyệt hoặc bị từ chối, hoặc ca không có đề xuất → ``None``.
+- Mọi đề xuất không bị từ chối đã đủ người duyệt (``approved`` / ``ready_manual``) →
+  ``dang_theo_doi`` kèm ngày kiểm lại. Còn đề xuất chờ duyệt, mọi đề xuất đều bị từ chối, hoặc ca
+  không có đề xuất → ``None``.
 - Ca chỉ ``da_dong`` khi engine chạy lại không còn coi là ngoại lệ, exposure 0 và không có tiền
   đang về. Ca sửa sổ đã duyệt vẫn theo dõi cho đến khi sổ được sửa thật.
   IN_TRANSIT (tiền còn trên đường, trong hạn) không bao giờ đóng và không bao giờ là mất tiền.
 - Ngày kiểm lại: ``next_check_date`` của engine nếu có; không thì ngày chốt + số ngày làm việc
-  theo loại việc (``config.FOLLOW_UP_BUSINESS_DAYS``), lấy ngày sớm nhất của các đề xuất.
+  theo loại việc (``config.FOLLOW_UP_BUSINESS_DAYS``), lấy ngày sớm nhất của các đề xuất đã duyệt.
 - Hạn khiếu nại tranh chấp thẻ: ngày ghi nợ + ``CHARGEBACK_RESPONSE_DAYS`` (engine, giả định
   GĐ-8), so với ngày chốt dữ liệu chứ không so với đồng hồ máy. Đúng ngày hạn vẫn chưa quá hạn.
 """
@@ -47,8 +48,9 @@ def follow_up(
     case: CaseResult, statuses: Mapping[str, str], as_of: date = config.AS_OF
 ) -> dict[str, Any] | None:
     """Trạng thái sau duyệt của ca; ``statuses``: ``action_id`` → trạng thái trong kho."""
-    done = [statuses.get(a.action_id) in DONE_STATUSES for a in case.actions]
-    if not done or not all(done):
+    # Từ chối một đề xuất phụ không làm mất việc đã duyệt của ca.
+    live = [a for a in case.actions if statuses.get(a.action_id) != "rejected"]
+    if not live or any(statuses.get(a.action_id) not in DONE_STATUSES for a in live):
         return None
     # Chỉ đóng khi engine chạy lại không còn thấy lệch: duyệt xong chưa phải là đã làm xong,
     # vì app không tự ghi sổ hay chuyển tiền.
@@ -63,7 +65,7 @@ def follow_up(
     return {
         "state": FOLLOWING,
         "label": FOLLOW_UP_VI[FOLLOWING],
-        "recheck_date": recheck_date(case.next_check_date, (a.type for a in case.actions), as_of),
+        "recheck_date": recheck_date(case.next_check_date, (a.type for a in live), as_of),
     }
 
 

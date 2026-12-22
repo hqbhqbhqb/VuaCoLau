@@ -2,7 +2,10 @@
 
 import hashlib
 import re
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+
+from mra.ai import owner_summary
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "PROMPT_ENGINEERING.md"
@@ -18,3 +21,18 @@ def test_prompt_doc_hashes_match_prompt_files():
         assert rows[name] == hashlib.sha256(path.read_bytes()).hexdigest(), (
             f"{name} đã đổi: chạy lại make export-prompts"
         )
+
+
+def test_generator_prints_owner_summary_call_and_sample_note():
+    spec = spec_from_file_location("export_prompt_doc", ROOT / "tools" / "export_prompt_doc.py")
+    tool = module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    text = tool.render()
+    part = text[text.index("## 10. ") :]
+    assert f"| `effort` | `{owner_summary.EFFORT}` |" in part
+    assert f"| `max_tokens` | {owner_summary.MAX_TOKENS} " in part
+    for name in (*owner_summary.OwnerSummary.model_fields, "refund_proposed_vnd"):
+        assert name in part
+    for code in ("S1", "S2", "S3", "S4", "S5", "S6"):
+        assert f"| {code} | " in part
+    assert "SAMPLE-02 chỉ để minh họa" in text

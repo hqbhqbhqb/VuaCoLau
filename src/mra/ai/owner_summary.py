@@ -19,12 +19,14 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from mra import api, config
 from mra.ai import cache
 from mra.ai import config as ai
-from mra.ai.guardrails import _EXECUTED, _LOSS, _money_in, _numbers
+from mra.ai.guardrails import _EXECUTED, _LOSS, _SHORT_MONEY, _money_in, _numbers
+from mra.evaluate.classifier import merchant_cases
+from mra.evaluate.context import context_for
 from mra.governance.masking import Directory, directory_for, find_leaks
 from mra.store import Store, now_iso
 
-PROMPT_FILE = "owner_summary_v2.md"
-PROMPT_VERSION = "owner-v2"
+PROMPT_FILE = "owner_summary_v3.md"
+PROMPT_VERSION = "owner-v3"
 CACHE_SUBDIR = "owner_summary"
 EFFORT = "low"
 MAX_TOKENS = 2000
@@ -91,28 +93,38 @@ def _value(metric: dict[str, Any] | None) -> Any:
 
 
 def facts(merchant_id: str) -> dict[str, Any]:
-    """Số liệu tổng hợp của đúng một merchant; mọi số đều đã có trên trang Tổng quan."""
+    """Số liệu tổng hợp của đúng một merchant; số đã có trên trang Tổng quan, cộng số tiền
+    của các đề xuất hoàn (``customer_money_vnd`` là phần shop đang giữ sau phí, nhỏ hơn số hoàn)."""
     overview = api.merchant_overview(merchant_id)
+    refunds = {
+        case.order_ids[0]: sum(a.amount_vnd for a in case.actions if a.type == "refund")
+        for case in merchant_cases(context_for(api.dataset()), merchant_id)
+    }
     kpis = api.merchant_kpis(merchant_id)
     return {
         "merchant_id": merchant_id,
         **{key: overview[key] for key in _OVERVIEW},
+        "refund_proposed_vnd": sum(refunds.values()),
         "settled_sales_vnd": _value(kpis["overall"].get("settled_sales_vnd")),
         "bank_sales_credits_vnd": _value(kpis["bank"].get("sales_credits_vnd")),
-        "top_actions": [{key: row[key] for key in _ACTION} for row in overview["top_actions"]],
+        "top_actions": [
+            {**{key: row[key] for key in _ACTION}, "refund_proposed_vnd": refunds[row["order_id"]]}
+            for row in overview["top_actions"]
+        ],
     }
 
 
 def check(
     result: dict[str, Any], data: dict[str, Any], directory: Directory | None
 ) -> tuple[str, ...]:
-    """S1 số tiền không có trong đầu vào · S2 lời như đã thực thi · S3 lộ thông tin cá nhân ·
-    S4 nói mất tiền · S5 mã đơn ngoài danh sách việc · S6 nêu số người duyệt."""
+    """S1 số tiền không có trong đầu vào hoặc viết tắt · S2 lời như đã thực thi · S3 lộ thông tin
+    cá nhân · S4 nói mất tiền · S5 mã đơn ngoài danh sách việc · S6 nêu số người duyệt."""
     text = " ".join(str(result[key]) for key in ("title_vi", "summary_vi", "first_step_vi"))
     allowed = {abs(number) for number in _numbers(data)}
     orders = {row["order_id"] for row in data["top_actions"]}
     failed = {
-        "S1": any(abs(amount) not in allowed for amount in _money_in(text)),
+        "S1": any(abs(amount) not in allowed for amount in _money_in(text))
+        or bool(_SHORT_MONEY.search(text)),
         "S2": bool(_EXECUTED.search(text)),
         "S3": bool(find_leaks(result, directory)),
         "S4": bool(_LOSS.search(text)),

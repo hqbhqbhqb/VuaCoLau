@@ -25,6 +25,7 @@ FACTS = {
     "books_to_fix_count": 1,
     "matched_count": 50,
     "unclassified_count": 0,
+    "refund_proposed_vnd": 260000,
     "settled_sales_vnd": 9172000,
     "bank_sales_credits_vnd": None,
     "top_actions": [
@@ -37,11 +38,12 @@ FACTS = {
             "days_overdue": 0,
             "next_check_date": None,
             "needs_review": False,
+            "refund_proposed_vnd": 260000,
         }
     ],
 }
 GOOD = {
-    "title_vi": "Có tiền của khách cần trả lại trước",
+    "title_vi": "Đề xuất hoàn 260.000 đ cho khách",
     "summary_vi": "Shop đang giữ thừa 250.000 đ của khách ở đơn ORD-00373. "
     "Còn 920.000 đ đang về trong hạn.",
     "first_step_vi": "Bạn mở đơn ORD-00373 và gửi đề xuất hoàn tiền để người có thẩm quyền duyệt.",
@@ -53,7 +55,9 @@ GOOD = {
     [
         ({}, None),
         ({"summary_vi": "Shop đang giữ thừa 251.000 đ của khách."}, "S1"),
+        ({"summary_vi": "Có 9 triệu đồng rủi ro."}, "S1"),
         ({"first_step_vi": "Lộc đã hoàn tiền cho khách."}, "S2"),
+        ({"first_step_vi": "Shop vừa trả lại tiền cho khách."}, "S2"),
         ({"summary_vi": "Khách Tên Người Mua đang chờ."}, "S3"),
         ({"summary_vi": "Tiền đang về, chưa mất đồng nào."}, "S4"),
         ({"first_step_vi": "Bạn mở đơn ORD-09999 trước nhé."}, "S5"),
@@ -135,5 +139,29 @@ def test_facts_stay_inside_one_merchant_without_customer_data(db_path, monkeypat
         assert not find_leaks(data, directory_for(api.dataset()))
         with pytest.raises(ScopeError):
             owner_summary.facts("MCH-999")
+    finally:
+        api.reset()
+
+
+@pytest.mark.data
+@pytest.mark.parametrize(
+    ("merchant_id", "held", "refund"),
+    [("MCH-011", 1_720_047, 1_854_000), ("MCH-018", 0, 0), ("MCH-005", 0, 0)],
+)
+def test_saved_summary_loads_and_never_calls_held_money_the_refund(
+    db_path, monkeypatch, merchant_id, held, refund
+):
+    monkeypatch.setattr(config, "DB_PATH", db_path)
+    monkeypatch.setenv("AI_MODE", "cache")
+    monkeypatch.setattr(ai_config, "make_client", Mock(side_effect=AssertionError("network")))
+    api.reset()
+    try:
+        data = owner_summary.facts(merchant_id)
+        assert (data["customer_money_vnd"], data["refund_proposed_vnd"]) == (held, refund)
+        saved = owner_summary.summary(merchant_id)
+        assert saved is not None
+        assert "cần trả lại" not in str(saved)
+        if refund:
+            assert "hoàn 1.854.000 đ" in saved["title_vi"]
     finally:
         api.reset()

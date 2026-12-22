@@ -16,7 +16,14 @@ from session import Scope
 from streamlit.testing.v1 import AppTest
 
 from mra import api, config
-from mra.fmt import ACTION_STATUS_VI, ACTION_TYPE_VI, action_status, action_type
+from mra.fmt import (
+    ACTION_STATUS_VI,
+    ACTION_TYPE_VI,
+    action_status,
+    action_type,
+    event_label,
+    when,
+)
 from mra.governance.masking import Directory, Masker, directory_for, find_leaks, fold
 from mra.types import ActionStatus, ActionType, ScopeError
 
@@ -30,6 +37,12 @@ def test_every_action_type_has_a_plain_label():
 def test_every_action_status_has_a_plain_label():
     assert set(ACTION_STATUS_VI) == set(get_args(ActionStatus))
     assert action_status("proposed") == "Chờ duyệt"
+
+
+def test_history_uses_plain_words_and_local_time():
+    assert event_label("approve") == "Đã duyệt đề xuất"
+    assert event_label("mã lạ") == "mã lạ"
+    assert when("2026-12-22T22:55:20+07:00") == "22:55 22/12/2026"
 
 
 @pytest.mark.parametrize(
@@ -183,9 +196,9 @@ def test_case_tickets_of_a_two_order_case_are_scoped(rapi):
         rapi.case_tickets("ORD-00219", "MCH-018")
 
 
-def _case_page(merchant_id, order_id):
+def _case_page(merchant_id, order_id, role="owner", team=None):
     at = AppTest.from_file(str(config.ROOT / "app" / "Home.py"), default_timeout=60)
-    at.session_state["scope"] = Scope(merchant_id, "owner", None)
+    at.session_state["scope"] = Scope(merchant_id, role, team)
     at.query_params["order"] = order_id
     return at.switch_page("pages/3_Chi_tiet_ca.py").run()
 
@@ -200,3 +213,48 @@ def test_case_page_lists_tickets_and_warns_against_a_duplicate_claim(rapi):
     at = _case_page("MCH-018", "ORD-00047")  # ca demo không có ticket
     assert not at.exception
     assert any("Chưa có yêu cầu hỗ trợ" in c.value for c in at.caption)
+
+
+@pytest.mark.data
+def test_case_page_says_the_system_approver_count_applies(rapi, monkeypatch):
+    result = {
+        "primary_root_cause": "DUPLICATE_CAPTURE", "status": "ok", "questions_for_human": [],
+        "owner_summary_vi": "Các việc này chờ hai người duyệt.", "reasoning_steps": [],
+        "proposed_action": {"draft_text_vi": ""},
+    }
+    monkeypatch.setattr(api, "ai_analysis", lambda *_: {
+        "result": result, "violations": [], "round": 1, "requested": [], "added": [],
+    })
+    at = _case_page("MCH-011", "ORD-00373")
+    assert not at.exception
+    assert "Số người duyệt của từng việc xem ở mục Đề xuất. Số của hệ thống là số áp dụng." in [
+        c.value for c in at.caption
+    ]
+
+
+@pytest.mark.data
+def test_case_page_shows_a_concurrent_change_instead_of_crashing(rapi, monkeypatch):
+    def changed(*_, **__):
+        raise RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi duyệt")
+
+    monkeypatch.setattr(api, "approve", changed)
+    at = _case_page("MCH-011", "ORD-00373", "approver", "payment_ops")
+    next(b for b in at.button if b.label == "Duyệt").click().run()
+    assert not at.exception
+    assert any("vừa thay đổi" in e.value for e in at.error)
+
+
+@pytest.mark.data
+def test_case_page_after_approval_reads_in_plain_words(rapi):
+    [action] = rapi.case("ORD-00047", "MCH-018")["actions"]
+    [name, *_] = rapi.eligible_approvers(action["action_id"], "MCH-018")
+    rapi.approve(action["action_id"], name, "MCH-018")
+
+    page = _case_page("MCH-018", "ORD-00047")
+    recheck = next(m.value for m in page.metric if m.label == "Kiểm lại")
+    assert recheck == "11/12/2026"  # cùng ngày với dòng "Đang theo dõi"
+    [trail] = [c.value for c in page.caption if name in c.value]
+    assert trail.startswith(f"Đã duyệt đề xuất: {name} (vận hành vận chuyển), lúc ")
+    [row] = page.dataframe[-1].value.to_dict("records")
+    assert row["Việc"] == "Đã duyệt đề xuất"
+    assert row["Trước → sau"] == "Chờ duyệt → Sẵn sàng xử lý thủ công"

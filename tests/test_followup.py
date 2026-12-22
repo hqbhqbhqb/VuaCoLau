@@ -83,6 +83,14 @@ def test_approved_case_is_followed_with_a_recheck_date():
     assert follow_up(refund, _done(refund), AS_OF)["state"] == FOLLOWING
 
 
+def test_rejected_side_proposal_keeps_the_case_followed():
+    case = _case(types=("claim", "book_correction"))
+    state = follow_up(case, {"A0": "ready_manual", "A1": "rejected"}, AS_OF)
+    # Ngày kiểm lại theo claim đã duyệt (+7 ngày làm việc), không theo bút toán bị từ chối (+1).
+    assert (state["state"], state["recheck_date"]) == (FOLLOWING, date(2026, 12, 11))
+    assert follow_up(case, {"A0": "rejected", "A1": "rejected"}, AS_OF) is None
+
+
 def test_closed_only_when_engine_no_longer_flags_the_case():
     still_owed = _case(exposure=1)
     assert follow_up(still_owed, _done(still_owed), AS_OF)["state"] == FOLLOWING

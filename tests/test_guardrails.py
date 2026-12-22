@@ -107,6 +107,29 @@ def test_g3_replaces_invented_draft_amount(case, amount):
     assert amount not in report.final["proposed_action"]["draft_text_vi"]
 
 
+@pytest.mark.parametrize("amount", ["9.999.999 đ", "5 triệu", "999k", "1tr5", "năm triệu đồng"])
+@pytest.mark.parametrize("field", ["summary", "step", "draft"])
+def test_g3_checks_amounts_in_every_text(case, field, amount):
+    result, pack, rule = case
+    text = f"Hãng còn thiếu shop {amount}."
+    if field == "summary":
+        result["owner_summary_vi"] = text
+    elif field == "step":
+        result["reasoning_steps"][0]["text_vi"] = text
+    else:
+        result["proposed_action"]["draft_text_vi"] = text
+    report = check(result, pack, rule)
+    assert report.violations == ("G3",)
+    assert amount not in str(report.final)
+
+
+def test_g3_allows_record_amounts_and_masked_names_in_the_explanation(case):
+    result, pack, rule = case
+    pack["records"][0]["fields"]["amount_vnd"] = -387_000
+    result["owner_summary_vi"] = "KH-3K7F chuyển 387.000 đ, 2 trường hợp, 3 kỳ."
+    assert check(result, pack, rule).passed
+
+
 def test_g3_does_not_join_account_number_with_amount(case):
     result, pack, rule = case
     result["proposed_action"]["draft_text_vi"] = "Đề nghị ghi Nợ 112 250.000 đ, Có 131 250.000 đ."
@@ -122,6 +145,23 @@ def test_g4_replaces_execution_language(case):
     assert report.violations == ("G4",)
     assert "Đã hoàn" not in report.final["proposed_action"]["draft_text_vi"]
     assert report.final["status"] == "human_review"
+
+
+@pytest.mark.parametrize(
+    ("text", "blocked"),
+    [
+        ("Tiền đã được hoàn cho khách.", True),
+        ("Shop vừa hoàn tiền cho khách.", True),
+        ("Đã trả lại tiền cho khách.", True),
+        ("Shop đã trả lại 250.000 đ cho khách.", True),
+        ("Khách đã trả lại hàng.", False),
+        ("Khách đã trả lại 1 đơn.", False),
+    ],
+)
+def test_g4_covers_common_already_done_wording(case, text, blocked):
+    result, pack, rule = case
+    result["owner_summary_vi"] = text
+    assert check(result, pack, rule).violations == (("G4",) if blocked else ())
 
 
 @pytest.mark.parametrize("text", ["NGUYEN AN", "Số tài khoản: 123456789012", "0901234567"])
@@ -196,3 +236,32 @@ def test_g9_replaces_claim_and_loss_language_with_wait(case, code):
     assert report.final["proposed_action"]["next_check_date"] == rule["next_check_date"]
     assert report.final["status"] == "human_review"
     assert "mất" not in report.final["owner_summary_vi"]
+
+
+@pytest.mark.parametrize(
+    ("draft", "blocked"),
+    [
+        ("Đề nghị khiếu nại hãng và đòi ngay khoản này.", True),
+        ("Chưa đề nghị đòi tiền; chờ đến ngày kiểm lại.", False),
+    ],
+)
+def test_g9_blocks_claim_text_while_money_is_in_transit(case, draft, blocked):
+    result, pack, rule = case
+    rule.update(
+        primary_code="IN_TRANSIT",
+        candidate_codes=["IN_TRANSIT"],
+        loss_stage="in_transit",
+        is_exception=False,
+        next_check_date="2026-12-04",
+    )
+    pack["catalogue"] = [{"code": "IN_TRANSIT"}]
+    result.update(
+        primary_root_cause="IN_TRANSIT",
+        loss_stage="in_transit",
+        is_exception=False,
+        status="wait",
+    )
+    result["proposed_action"].update(
+        type="wait", next_check_date="2026-12-04", draft_text_vi=draft
+    )
+    assert check(result, pack, rule).violations == (("G9",) if blocked else ())

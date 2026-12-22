@@ -124,6 +124,10 @@ _ACCOUNT_SOURCES: tuple[tuple[str, str], ...] = (
 )
 # Số di động Việt Nam 10 chữ số chưa che.
 _PHONE = re.compile(r"(?<![\d*])0[35789]\d{8}(?![\d*])")
+# Email và dãy từ 9 chữ số (điện thoại, tài khoản) người dùng gõ trong ghi chú.
+# shortcut: số tiền từ 100.000.000 viết trong ghi chú cũng bị ẩn, tách riêng khi cần giữ.
+# Không bắt đầu từ phần số của mã nguồn: "ORD-00373 931.000 đ" phải còn nguyên trong audit.
+_CONTACT = re.compile(r"\S+@\S+|(?<!\w)(?<![A-Z]{3}-)\+?\d(?:[ .-]?\d){8,}(?!\w)")
 
 
 # ---------------------------------------------------------------------------
@@ -357,6 +361,10 @@ class Masker:
             return value
         parts.append(nfc[last:])
         return "".join(parts)
+
+    def comment(self, value: str) -> str:
+        """Ghi chú do người dùng gõ: tên người mua → token; email, số điện thoại → ``[đã ẩn]``."""
+        return _CONTACT.sub("[đã ẩn]", self.text(value))
 
     def record(self, record: Mapping[str, Any]) -> dict[str, Any]:
         """Bản sao đã che của một dòng (dict). Không sửa ``record``."""
