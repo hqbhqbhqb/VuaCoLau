@@ -4,9 +4,8 @@ Hack4Biz Season 1 · Round 2 · Topic 2 (Case by VPBank)
 
 | Item | Content |
 |---|---|
-| Version | v1.0 · 19/12/2026, matches tag `v1.0.0-rc1`; awaiting final approval by Duy (PO-08) |
-| Merged tasks | BA-09 (§1–2), BA-11 (§5), BA-12 (§6–7), PO-07 (§8), PO-08 (§4, §9) |
-| Author / reviewer | Minh (BA), Duy (PO) · reviewed by Bảo · Hiếu checks the test column in §9 |
+| Version | v1.0, matches tag `v1.0.0-round2` |
+| Authors / reviewers | Minh (BA), Duy (PO) / Bảo, Hiếu (test column in §9) |
 | Data cut-off date | end of 02/12/2026, Vietnam time |
 
 **Source labels.** Every number carries exactly one label:
@@ -15,7 +14,7 @@ Hack4Biz Season 1 · Round 2 · Topic 2 (Case by VPBank)
 - **[Dataset]**: figure aggregated from `reports/run_summary.json`. Describes only the competition dataset, **not** market evidence.
 - **[Case]**: the Round 2 Case brief, Appendix A or B.
 - **[VPBank expert 14/12]**: point made by the VPBank speaker at Workshop #2 (`docs/business/workshop2_notes.md`); not yet in the clarifications log.
-- **[Assumption]**: set by the team, with a reason. **[source needed]**: no figure yet; not set by the team.
+- **[Assumption]**: set by the team, with a reason.
 
 ---
 
@@ -114,7 +113,7 @@ This table is the root of the traceability in §9.
 
 ### 3.2 As-Is and To-Be
 
-The MVP covers stages 3–7; stages 1–2 feed simulated data; stage 8 is on the roadmap [Case p.9]. The detailed diagram is in the Business Flow deliverable (BA-10).
+The MVP covers stages 3–7; stages 1–2 feed simulated data; stage 8 is on the roadmap [Case p.9]. The detailed diagram is in the Business Flow deliverable.
 
 | Stage | As-Is | To-Be | AI | People |
 |---|---|---|---|---|
@@ -147,7 +146,7 @@ AI error, blocked, or disagrees with the engine → keep the engine conclusion, 
 
 ### 4.1 Functional requirements
 
-"Done" = code and tests on `main` as of 19/12/2026 (tag `v1.0.0-rc1`).
+"Done" = code and tests in tag `v1.0.0-round2`; #n is a pull request in the repository.
 
 | ID | Requirement | Priority | Problem | Status |
 |---|---|---|---|---|
@@ -158,21 +157,21 @@ AI error, blocked, or disagrees with the engine → keep the engine conclusion, 
 | BR-05 | Customer money at the top of the queue | Must | P3 | Done |
 | BR-06 | Each exception has a proportionate action, recipient, evidence, re-check date | Must | P4, P5 | Done |
 | BR-07 | Named approval; second person when > VND 1,000,000 or books edited; the person who edited the draft cannot approve | Must | P5 | Done |
-| BR-08 | Audit links findings and actions to source records and approvers | Must | P5 | Done: "Chi tiết ca" (Case detail) screen + "Nhật ký" (Log) screen `6_Audit.py` (UI-06, #54) |
-| BR-09 | Record the shop owner's consent before verified revenue is used | Must | P6 | Done: API, RM screen, "Quyền chia sẻ" (Sharing permissions) screen `7_Dong_y.py` for the shop owner (UI-06, #54) |
+| BR-08 | Audit links findings and actions to source records and approvers | Must | P5 | Done: "Chi tiết ca" (Case detail) screen + "Nhật ký" (Log) screen `6_Audit.py` (#54) |
+| BR-09 | Record the shop owner's consent before verified revenue is used | Must | P6 | Done: API, RM screen, "Quyền chia sẻ" (Sharing permissions) screen `7_Dong_y.py` for the shop owner (#54) |
 | BR-10 | Mask PII in prompts, logs, cache, video; isolate by merchant | Must | P6 | Done |
-| BR-11 | Channel suggestions (keep / switch / add / drop) with a VPBank option | Must | P7 | Done: proposals computed from the shop's own figures (REC-01, #55) |
+| BR-11 | Channel suggestions (keep / switch / add) with a VPBank option. Dropping a channel is left to the owner; the current rules never propose it | Must | P7 | Done: proposals computed from the shop's own figures (#55) |
 | BR-12 | AI explains and drafts under guardrails; fallback templates when AI fails | Must | P5 | Done |
 | BR-13 | KPIs by merchant × channel: match rate, deductions, effective fee, payout speed, unresolved difference, exposure, aging; separate non-revenue money | Must | P1, P7 | Done |
 | BR-14 | Classify non-revenue statement lines; AML flag for capital contributions | Should | P6 | Done |
 | BR-15 | Track chargeback response deadlines | Should | P5 | Done (the number of days is [Assumption]) |
 | BR-16 | Reason required on rejection | Should | P5 | Done (#54) |
-| BR-17 | Show related operations tickets on Case detail, warn against creating a duplicate claim (EXT-03) | Could | P5 | Done (#73) |
-| BR-18 | AI requests up to 2 more evidence layers from the same store and runs one more pass (EXT-01) | Could | P5 | Done (#74) |
-| BR-19 | "Tín hiệu cho ngân hàng" (Signals for the bank) card on Overview, shared only with the shop owner's consent (EXT-05) | Could | P6 | Done (#75) |
-| BR-20 | Track cases after approval until the engine no longer sees a mismatch; card dispute deadline on the case (EXT-04) | Could | P5 | Done (#76) |
-| BR-21 | AI summary for the shop owner, checking amounts, order IDs and wording before display (EXT-06) | Could | P1 | Done (#78) |
-| BR-22 | HTTP layer (FastAPI) wrapping `mra.api` for future integration (EXT-02) | Could | — | Done (#77, #79) |
+| BR-17 | Show related operations tickets on Case detail, warn against creating a duplicate claim | Could | P5 | Done (#73) |
+| BR-18 | AI requests up to 2 more evidence layers from the same store and runs one more pass | Could | P5 | Done (#74) |
+| BR-19 | "Tín hiệu cho ngân hàng" (Signals for the bank) card on Overview, shared only with the shop owner's consent | Could | P6 | Done (#75) |
+| BR-20 | Track cases after approval until the engine no longer sees a mismatch; card dispute deadline on the case | Could | P5 | Done (#76) |
+| BR-21 | AI summary for the shop owner, checking amounts, order IDs and wording before display | Could | P1 | Done (#78) |
+| BR-22 | HTTP layer (FastAPI) wrapping `mra.api` for future integration | Could | — | Done (#77, #79) |
 
 ### 4.2 Non-functional requirements
 
@@ -185,7 +184,7 @@ AI error, blocked, or disagrees with the engine → keep the engine conclusion, 
 | NFR-05 · No execution | No function moves money, sends claims or posts to the books. Wording such as "refunded", "sent"… in AI drafts is replaced (G4) |
 | NFR-06 · Integer money | Every amount is `int` VND; fees rounded half up; floats rejected |
 | NFR-07 · Reproducibility | Reordering rows does not change the result. Rules do not rely on description text, identifiers or row order [Case p.7] |
-| NFR-08 · Performance | 2,400 orders in under 60 seconds (measured at rc1: 0.85 seconds on macOS; 2.7–4.7 seconds on Windows, QA-10) |
+| NFR-08 · Performance | 2,400 orders in under 60 seconds (measured: 0.85 seconds on macOS at `v1.0.0-rc1`, `docs/qa/QA-11.md`; 2.7–4.7 seconds on Windows in an earlier run, `docs/qa/QA-10.md`) |
 | NFR-09 · Versioning | `run_summary.json` records the commit hash; video recorded from the exact submitted tag |
 | NFR-10 · Confidential data | Never commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
@@ -193,7 +192,7 @@ AI error, blocked, or disagrees with the engine → keep the engine conclusion, 
 
 ## 5. Rules and parameters
 
-Values are taken exactly from `src/mra/config.py` and `docs/METHOD.md` §2 as of 18/12/2026. When a parameter changes, update `config.py`, METHOD §2 and this section together. The [Dataset] label here applies only to the engine, not to market figures.
+Values are taken exactly from `src/mra/config.py`, `src/mra/recommend/channels.py` and `docs/METHOD.md` §2 in tag `v1.0.0-round2`. The [Dataset] label here applies only to the engine, not to market figures.
 
 ### 5.1 Contract and payout date rules (METHOD §1)
 
@@ -221,7 +220,7 @@ Values are taken exactly from `src/mra/config.py` and `docs/METHOD.md` §2 as of
 | `GRACE_BUSINESS_DAYS` | 1 business day | `sla_policies.grace_business_days` equals 1 on every row | [Case] |
 | `COD_SLA_BUSINESS_DAYS` | 7 business days, from order time | Appendix A | [Case] |
 | `sla_business_days`, `cutoff_hour` | per contract (cash: SLA 0, cutoff hour 24) | Contract table; cutoff hour 24 does not push the date | [Case] |
-| `SUCCESS_STATUSES` | `success`, `collected_by_carrier` | Technical document 03 §4 | [Case] |
+| `SUCCESS_STATUSES` | `success`, `collected_by_carrier` | Only these two statuses mean the buyer's money was collected | [Case] |
 | Fee rounding | half up, whole VND | Appendix A; matches 50/50 practice orders | [Case] |
 
 ### 5.3 Approval and priority
@@ -229,19 +228,23 @@ Values are taken exactly from `src/mra/config.py` and `docs/METHOD.md` §2 as of
 | Parameter | Value | Reason / source | Label |
 |---|---|---|---|
 | `APPROVAL_THRESHOLD_VND` | VND 1,000,000, compared **strictly greater than** | > VND 1,000,000 or a books fix → 2 approvers; exactly VND 1,000,000 is still 1 approver. Applies only when there is a proposal: IN_TRANSIT above VND 1 million still only waits | [Case] |
-| Who may approve | Approver 1 belongs to the owner team; approver 2 is the shop owner, chief accountant or service accountant; the person who edited the draft may not approve; editing a draft invalidates earlier approvals | 03 §5.5; TẠM-8 | [Assumption] |
+| Who may approve | Approver 1 belongs to the owner team; approver 2 is the shop owner, chief accountant or service accountant; the person who edited the draft may not approve; editing a draft invalidates earlier approvals | Stops one person from proposing and approving the same change | [Assumption] |
 | `PRIORITY_BY_LOSS_STAGE` | excess → P1 (customer money); realized, at_risk → P2; unapplied, allocation → P3; accounting → P4; in_transit → P5; none → P6 | `loss_stage` column of `root_causes.csv`; the shop is holding money that is not its own, so it is handled first | [Case] |
 | `CODE_PRECEDENCE` | 22 codes in fixed order, DUPLICATE_CAPTURE first, NONE last | Tie-break when one order has several signals | [Case] |
 | Default queue | excludes IN_TRANSIT and NONE | Accountants see only cases that need work | [Assumption] |
 
-### 5.4 Money matching and disputes
+### 5.4 Money matching, disputes, follow-up and channel suggestions
 
 | Parameter | Value | Reason / source | Label |
 |---|---|---|---|
 | `TRANSFER_MATCH_WINDOW_BD` | 3 business days from the order date | Same merchant, exact amount due, within the window. 1 candidate → proposal to offset the receivable; several candidates → a person chooses. No measurement yet of real credit-advice timing | [Assumption] |
 | `CHARGEBACK_FEE_VND` | VND 100,000 | Sample SAMPLE-16; all 15 debit lines match exactly 1 card payment under this rule | [Dataset] |
-| `CHARGEBACK_RESPONSE_DAYS` | 7 calendar days from the debit date | Conservative level (GĐ-8). **No dated source yet**; the UI labels it as an assumption | [Assumption] |
-| Card with no matching rail | CARD_DOM used as the reference figure, net blank, `needs_review` | The data does not record the rail (TẠM-4) | [Assumption] |
+| `CHARGEBACK_RESPONSE_DAYS` | 7 calendar days from the debit date | Conservative level. **No dated source yet**; the UI labels it as an assumption | [Assumption] |
+| Card with no matching rail | CARD_DOM used as the reference figure, net blank, `needs_review` | The data does not record the rail | [Assumption] |
+| `CHARGEBACK_WARN_DAYS` | 3 calendar days | "Expiring soon" warning when 3 days or fewer remain: collecting the invoice, delivery proof and transaction log takes a few days, and 3 days is about half of the 7-day window | [Assumption] |
+| `FOLLOW_UP_BUSINESS_DAYS` | 7 business days for claims, collections and refunds; 1 for books fixes, investigations and waiting | Used when the engine sets no re-check date. 7 = the longest SLA in Appendix A (COD), because the other party must act first; 1 = internal work, same rhythm as the grace period | [Assumption] |
+| `COD_SHARE_MIN` | 20% of the channel's orders | From one COD order in five, or any overdue COD remittance, prepaid QR is worth trying | [Assumption] |
+| Gateway errors before "switch" | 2 or more in one channel | Repeated errors justify comparing another gateway; after a single error, resolve that case first and keep the channel | [Assumption] |
 
 ### 5.5 AI
 
@@ -257,7 +260,7 @@ Values are taken exactly from `src/mra/config.py` and `docs/METHOD.md` §2 as of
 | Model horizon | 3 years after go-live | 3 years | [Case] |
 | Discount rate | 12%/year | 12% | [Case] |
 | Hours per FTE | 1,760 hours/year | 1,760 | [Case] |
-| Adoption | Year 1: 20%, year 2: 50%, year 3: 80% | By year (B04, B07, B08), the same in all 3 scenarios (fixed in BA-08) | [Case] |
+| Adoption | Year 1: 20%, year 2: 50%, year 3: 80% | By year (B04, B07, B08), the same in all 3 scenarios | [Case] |
 | Reconciliation today | about 6 hours/merchant/week | 6 hours; cap of 312 hours/year; hours saved ≤ 312 × (1 − app minutes ÷ manual minutes) | [Case] |
 
 No Appendix B default has been changed.
@@ -285,8 +288,8 @@ No Appendix B default has been changed.
 
 | Assumption | Reason |
 |---|---|
-| Payment `partial`/`held`: forecast leaves net and date blank; evaluate uses a labelled internal reference schedule | Based on the practice set; Q01–Q02 awaiting the organisers |
-| ORDER_MAPPING_ERROR: one case for the whole order pair (D-07) | The data pack has no sample example (Q04) |
+| Payment `partial`/`held`: forecast leaves net and date blank; evaluate uses a labelled internal reference schedule | Based on the practice set, which leaves them blank (Q01–Q02, Appendix B) |
+| ORDER_MAPPING_ERROR: one case for the whole order pair | The data pack has no sample example (Q04) |
 | Duplicate capture: refund the full aggregated amount of the later capture; claim the duplicate fee separately from the gateway | Q10 |
 | VPBank fees and settlement times: dated public sources; where missing, [Assumption]; sandbox fees not used | [Case p.4 §6.3]; Q13 |
 | POS, SoftPOS, EcomPay settle T+1 business day | No VPBank page states the crediting time (`vpbank_services.md` §3) |
@@ -333,11 +336,11 @@ No Appendix B default has been changed.
 | PII violations in the 4 demo case packs | 0 | Tests green | `test_evidence.py`, `test_masking.py` |
 | AI–engine agreement | Reportable | 14/14 eval cases match primary code and amount; 0 G4/G5/G9 violations; 2 cases sent to a reviewer. On the first run 7/14 were blocked by guardrails; the prompt was fixed (the 14-case set is also the set used for fixing, a small sample) | `docs/ai_eval.md` (Claude Opus 5.5, 19/12/2026) |
 | AI–engine agreement, holdout | Reportable | 21/21 cases never used to tune the prompt (1 case per root code) match primary code and amount; 0 G1–G9 violations; 2 cases sent to a reviewer; 1 run with the hash-locked prompt | `docs/ai_eval_holdout.md` (19/12/2026) |
-| Time per case using the app | ≤ 5 minutes | [Assumption], to be timed when recording the demo | `financial_model.xlsx` A01 |
+| Time per case using the app | ≤ 5 minutes | [Assumption], not measured in the MVP | `financial_model.xlsx` A01 |
 
 ### 7.2 Financial benefits (Form A, 7-step ROI)
 
-**Status:** `financial_model.xlsx` v1 (BA-08) has all sheets `Inputs`, `CapEx`, `OpEx`, `FTE`, `Benefit`, `Results`; every result cell is a formula. Summary and assumptions: `docs/business/financial_model.md`; reasons for `Inputs` changes: sheet `Ghi_chu`.
+**Model:** `financial_model.xlsx` has the sheets `Inputs`, `CapEx`, `OpEx`, `FTE`, `Benefit`, `Results`; every result cell is a formula. Sources and reasons for the inputs are in the last two columns of `Inputs`; summary in `docs/business/financial_model.md`.
 
 | Step | Formula | Low / Base / High | Label |
 |---|---|---|---|
@@ -347,9 +350,9 @@ No Appendix B default has been changed.
 | 4. Hours saved/merchant/year | MIN(step 2 × step 3 ÷ 60 × 12; 312 × (1 − app minutes ÷ manual minutes)) | 224 / 277 / 286 hours (Base and High hit the cap) | [Case] + formula, `FTE` F06 |
 | 5. Money saved | step 4 × accountant hourly wage | Monthly wage VND 7,001,293 / 12,173,819 / 17,346,345 → hourly wage ≈ VND 47,736 / 83,003 / 118,271 (× 12 ÷ 1,760) | [Market] WageIndicator 2026 (W1, accessed 16/12/2026) |
 | 6. Money retained | positive exposure ÷ number of merchants ÷ data period (3.06 months) × 12 × recovery rate | 62,569,719 ÷ 40 ≈ VND 1.56 million/merchant over the data period ≈ VND 511,603/month; recovery 50 / 70 / 90% → VND 3.07 / 4.30 / 5.53 million/merchant/year (`Benefit` L04–L05) | [Dataset]; [Assumption] A03 |
-| 7. VPBank scale | (step 5 + step 6) × target merchants × adoption | Draft: 2,000 merchants using VPBank payment solutions in 2025 (V1, 03/07/2026); adoption 20 / 50 / 80% | [Market], **draft pending sign-off** |
+| 7. VPBank scale | (step 5 + step 6) × target merchants × adoption | 2,000 merchants (team choice, `Inputs` S01): VPBank reported more than 2,000 using its payment solutions in 2025 (V1, 03/07/2026); adoption 20 / 50 / 80% | [Market] |
 
-**Resolved in BA-08:**
+**Modelling choices:**
 
 1. **Data period** D07 = 93 days ≈ 3.06 months (01/09–02/12/2026) [Case p.2 §4].
 2. **312-hour cap.** The original formula gave 718 hours in the base scenario because the exception rate comes from the dataset (the Case states the dataset deliberately has more exceptions than reality). Cap applied: hours saved ≤ 312 × (1 − 5 ÷ manual minutes), because each case still needs 5 minutes of human review.
@@ -364,17 +367,20 @@ No Appendix B default has been changed.
 | NPV (12%, 3 years) · 3-year ROI | VND 16,242 million · 127% | VND 50,566 million · 461% | VND 79,767 million · 809% |
 | Payback after go-live | 1.3 years | 0.35 years | 0.13 years |
 
-Source: `financial_model.xlsx` sheet `Results`. CapEx and OpEx are the team's [Assumption] (Inputs A04–A14, with a reason on each row; Claude costs estimated from tokens in AI_DESIGN §10: USD 0.042 / 0.057 / 0.072 per case). The actual measurement from running the 35 eval cases with Claude Opus 5.5 is about USD 0.087 per case (`docs/ai_eval.md`), higher than assumed. Putting this measurement into the model raises 3-year AI costs by VND 654 / 2,617 / 7,851 million, leaving NPV at VND 15,742 / 48,565 / 73,765 million (down 3–8%) and ROI at 119% / 376% / 466%. The investment conclusion does not change. Benefits do not yet include value to VPBank (CASA, fees, lending; set to 0 because there is no source yet). The Low scenario still breaks even with 888 or more target merchants (out of 2,000).
+Source: `financial_model.xlsx` sheet `Results`. CapEx and OpEx are the team's [Assumption] (Inputs A04–A14, with a reason on each row; Claude costs estimated from tokens in AI_DESIGN §10: USD 0.072 / 0.057 / 0.042 per case, Low / Base / High). The actual measurement from running the 35 eval cases with Claude Opus 5.5 is about USD 0.087 per case (`docs/ai_eval.md`), higher than assumed. Putting this measurement into the model raises 3-year AI costs by VND 654 / 2,617 / 7,851 million, leaving NPV at VND 15,742 / 48,565 / 73,765 million (down 3–8%) and ROI at 119% / 376% / 466%. The investment conclusion does not change. The Low scenario still breaks even with 888 or more target merchants (out of 2,000).
 
-Final figures must be identical across the BRD, the deck and the model (BA-13).
+**How to read the ROI:**
+
+- **Who gains, who pays.** ROI compares merchant benefits with project costs. In Base, about 84% of the benefit is owner time valued at accountant pay; the rest is money retained. The project carries every cost. VPBank income (CASA, fees, lending) is set to 0 because there is no source yet. About VND 5.3 million of bank income per active merchant per year would cover all Base costs at the 12% discount rate; this is income, not CASA balance.
+- **Simulated inputs.** The 15% issue rate and the VND 1.56 million come from simulated data that is denser than reality; they are not evidence about real merchants. With zero recovered money, 3-year ROI is still 77% / 373% / 681%.
 
 ### 7.3 Value to VPBank (Form B)
 
 Free for VPBank merchants; AI costs are borne by the project [VPBank expert 14/12].
 
-1. **Deposits (CASA).** Sales money arrives in the VPBank account quickly and in full. MerchantQR, POS/SmartPOS, SoftPOS and EcomPay all pay into a VPBank account (`vpbank_services.md`). Additional CASA amount: [source needed].
+1. **Deposits (CASA).** Sales money arrives in the VPBank account quickly and in full. MerchantQR, POS/SmartPOS, SoftPOS and EcomPay all pay into a VPBank account (`vpbank_services.md`). Additional CASA is not quantified and is set to 0 in the model.
 2. **Lending.** Reconciled revenue, with consent, is a basis for assessing credit limits. The MVP only simulates this; it is on the roadmap.
-3. **Cross-selling.** Suggest MerchantQR / POS / SoftPOS when they make money arrive faster or cheaper. Example: VietQR Pay 0.3% excluding VAT (VPBank fee schedule effective 01/08/2026), money arrives "almost in real time" (press, 04/09/2026) (`vpbank_services.md` S1, S3).
+3. **Cross-selling.** Suggest MerchantQR / POS / SoftPOS when they make money arrive faster or cheaper. Example: VietQR Pay 0.3% excluding VAT (VPBank fee schedule effective 01/08/2026), money arrives "almost in real time" (press, 04/09/2026) (S1, S3 in Appendix A).
 
 ---
 
@@ -431,10 +437,10 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
   - no real buyer names in content sent to the model, logs or cache.
 
 **UC-08 · Channel suggestions and VPBank options (MCH-018, MCH-011, MCH-005)**
-- *As a shop owner or RM, I want to know which channels to keep, switch, add or drop, so money arrives faster and cheaper.*
+- *As a shop owner or accountant, I want to know which channels to keep, switch or add, so money arrives faster and cheaper.*
 - When "Kênh thanh toán" (Payment channels) is opened. Then:
   - each channel shows order count, share, effective fee, settlement speed, error rate;
-  - each suggestion has an action, a reason from KPIs, and a rank;
+  - each suggestion has an action, a reason from KPIs, and a rank; dropping a channel is left to the owner, the current rules never propose it;
   - a suggestion that names a non-VPBank service → shows the closest VPBank card, a comparison, the conditions under which VPBank is better, and a dated fee source or [Assumption]; sandbox fees are not used;
   - API error → shows an error state, and does **not** substitute an example.
 - Real example: MCH-005 #1 — 5 POS orders paid by manual transfer, 2 payments already received but not yet linked to an order → add per-order QR (VPBank MerchantQR card); SFOOD platform channel → keep, no VPBank card.
@@ -463,37 +469,37 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 
 ## 9. Traceability matrix
 
-Problem (§1.3) → requirement (§4) → feature (file · function on `main`) → test → evidence. Video timestamps will be filled in once VID-02 exists.
+Problem (§1.3) → requirement (§4) → feature (file · function) → test → evidence. The UC column names the use cases (§8) whose flow or screen the requirement serves; "—" means it is tested without a use case of its own.
 
-| Problem | Req. | Feature | Test | Evidence |
-|---|---|---|---|---|
-| P1 | BR-01 | `forecast.py` · `forecast_order`, `contract_money`, `payout_dates`; `contracts.py` · `fee`, `select_card_rail`; `calendar.py` · `base_date`, `grace_end` | `test_forecast.py`, `test_practice_set.py`, `test_contracts.py`, `test_calendar.py` | 50/50 practice orders; oracle `edge_cases.yaml` E01–E28; METHOD §1.2 |
-| P2, P4 | BR-02 | `linking.py` · `build_links`; `evaluate/rules_payment.py`, `rules_cod.py`, `rules_fees_books.py`, `rules_bank_cash_mkt.py` · `signals` | `test_linking.py`, `test_rules_*.py`, `test_pipeline.py::test_code_sets_match_independent_recount` | `signal_counts.yaml` |
-| P2 | BR-03 | `rules_cod.py` · `signals`, `undelivered_in_transit`; `classifier.py` · `build_case` | `test_slice.py::test_ord_02186_in_transit_without_action`, `test_exception_queue_page.py::test_cod_and_in_transit_cutoff`, `test_guardrails.py::test_g9_replaces_claim_and_loss_language_with_wait` | `demo_cases.yaml` ORD-02186 |
-| P2, P5 | BR-04 | `classifier.py` · `classify_all`; `pipeline.py` · `run`, `summarize` | `test_pipeline.py::test_every_order_has_exactly_one_primary_code`, `test_demo_cases.py` | `run_summary.json`: 0 unclassified |
-| P3 | BR-05 | `config.PRIORITY_BY_LOSS_STAGE`; `classifier.py` · `queue_sort_key`; `api.exception_queue` | `test_smoke.py::test_priority_by_loss_stage`, `test_exception_queue_page.py::test_customer_money_first` | ORD-00373 at the top of the MCH-011 queue |
-| P4, P5 | BR-06 | `recommend/actions.py` · `propose`, `balanced` | `test_demo_cases.py::test_demo_case`, `test_rules_bank_cash_mkt.py::test_team_case_transfer_ord_01319`, `test_rules_payment.py::test_ord_00373_duplicate_capture` | `demo_cases.yaml`, `team_case.yaml` |
-| P5 | BR-07 | `governance/approvals.py` · `required_approvals`, `check_decision`; `api.approve`, `api.edit_draft`; `app/pages/5_Phe_duyet.py` | `test_governance.py` (`test_required_approvals_threshold`, `test_second_approver_is_a_different_checker`, `test_ord_00373_journal_needs_two_different_approvers`), `test_slice.py::test_required_approvals_threshold_is_strictly_greater` | 275 proposals needing 2 approvers |
-| P5 | BR-08 | `governance/audit.py` · `problems`; `store.py`; `api.audit_log`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_audit_problems_flags_missing_fields`, `test_slice.py::test_approve_by_name_is_ready_manual_with_one_audit_event`, `test_consent_audit_pages.py::test_audit_page_lists_and_filters` | `app/pages/6_Audit.py` |
-| P6 | BR-09 | `governance/consent.py` · `record`, `revoke`, `require`; `api.record_consent`, `verified_revenue_share`; `app/Home.py` · `bank_summary`; `app/pages/7_Dong_y.py` | `test_governance.py::test_verified_revenue_needs_an_active_consent`, `test_consent_audit_pages.py::test_share_locked_until_owner_consents` | "Chia sẻ ngân hàng" (Bank sharing) screen |
-| P6 | BR-10 | `governance/masking.py` · `Masker`, `find_leaks`; `ai/evidence.py` · `build_pack`; `api.require_merchant`; `app/session.py` · `require_scope` | `test_masking.py`, `test_isolation.py`, `test_evidence.py`, `test_session_scope.py`, `test_ai_client.py::test_live_blocks_pii_before_client` | `team_case.yaml` (`must_not_cite`) |
-| P7 | BR-11 | `analyze.py` · `merchant_kpis`; `app/pages/4_Kenh.py`; `app/channel_advice.py` · `recommendations`; `recommend/channels.py` · `recommend`; `api.channel_recommendations` | `test_channels.py`, `test_channel_page.py`, `tests/channels.test.mjs` | `vpbank_services.md`; `recommend/vpbank_catalog.yaml` |
-| P5 | BR-12 | `ai/client.py` · `investigate`; `ai/guardrails.py` · `check`; `ai/cache.py`; `ai/investigator.py` · `run_case` | `test_guardrails.py` (G1–G9), `test_ai_client.py`, `test_investigator.py` | `AI_DESIGN.md` §6; cache of 35 cases + 3 summaries, `make check-cache` |
-| P1, P7 | BR-13 | `analyze.py` · `merchant_kpis`; `api.merchant_overview`; `app/pages/1_Tong_quan.py` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | "Tổng quan" (Overview) for MCH-018, MCH-011 |
-| P6 | BR-14 | `linking.py` · `classify_bank_lines` | `test_rules_bank_cash_mkt.py::test_owner_capital_lines_are_flagged_for_aml`, `test_bank_classification_ignores_description_and_bank_ref` | Test |
-| P5 | BR-15 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
-| P5 | BR-16 | `api.approve`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_reject_closes_the_action` | Audit includes the rejection reason |
-| P5 | BR-17 | `api.case_tickets`; `app/pages/3_Chi_tiet_ca.py` | `test_case_page.py` (tickets per case, PII masked, other shops blocked) | ORD-01219 MCH-001 |
-| P5 | BR-18 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408 |
-| P6 | BR-19 | `analyze.py` · `bank_signals`; `api.bank_signals`; `app/welcome/guide.js` · `bankCard` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | "Tổng quan" (Overview) for MCH-018 |
-| P5 | BR-20 | `followup.py` · `follow_up`, `chargeback_deadline`; `api.follow_up_cases`; `app/pages/5_Phe_duyet.py` | `test_followup.py` | "Phê duyệt" (Approvals) |
-| P1 | BR-21 | `ai/owner_summary.py` · `check` (S1–S6), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 demo shops |
-| — | BR-22 | `server.py` | `test_server.py` | `docs/openapi.json` |
-| P6 | NFR-03 | `config.ai_mode`; `ai/config.py` · `make_client` | `test_ai_client.py::test_off_does_not_load_prompt_or_create_sdk`, `test_smoke.py::test_ai_mode_is_off_in_tests` | `AI_MODE=cache` by default |
-| P5 | NFR-05 | No executing function; G4 | `test_governance.py::test_no_function_executes_anything`, `test_guardrails.py::test_g4_replaces_execution_language` | Final status `ready_manual` |
-| P1 | NFR-07 | Rules do not read description columns | `test_forecast.py::test_shuffled_rows_give_identical_forecasts`, `test_qa08_sqlite_shuffle.py`, `test_rules_*.py::test_rules_never_read_free_text_columns` | [Case p.7] |
-| P6 | NFR-01, 02 | Same as BR-10 | Same as BR-10 | — |
-| — | NFR-08 | `pipeline.py` · `run` | `test_pipeline.py::test_full_run_is_fast` | 0.85 seconds at rc1 (`docs/qa/QA-11.md`) |
+| Problem | Req. | UC | Feature | Test | Evidence |
+|---|---|---|---|---|---|
+| P1 | BR-01 | UC-01, 03 | `forecast.py` · `forecast_order`, `contract_money`, `payout_dates`; `contracts.py` · `fee`, `select_card_rail`; `calendar.py` · `base_date`, `grace_end` | `test_forecast.py`, `test_practice_set.py`, `test_contracts.py`, `test_calendar.py` | 50/50 practice orders; oracle `edge_cases.yaml` E01–E28; METHOD §1.2 |
+| P2, P4 | BR-02 | UC-01, 02, 04 | `linking.py` · `build_links`; `evaluate/rules_payment.py`, `rules_cod.py`, `rules_fees_books.py`, `rules_bank_cash_mkt.py` · `signals` | `test_linking.py`, `test_rules_*.py`, `test_pipeline.py::test_code_sets_match_independent_recount` | `signal_counts.yaml` |
+| P2 | BR-03 | UC-03 | `rules_cod.py` · `signals`, `undelivered_in_transit`; `classifier.py` · `build_case` | `test_slice.py::test_ord_02186_in_transit_without_action`, `test_exception_queue_page.py::test_cod_and_in_transit_cutoff`, `test_guardrails.py::test_g9_replaces_claim_and_loss_language_with_wait` | `demo_cases.yaml` ORD-02186 |
+| P2, P5 | BR-04 | UC-01 to 04 | `classifier.py` · `classify_all`; `pipeline.py` · `run`, `summarize` | `test_pipeline.py::test_every_order_has_exactly_one_primary_code`, `test_demo_cases.py` | `run_summary.json`: 0 unclassified |
+| P3 | BR-05 | UC-02, 05, 06 | `config.PRIORITY_BY_LOSS_STAGE`; `classifier.py` · `queue_sort_key`; `api.exception_queue` | `test_smoke.py::test_priority_by_loss_stage`, `test_exception_queue_page.py::test_customer_money_first` | ORD-00373 at the top of the MCH-011 queue |
+| P4, P5 | BR-06 | UC-01, 02, 04 | `recommend/actions.py` · `propose`, `balanced` | `test_demo_cases.py::test_demo_case`, `test_rules_bank_cash_mkt.py::test_team_case_transfer_ord_01319`, `test_rules_payment.py::test_ord_00373_duplicate_capture` | `demo_cases.yaml`, `team_case.yaml` |
+| P5 | BR-07 | UC-01, 02, 04, 10 | `governance/approvals.py` · `required_approvals`, `check_decision`; `api.approve`, `api.edit_draft`; `app/pages/5_Phe_duyet.py` | `test_governance.py` (`test_required_approvals_threshold`, `test_second_approver_is_a_different_checker`, `test_ord_00373_journal_needs_two_different_approvers`), `test_slice.py::test_required_approvals_threshold_is_strictly_greater` | 275 proposals needing 2 approvers |
+| P5 | BR-08 | UC-01, 09, 11 | `governance/audit.py` · `problems`; `store.py`; `api.audit_log`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_audit_problems_flags_missing_fields`, `test_slice.py::test_approve_by_name_is_ready_manual_with_one_audit_event`, `test_consent_audit_pages.py::test_audit_page_lists_and_filters` | `app/pages/6_Audit.py` |
+| P6 | BR-09 | UC-09 | `governance/consent.py` · `record`, `revoke`, `require`; `api.record_consent`, `verified_revenue_share`; `app/Home.py` · `bank_summary`; `app/pages/7_Dong_y.py` | `test_governance.py::test_verified_revenue_needs_an_active_consent`, `test_consent_audit_pages.py::test_share_locked_until_owner_consents` | "Quyền chia sẻ" (Sharing permissions) screen |
+| P6 | BR-10 | UC-04 to 07 | `governance/masking.py` · `Masker`, `find_leaks`; `ai/evidence.py` · `build_pack`; `api.require_merchant`; `app/session.py` · `require_scope` | `test_masking.py`, `test_isolation.py`, `test_evidence.py`, `test_session_scope.py`, `test_ai_client.py::test_live_blocks_pii_before_client` | `team_case.yaml` (`must_not_cite`) |
+| P7 | BR-11 | UC-08 | `analyze.py` · `merchant_kpis`; `app/pages/4_Kenh.py`; `app/channel_advice.py` · `recommendations`; `recommend/channels.py` · `recommend`; `api.channel_recommendations` | `test_channels.py`, `test_channel_page.py`, `tests/channels.test.mjs` | `vpbank_services.md`; `recommend/vpbank_catalog.yaml` |
+| P5 | BR-12 | UC-07 | `ai/client.py` · `investigate`; `ai/guardrails.py` · `check`; `ai/cache.py`; `ai/investigator.py` · `run_case` | `test_guardrails.py` (G1–G9), `test_ai_client.py`, `test_investigator.py` | `AI_DESIGN.md` §6; cache of 35 cases + 3 summaries, `make check-cache` |
+| P1, P7 | BR-13 | UC-05, 08 | `analyze.py` · `merchant_kpis`; `api.merchant_overview`; `app/pages/1_Tong_quan.py` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | "Tổng quan" (Overview) for MCH-018, MCH-011 |
+| P6 | BR-14 | — | `linking.py` · `classify_bank_lines` | `test_rules_bank_cash_mkt.py::test_owner_capital_lines_are_flagged_for_aml`, `test_bank_classification_ignores_description_and_bank_ref` | Test |
+| P5 | BR-15 | UC-07 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
+| P5 | BR-16 | UC-10 | `api.approve`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_reject_closes_the_action` | Audit includes the rejection reason |
+| P5 | BR-17 | UC-07 | `api.case_tickets`; `app/pages/3_Chi_tiet_ca.py` | `test_case_page.py` (tickets per case, PII masked, other shops blocked) | ORD-01219 MCH-001 |
+| P5 | BR-18 | UC-07 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408 |
+| P6 | BR-19 | UC-05 | `analyze.py` · `bank_signals`; `api.bank_signals`; `app/welcome/guide.js` · `bankCard` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | "Tổng quan" (Overview) for MCH-018 |
+| P5 | BR-20 | UC-10 | `followup.py` · `follow_up`, `chargeback_deadline`; `api.follow_up_cases`; `app/pages/5_Phe_duyet.py` | `test_followup.py` | "Phê duyệt" (Approvals) |
+| P1 | BR-21 | UC-05 | `ai/owner_summary.py` · `check` (S1–S6), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 demo shops |
+| — | BR-22 | — | `server.py` | `test_server.py` | `docs/openapi.json` |
+| P6 | NFR-03 | UC-07 | `config.ai_mode`; `ai/config.py` · `make_client` | `test_ai_client.py::test_off_does_not_load_prompt_or_create_sdk`, `test_smoke.py::test_ai_mode_is_off_in_tests` | `AI_MODE=cache` by default |
+| P5 | NFR-05 | UC-01, 10 | No executing function; G4 | `test_governance.py::test_no_function_executes_anything`, `test_guardrails.py::test_g4_replaces_execution_language` | Final status `ready_manual` |
+| P1 | NFR-07 | — | Rules do not read description columns | `test_forecast.py::test_shuffled_rows_give_identical_forecasts`, `test_qa08_sqlite_shuffle.py`, `test_rules_*.py::test_rules_never_read_free_text_columns` | [Case p.7] |
+| P6 | NFR-01, 02 | UC-04 to 07 | Same as BR-10 | Same as BR-10 | — |
+| — | NFR-08 | — | `pipeline.py` · `run` | `test_pipeline.py::test_full_run_is_fast` | 0.85 seconds at `v1.0.0-rc1` (`docs/qa/QA-11.md`) |
 
 ---
 
@@ -525,8 +531,10 @@ Titles of Vietnamese-language sources are translated; URLs are unchanged.
 | L20 | Doanh nhan Phap luat (Zing article) | Experts warn of risks when authorising delivery companies to collect payment on your behalf | https://doanhnhan.baophapluat.vn/chuyen-gia-canh-bao-rui-ro-khi-uy-quyen-cho-hang-giao-nhan-thu-tien-ho-7617.html | 10/09/2018 |
 | L21 | Sapo (blog) | What is COD reconciliation? Standard process, formulas and how to manage it when selling multi-channel | https://www.sapo.vn/blog/doi-soat-cod | 14/08/2026 |
 | L22 | Sapo (reposted from Tien Phong newspaper) | What worries many household businesses most today is not necessarily tax | https://www.sapo.vn/bao-chi-noi-ve-sapo/Dieu-khien-nhieu-ho-kinh-doanh-lo-nhat-hien-nay-khong-han-la-thue-a2822.html | 28/07/2026 |
+| S1 | VPBank | Fee schedule for VPBank payment acceptance services (PDF, effective 01/08/2026) | https://www.vpbank.com.vn/-/media/tin-tuc/2026/BIEU-PHI-CAC-DICH-VU-THANH-TOAN-CHAP-NHAN-THE.pdf | 24/07/2026 |
+| S3 | Doanh nhan Phap luat Viet Nam | VPBank SME: One MerchantQR code, accepting payments from accounts, cards and e-wallets | https://doanhnhan.baophapluat.vn/vpbank-sme-mot-ma-merchantqr-nhan-thanh-toan-tu-tai-khoan-the-den-vi-dien-tu.html | 04/09/2026 |
 
-Financial and VPBank sources (W1, N1, V1, T1; S1–S6) are in the `Sources` sheet of `financial_model.xlsx` and section 5 of `vpbank_services.md`.
+S1 and S3 were accessed 14/12/2026; the other VPBank pages (S2, S4–S6) are in section 5 of `docs/business/vpbank_services.md`. Sources of the financial model (W1, N1, V1, T1) are in the `Sources` sheet of `financial_model.xlsx`.
 
 ## Appendix B · Open Q&A
 

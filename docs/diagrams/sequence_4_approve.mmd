@@ -1,0 +1,34 @@
+%% 4. Duyệt đề xuất và theo dõi ca
+%% Một hoặc hai người có tên duyệt. KHÔNG có hàm "thực hiện": hệ thống không tự chuyển tiền hay sửa sổ.
+sequenceDiagram
+    autonumber
+    actor R as Người duyệt
+    participant UI as App Streamlit<br/>(app/)
+    participant API as mra.api<br/>(khóa theo một merchant)
+    participant GOV as governance<br/>.approvals
+    participant ST as results.sqlite<br/>(đề xuất, nhật ký audit)
+    participant ENG as Engine<br/>(luật cố định)
+
+    R->>UI: Mở ca, đọc đề xuất
+    UI->>API: eligible_approvers(action, MCH)
+    API-->>UI: Tên được duyệt ở bước này
+    R->>UI: Chọn tên, bấm Duyệt<br/>hoặc Từ chối (kèm lý do)
+    UI->>API: approve(action, approver, MCH,<br/>decision, comment)
+    API->>GOV: check_decision()
+    alt Sai luật: sai đội, trùng người, hoặc đã sửa nháp
+        GOV-->>API: ApprovalError
+        API-->>UI: Báo lý do, không ghi gì
+    else Từ chối
+        API->>ST: Trạng thái rejected + 1 dòng audit
+    else Phiếu 1 trên 2 (trên 1.000.000 đ, hoặc đổi sổ)
+        API->>ST: Trạng thái approved_1 + 1 dòng audit
+    else Đủ người duyệt
+        API->>ST: Trạng thái ready_manual + 1 dòng audit
+        API-->>UI: Sẵn sàng thực hiện thủ công ngoài hệ thống
+    end
+    Note over R: Tự gửi claim, hoàn tiền hoặc<br/>ghi sổ ngoài hệ thống
+    R->>UI: Mở trang Phê duyệt
+    UI->>API: follow_up_cases(MCH)
+    API->>ENG: Tính lại ca từ dữ liệu
+    ENG-->>API: Còn lệch, hoặc hết lệch
+    API-->>UI: Đang theo dõi kèm ngày kiểm lại, hoặc đã đóng

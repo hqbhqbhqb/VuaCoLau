@@ -1,4 +1,4 @@
-%% BA-10 · Business flow As-Is và To-Be (đề Phụ lục C, 8 giai đoạn order-to-cash).
+%% Business flow As-Is và To-Be (đề Phụ lục C, 8 giai đoạn order-to-cash).
 %% MVP phủ giai đoạn 3–7. Mỗi làn (subgraph) là một vai trò. AI và người duyệt nằm ở hai làn riêng.
 flowchart TB
 
@@ -28,7 +28,7 @@ flowchart TB
 
   subgraph TOBE["TO-BE · Agent đối soát, người duyệt quyết"]
     direction TB
-    subgraph T_SRC["Làn: Nguồn dữ liệu (có thỏa thuận chia sẻ dữ liệu + consent của merchant)"]
+    subgraph T_SRC["Làn: Nguồn dữ liệu (MVP: file mô phỏng của BTC; kết nối thật = Giai đoạn 2, cần thỏa thuận + consent)"]
       S0["Merchant đồng ý chia sẻ dữ liệu<br/>Ngân hàng ký thỏa thuận với từng nguồn"]
       S1["Phần mềm bán hàng<br/>KiotViet, Sapo"]
       S2["API sàn<br/>đơn, settlement, phí, khấu trừ"]
@@ -63,7 +63,7 @@ flowchart TB
     subgraph T_AUD["Làn: Audit và ngân hàng"]
       AU["Audit log: người, vai trò, thời điểm,<br/>bản ghi nguồn, trước và sau"]
       CS{"Chủ shop đã đồng ý<br/>chia sẻ doanh thu?"}
-      RM["RM xem doanh thu đã xác minh<br/>gợi ý kênh + phương án VPBank"]
+      RM["RM chỉ xem doanh thu đã xác minh"]
       NO["Khóa, không chia sẻ"]
     end
 

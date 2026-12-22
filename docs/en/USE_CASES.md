@@ -2,7 +2,7 @@
 
 Hack4Biz Season 1 · Round 2 · Topic 2 (Case by VPBank). This document is the same content as BRD §2
 (stakeholders) and §8 (use cases), issued separately as the organisers list it as its own deliverable. Each
-use case maps to requirements and tests in BRD §9 (traceability matrix). Source labels such as [Case],
+use case maps to requirements and tests in BRD §9 (traceability matrix, UC column). Source labels such as [Case],
 [Dataset] and [Assumption] are defined at the top of the BRD.
 
 ## 1. Actors
@@ -71,10 +71,10 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
   - no real buyer names in content sent to the model, logs or cache.
 
 **UC-08 · Channel suggestions and VPBank options (MCH-018, MCH-011, MCH-005)**
-- *As a shop owner or RM, I want to know which channels to keep, switch, add or drop, so money arrives faster and cheaper.*
+- *As a shop owner or accountant, I want to know which channels to keep, switch or add, so money arrives faster and cheaper.*
 - When "Kênh thanh toán" (Payment channels) is opened. Then:
   - each channel shows order count, share, effective fee, settlement speed, error rate;
-  - each suggestion has an action, a reason from KPIs, and a rank;
+  - each suggestion has an action, a reason from KPIs, and a rank; dropping a channel is left to the owner, the current rules never propose it;
   - a suggestion that names a non-VPBank service → shows the closest VPBank card, a comparison, the conditions under which VPBank is better, and a dated fee source or [Assumption]; sandbox fees are not used;
   - API error → shows an error state, and does **not** substitute an example.
 - Real example: MCH-005 #1 — 5 POS orders paid by manual transfer, 2 payments already received but not yet linked to an order → add per-order QR (VPBank MerchantQR card); SFOOD platform channel → keep, no VPBank card.

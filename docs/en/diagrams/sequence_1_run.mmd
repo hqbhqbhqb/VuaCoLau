@@ -1,0 +1,21 @@
+%% 1. Run reconciliation
+%% Function names match the code. Partners (gateways, marketplaces, carriers, banks) are SIMULATED: the organisers' read-only data.
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant UI as Streamlit app<br/>(app/)
+    participant API as mra.api<br/>(locked to one merchant)
+    participant ENG as Engine<br/>(fixed rules, no AI)
+    participant SRC as revenue_assurance.sqlite<br/>(read-only, simulated partners)
+
+    U->>UI: Choose a role and a merchant (MCH)
+    UI->>API: merchant_overview(MCH), merchant_kpis(MCH),<br/>exception_queue(MCH)
+    Note over API: require_merchant(): unknown merchant gives ScopeError
+    API->>SRC: loader.load(), once, then kept in memory
+    SRC-->>API: Orders, payments, settlements, bank statement, COD, books
+    API->>ENG: merchant_cases(MCH)
+    Note over ENG: Link the records of each order.<br/>Forecast net amount and payout date (Appendix A).<br/>Apply the rules, choose the main code, draft proposals
+    ENG-->>API: Cases: main code, exposure,<br/>owner, priority, proposals
+    API-->>UI: 4 money tiles, KPIs, exception queue
+    UI-->>U: Queue with customer money (P1) first.<br/>Money in transit is not counted as a loss
+    Note over API,SRC: make pipeline runs the same engine on all 2,400 orders<br/>and writes reports/run_summary.json

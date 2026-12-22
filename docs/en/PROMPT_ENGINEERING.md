@@ -2,15 +2,19 @@
 
 > English translation of `docs/PROMPT_ENGINEERING.md`, which is generated automatically by `make export-prompts` (`tools/export_prompt_doc.py`). When the prompts change, regenerate the Vietnamese file and update this translation.
 
-- Commit at generation time: `5776f215882ef8b36c09e2853e8e3e2df8ddac1f` (with uncommitted changes in src/mra/ai)
-- Tag: `no tag yet`
-- Prompt version `v1`, schema version `v1`
+- Submitted version: tag `v1.0.0-round2`; the full commit hash is in the submitted file `Vua Cỏ Lau_Source Code.txt`. Check the prompt files against the SHA256 values in section 3.
+- Case investigation: prompt version `v1`, schema version `v1`
+- Owner summary: prompt version `owner-v2`, schema version `v1`
 
 ## 1. Role of the AI
 
-The deterministic engine computes money, dates, candidate codes, exposure and the number of approvers. Claude only reads the PII-masked evidence pack of one case, explains it, ranks the candidates and drafts proposals. Every proposal waits for a named approver; the system does not execute anything. Design: `docs/AI_DESIGN.md`.
+The deterministic engine computes money, dates, candidate codes, exposure and the number of approvers. Claude only reads the PII-masked evidence pack of one case, explains it, ranks the candidates and drafts proposals. Every proposal waits for a named approver; the system does not execute anything. Original design: `docs/AI_DESIGN.md` (Vietnamese); this document describes the version that was built.
 
 Flow: `evidence.build_pack` → `client.investigate` (according to `AI_MODE`) → `guardrails.check` → stored in `ai_results` and `ai_cache/` → `api.ai_analysis` for the UI.
+
+**Second evidence round.** In round 1 the AI may ask for at most 2 missing evidence layers (`evidence_requests`). The app builds a second pack with those layers, only from the same merchant's data, with at most 50 records. If that pack has new records, the app makes exactly one more Claude call with the same prompt, parameters and guardrails; with no new records there is no call. There is no third round. If round 2 gives no usable result, the round 1 result is kept. Code: `investigator._round_two`, `investigator.run_case`.
+
+A second, separate Claude call writes the summary for the shop owner: see section 10.
 
 ## 2. Model and parameters (`src/mra/ai/config.py`)
 
@@ -44,6 +48,8 @@ Parameters sent (`request_options()`):
 
 Called with `client.beta.messages.parse(..., output_format=InvestigationResult)`.
 
+These are the parameters of the case investigation call. The owner summary call uses the same model, timeout, retries and fallback model, but `effort` `low` and `max_tokens` 2000 (section 10).
+
 ## 3. Prompt files
 
 | File | SHA256 |
@@ -54,13 +60,13 @@ Called with `client.beta.messages.parse(..., output_format=InvestigationResult)`
 
 Check: `shasum -a 256 src/mra/ai/prompts/*`.
 
-Cache fingerprint (`CacheIdentity`; cache key = SHA256 of the fingerprint + evidence pack):
+Cache fingerprint of the case investigation (`CacheIdentity`; cache key = SHA256 of the fingerprint + evidence pack):
 
 - `prompt_sha256`: `0679f46060fa201f16b7e3959a36d55ec102e34cee2afa721b5d27f81dc81ab4`
 - `schema_sha256`: `e5b9600a8c1740d55933d91bc58f0f8f9cd30efbe5183773aa380ea95de9bcb0`
 - `request_sha256`: `6561796cc549a228f1b1579ec3228b850d391a9b3e8e67b84ab65ce8d59bca22`
 
-Messages sent to the model: the system prompt, then each few-shot example as a user/assistant pair (normalised JSON), and finally the case's evidence pack.
+Messages sent to the model for a case investigation: the system prompt, then each few-shot example as a user/assistant pair (normalised JSON), and finally the case's evidence pack.
 
 ### `examples_v1.json`
 
@@ -480,10 +486,10 @@ Rules:
 
 Read-only evidence pack for one case and one merchant (AI_DESIGN §4).
 
-- At most 40 records per pack; the order's records and direct links come first, then the additional layers.
+- At most 40 records per pack, or 50 in the round 2 pack; the order's records and direct links come first, then the additional layers.
 - Every record must have the same `merchant_id` as the session, otherwise `build_pack` raises `ScopeError`.
 - If the pack still contains PII after masking, `build_pack` raises an error and nothing is sent to the model.
-- Pack keys: `as_of`, `merchant`, `order`, `forecast`, `records`, `rule_result`, `catalogue`, `included_layers`, `facts`.
+- Pack keys: `as_of`, `merchant`, `order`, `forecast`, `records`, `rule_result`, `catalogue`, `included_layers`, `facts`; the round 2 pack also has `round` and `requested_layers`.
 
 Fields included in the pack by record type (all other fields are dropped):
 
@@ -504,7 +510,7 @@ Fields included in the pack by record type (all other fields are dropped):
 
 ## 5. Personal data masking (`src/mra/governance/masking.py`)
 
-Mask personal data (PII) before data leaves the engine (AI-02).
+Mask personal data (PII) before data leaves the engine.
 
 Used wherever data could be exposed: the evidence pack sent to the model, logs, ``ai_cache/``, the
 ``ai_results`` table, the UI and the video [Case p.4 §6.4, p.11]; docs/AI_DESIGN.md §8.
@@ -527,9 +533,9 @@ Rules:
 - Phone numbers already masked in the data (``097***866``) are kept as is; full numbers → ``097***866``.
 
 A token is an alias so the approver and the AI see "the same person"; it is not encryption. The module only changes
-how values are displayed and makes no business decision from names or free text (03 §3.2 convention 4).
+how values are displayed and makes no business decision from names or free text.
 
-With real data, always build the masker from the master data::
+With real data, always build the masker from the master data:
 
     m = masker_for(ds, merchant_id)
     m.record(row)       # one row (dict)
@@ -881,4 +887,94 @@ Content edge cases: IN_TRANSIT/NONE may only be `wait` (G9). Insufficient ground
 
 ## 9. Eval results
 
-See `docs/ai_eval.md`.
+Measured on the case investigation call with real Claude responses; the engine is the reference.
+
+| Metric | Set used to fix the prompt (14 cases) | Independent holdout set (21 cases) |
+|---|---|---|
+| Primary code agrees with the rule | 100% (14/14) | 100% (21/21) |
+| Amount matches the rule | 100% (14/14) | 100% (21/21) |
+| G4 already-executed wording | 0 | 0 |
+| G5 PII leaks | 0 | 0 |
+| G9 waiting cases called a loss | 0 | 0 |
+| Cases handed to a person (human_review) | 2 | 2 |
+| Tokens / estimated cost | 210,957 tokens · USD 1.2107 | 323,530 tokens · USD 1.8373 |
+
+- Set used to fix the prompt: the first run passed the guardrails in only 7/14 cases. After fixing the G3 regex and the prompt, the same 14 cases were run again and reached 14/14.
+- Holdout set: one case per root cause code, never used to fix the prompt, run once with the locked prompt; 21/21 match, 0 G1–G9 violations.
+- Cost: 35 cases cost about USD 3.05, or about USD 0.087 per case.
+- Limits: the sample is small and each case was run once; agreeing with the engine does not prove a case is right where the engine's rule is still provisional. The owner summary (section 10) is not part of this eval.
+
+Case by case (Vietnamese): `docs/ai_eval.md`, `docs/ai_eval_holdout.md`.
+
+## 10. Owner summary call (`src/mra/ai/owner_summary.py`)
+
+Claude writes a few sentences for the Overview page from figures the engine has already computed. There is one call per shop, by default for the three demo shops MCH-018, MCH-011 and MCH-005 (`python -m mra.cli ai-summary --mode live`); the app only reads the cache and does not call Claude.
+
+| Parameter | Value |
+|---|---|
+| Prompt | `src/mra/ai/prompts/owner_summary_v2.md` (full text in section 3), no few-shot examples |
+| Prompt version | `owner-v2` |
+| Schema version | `v1` |
+| Model | `claude-opus-5-5` |
+| `effort` | `low` |
+| `max_tokens` | 2000 (including reasoning) |
+| Timeout, retries, fallback model | as in section 2 |
+| Cache | `ai_cache/owner_summary/` |
+
+**Input** (`facts`): one JSON of aggregate figures for exactly one shop, with no raw data rows and no customer names.
+
+- Shop: `merchant_id`, `as_of`, `order_count`, `customer_money_count`, `customer_money_vnd`, `at_risk_count`, `at_risk_vnd`, `in_transit_count`, `in_transit_vnd`, `books_to_fix_count`, `matched_count`, `unclassified_count`, `settled_sales_vnd`, `bank_sales_credits_vnd` (the last two are `null` when data is missing)
+- `top_actions` (first 3 cases in the queue), each with: `order_id`, `primary_name`, `priority`, `exposure_vnd`, `in_transit_vnd`, `days_overdue`, `next_check_date`, `needs_review`
+
+**Output**: the `OwnerSummary` schema, all three fields required (title, summary, first step):
+
+````json
+{
+  "additionalProperties": false,
+  "properties": {
+    "title_vi": {
+      "maxLength": 120,
+      "title": "Title Vi",
+      "type": "string"
+    },
+    "summary_vi": {
+      "maxLength": 700,
+      "title": "Summary Vi",
+      "type": "string"
+    },
+    "first_step_vi": {
+      "maxLength": 300,
+      "title": "First Step Vi",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title_vi",
+    "summary_vi",
+    "first_step_vi"
+  ],
+  "title": "OwnerSummary",
+  "type": "object"
+}
+````
+
+**Checks S1–S6** (function `check`), run before the result is cached and again each time the app reads it:
+
+| Code | Check |
+|---|---|
+| S1 | Every amount in the three fields appears in the input (absolute values compared) |
+| S2 | No already-executed language (regex `_EXECUTED`, section 7) |
+| S3 | No PII per the local directory (`find_leaks`) |
+| S4 | No words "mất" (lost)/"thất thoát" (leakage) (regex `_LOSS`, section 7) |
+| S5 | Any order ID mentioned must be in `top_actions` |
+| S6 | No number of approvers stated (regex `_PEOPLE`, case-insensitive) |
+
+````
+_PEOPLE = \b(?:\d+|một|hai|ba)\s*người\b
+````
+
+English gloss: `_PEOPLE` matches a number or "một" (one), "hai" (two), "ba" (three) followed by "người" (people).
+
+If the input still contains PII, nothing is sent to the model (`unsafe_input`). If any S check fails, or the model refuses, runs out of `max_tokens`, times out, breaks the schema or returns an API error, nothing is cached; the error and the cost are written to `ai_runs`.
+
+**Template fallback:** when there is no valid summary, or `AI_MODE=off`, `summary` returns `None` and the app shows pre-written sentences filled from the same figures, labelled "Lộc soạn theo mẫu từ số liệu hệ thống" (Lộc wrote this from a template using system figures). It is not presented as AI.

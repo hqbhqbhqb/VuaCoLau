@@ -1,0 +1,35 @@
+%% 3. Build the AI cache (operator only, needs an API key)
+%% The only flow that calls Claude for a case. At most two calls per case. An answer that only disagrees with the rule (G7) is kept, and the rule stays the default.
+sequenceDiagram
+    autonumber
+    actor OP as Operator
+    participant CLI as mra.cli ai
+    participant AI as mra.ai.investigator<br/>(evidence, masking, guardrails)
+    participant LLM as Claude API
+    participant C as ai_cache/
+    participant ST as results.sqlite<br/>(mra.store)
+
+    OP->>CLI: python -m mra.cli ai<br/>--cases demo --mode live
+    loop Each selected case
+        CLI->>AI: run_case(order, MCH)
+        Note over AI: build_pack(): this shop only,<br/>max 40 records, PII masked
+        AI->>LLM: Call 1: system prompt, examples,<br/>masked pack, answer schema
+        alt Valid answer
+            LLM-->>AI: InvestigationResult (JSON)
+            Note over AI: Check guardrails G1 to G9
+            AI->>C: Save the answer only if it passes
+        else Refusal, max_tokens, timeout, API error or broken JSON
+            Note over AI: Use the rule template, status human_review
+        end
+        AI->>ST: ai_runs (tokens, cost, error) and ai_results
+        opt Answer 1 asks for more evidence (max 2 layers) and the shop has new records
+            Note over AI: build_pack() again with the<br/>requested layers, max 50 records
+            AI->>LLM: Call 2, the last one: same prompt, larger pack
+            LLM-->>AI: InvestigationResult (JSON)
+            Note over AI: Same checks and fallback as call 1
+            AI->>C: Save the answer only if it passes
+            AI->>ST: ai_runs and ai_results
+        end
+        AI-->>CLI: Answer, source, estimated cost
+    end
+    CLI-->>OP: Cases with an answer,<br/>cases to review, total cost
