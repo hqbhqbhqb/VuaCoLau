@@ -1,0 +1,35 @@
+%% 3. Tạo cache AI (chỉ người vận hành, cần khóa API)
+%% Luồng duy nhất gọi Claude cho một ca. Tối đa hai lượt gọi mỗi ca. Câu trả lời chỉ bất đồng với luật (G7) vẫn được giữ, và kết luận của luật là mặc định.
+sequenceDiagram
+    autonumber
+    actor OP as Người vận hành
+    participant CLI as mra.cli ai
+    participant AI as mra.ai.investigator<br/>(bằng chứng, che PII, guardrail)
+    participant LLM as Claude API
+    participant C as ai_cache/
+    participant ST as results.sqlite<br/>(mra.store)
+
+    OP->>CLI: python -m mra.cli ai<br/>--cases demo --mode live
+    loop Từng ca đã chọn
+        CLI->>AI: run_case(order, MCH)
+        Note over AI: build_pack(): chỉ shop này,<br/>tối đa 40 bản ghi, đã che PII
+        AI->>LLM: Lượt 1: system prompt, ví dụ,<br/>gói đã che, schema trả lời
+        alt Trả lời hợp lệ
+            LLM-->>AI: InvestigationResult (JSON)
+            Note over AI: Kiểm guardrail G1 đến G9
+            AI->>C: Chỉ lưu khi đạt
+        else Từ chối, max_tokens, timeout, lỗi API hoặc JSON hỏng
+            Note over AI: Dùng mẫu của luật, status human_review
+        end
+        AI->>ST: ai_runs (token, chi phí, lỗi) và ai_results
+        opt Câu trả lời 1 xin thêm bằng chứng (tối đa 2 lớp) và shop có bản ghi mới
+            Note over AI: build_pack() lần nữa với<br/>lớp được xin, tối đa 50 bản ghi
+            AI->>LLM: Lượt 2, lượt cuối: cùng prompt, gói lớn hơn
+            LLM-->>AI: InvestigationResult (JSON)
+            Note over AI: Kiểm và fallback như lượt 1
+            AI->>C: Chỉ lưu khi đạt
+            AI->>ST: ai_runs và ai_results
+        end
+        AI-->>CLI: Kết quả, nguồn, chi phí ước tính
+    end
+    CLI-->>OP: Số ca có kết quả,<br/>số ca cần xem, tổng chi phí

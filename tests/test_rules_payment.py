@@ -15,9 +15,11 @@ Số kỳ vọng lấy từ brief DEV-08, oracle QA-01 (demo_cases.yaml) và cá
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from mra import api, loader
@@ -195,6 +197,97 @@ def test_ord_00700_cancel_not_refunded(rapi):
     expected = {"ORD-00700", "PAY-000698", "CTR-0129", "BNK-000520"}
     expected |= {f"STL-00588-00{i}" for i in range(1, 5)}
     assert expected <= set(c["evidence_ids"])
+
+
+def _with_refund(ctx, order_id, amount, status, payment_id):
+    refund = {"refund_id": "RFD-TEST", "order_id": order_id, "payment_id": payment_id,
+              "status": status, "amount_vnd": amount}
+    return replace(ctx, refunds_by_order={**ctx.refunds_by_order, order_id: (refund,)})
+
+
+def _case_of(ctx, order_id):
+    cases, _ = classifier.classify_all(ctx)
+    return cases[f"CASE-{order_id}"]
+
+
+@pytest.mark.data
+@pytest.mark.parametrize(
+    ("status", "amount", "exposure"),
+    [
+        ("completed", 931_000, 8_193),
+        ("completed", 500_000, -422_807),
+        ("processing", 931_000, -922_807),
+    ],
+)
+def test_duplicate_with_existing_refund_is_not_refunded_again(ctx, status, amount, exposure):
+    case = _case_of(_with_refund(ctx, "ORD-00373", amount, status, "PAY-000369"), "ORD-00373")
+    assert (case.primary_code, case.exposure_vnd) == ("DUPLICATE_CAPTURE", exposure)
+    assert case.needs_review and "RFD-TEST" in case.missing_evidence[0]
+    assert "RFD-TEST" in case.evidence_ids
+    assert [(a.type, a.amount_vnd) for a in case.actions] == [
+        ("book_correction", 931_000), ("claim", 8_193),
+    ]
+
+
+@pytest.mark.data
+@pytest.mark.parametrize("has_row", [True, False])
+def test_refund_line_on_the_settlement_is_not_a_gateway_fee(ds, has_row):
+    lines = ds.table("settlement_lines")
+    line = lines[lines["provider_txn_id"] == "TXN-000363"].iloc[[0]].copy()
+    line["line_id"], line["line_type"], line["amount_vnd"] = "SLN-TEST", "refund", -931_000
+    changed = build_context(
+        ds.replace(settlement_lines=pd.concat([lines, line], ignore_index=True))
+    )
+    if has_row:
+        changed = _with_refund(changed, "ORD-00373", 931_000, "completed", "PAY-000369")
+    case = _case_of(changed, "ORD-00373")
+    assert (case.exposure_vnd, case.needs_review) == (8_193, True)
+    assert ("RFD-TEST" if has_row else "SLN-TEST") in case.missing_evidence[0]
+    assert [(a.type, a.amount_vnd) for a in case.actions] == [
+        ("book_correction", 931_000), ("claim", 8_193),
+    ]
+
+
+@pytest.mark.data
+@pytest.mark.parametrize(
+    ("status", "amount", "exposure"),
+    [("processing", 923_000, -797_240), ("completed", 100_000, -697_240)],
+)
+def test_cancelled_order_with_unfinished_refund_goes_to_a_person(ctx, status, amount, exposure):
+    payment_id = ctx.links.successful_payments("ORD-00700")[0]["payment_id"]
+    case = _case_of(_with_refund(ctx, "ORD-00700", amount, status, payment_id), "ORD-00700")
+    assert (case.primary_code, case.exposure_vnd) == ("CANCEL_NOT_REFUNDED", exposure)
+    assert case.needs_review and "RFD-TEST" in case.missing_evidence[0]
+    assert [a.type for a in case.actions] == ["book_correction"]
+
+
+@pytest.mark.data
+def test_cancelled_order_fully_refunded_has_no_signal(ctx):
+    done = _with_refund(ctx, "ORD-00700", 923_000, "completed", None)
+    assert "ORD-00700" not in {s.order_id for s in rules_payment.cancel_not_refunded(done)}
+
+
+@pytest.mark.data
+@pytest.mark.parametrize(("second", "duplicated"), [(465_500, False), (465_501, True)])
+def test_split_payment_up_to_the_amount_due_is_not_a_duplicate(ds, second, duplicated):
+    payments = ds.payments.copy()
+    for txn, amount in (("TXN-000362", 465_500), ("TXN-000363", second)):
+        payments.loc[payments["provider_txn_id"] == txn, "amount_vnd"] = amount
+    found = rules_payment.duplicate_capture(build_context(ds.replace(payments=payments)))
+    assert ("ORD-00373" in {s.order_id for s in found}) is duplicated
+
+
+@pytest.mark.data
+def test_bank_credit_different_from_settlement_net_goes_to_a_person(ds, ctx):
+    (line, *_) = ctx.links.credited_lines_for_order("ORD-00049")
+    bank_id = ctx.links.settlement_bank[line["settlement_id"]]
+    bank = ds.table("bank_statement").copy()
+    bank.loc[bank["statement_line_id"] == bank_id, "amount_vnd"] = 1_000
+    short = build_context(ds.replace(bank_statement=bank))
+    cases, unclassified = classifier.classify_all(short)
+    assert "ORD-00049" in unclassified and "CASE-ORD-00049" not in cases
+    reason = classifier.needs_human_reason(short, "ORD-00049")
+    assert bank_id in reason and "1.000 đ" in reason and "123.507 đ" in reason
 
 
 @pytest.mark.oracle

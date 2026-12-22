@@ -35,9 +35,22 @@ _MONEY = re.compile(
     rf"|(?<![\w.,])(?P<suffix>{_AMOUNT})\s*{_CURRENCY}(?!\w)",
     re.IGNORECASE,
 )
+# Tiền viết tắt hoặc làm tròn ("5 triệu", "999k", "1tr5") không so được với số engine nên cấm hẳn.
+_SHORT_MONEY = re.compile(
+    r"(?<!\w)(?<![^\W\d]-)\d[\d.,]*\s*(?:k|tr|triệu|nghìn|ngàn|tỷ|tỉ)(?![^\W\d])"
+    r"|\b(?:triệu|nghìn|ngàn|tỷ|tỉ)\s+đồng\b",
+    re.IGNORECASE,
+)
+# "trả lại" chỉ tính khi nói về tiền: "khách đã trả lại hàng" là chuyện của khách, được phép.
 _EXECUTED = re.compile(
-    r"\bđã\s+(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|"
-    r"thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh)\b",
+    r"\b(?:đã|vừa)\s+(?:được\s+)?(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|"
+    r"thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh|"
+    r"trả\s+lại\s+(?:(?:số\s+)?tiền|(?:cho\s+)?khách|\d[\d.]*\s*đ))\b",
+    re.IGNORECASE,
+)
+# Lời đòi hoặc hoàn tiền trong ca còn chờ tiền về (G9); "không/chưa đề nghị đòi" là đúng.
+_CLAIM = re.compile(
+    r"(?<!không\s)(?<!chưa\s)\bđề\s+nghị\s+(?:khiếu\s+nại|đòi|truy\s+thu|hoàn)\b",
     re.IGNORECASE,
 )
 _LOSS = re.compile(r"\b(?:mất|thất\s+thoát)\b", re.IGNORECASE)
@@ -256,8 +269,13 @@ def check(
     amounts = set(
         _numbers([rule_result, evidence_pack.get("forecast"), evidence_pack.get("facts")])
     )
-    if final["exposure_vnd"] != rule_result["exposure_vnd"] or (
-        set(_money_in(unicodedata.normalize("NFC", action["draft_text_vi"]))) - amounts
+    # Phần giải thích được nhắc số của bản ghi; đề xuất thì chỉ dùng số engine đã tính.
+    known = {abs(number) for number in _numbers([rule_result, evidence_pack])}
+    if (
+        final["exposure_vnd"] != rule_result["exposure_vnd"]
+        or set(_money_in(unicodedata.normalize("NFC", action["draft_text_vi"]))) - amounts
+        or {abs(amount) for amount in _money_in(text)} - known
+        or _SHORT_MONEY.search(text)
     ):
         violations.append("G3")
         final["exposure_vnd"] = rule_result["exposure_vnd"]
@@ -280,6 +298,7 @@ def check(
         or final["status"] not in ("wait", "human_review")
         or action["next_check_date"] != rule_result.get("next_check_date")
         or _LOSS.search(text)
+        or _CLAIM.search(text)
     ):
         violations.append("G9")
     if any(code in violations for code in ("G3", "G4", "G5", "G9")):

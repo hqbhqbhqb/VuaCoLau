@@ -24,8 +24,9 @@ from ui_style import style_scrollbars
 
 from mra import api
 from mra.config import AS_OF, CHARGEBACK_RESPONSE_DAYS
-from mra.fmt import action_status, action_type, dmy, vnd
+from mra.fmt import action_status, action_type, dmy, event_label, vnd, when
 from mra.followup import deadline_text
+from mra.governance.approvals import team_label
 
 st.set_page_config(page_title="Chi tiết ca", layout="wide")
 scope = require_scope()
@@ -84,7 +85,9 @@ else:
     cols[2].write(TEAMS.get(team, team or "—"))
     overdue = case["days_overdue"]
     cols[3].metric("Quá hạn", "—" if overdue is None else f"{overdue} ngày")
-    cols[4].metric("Kiểm lại", _d(case["next_check_date"]))
+    cols[4].metric(
+        "Kiểm lại", _d((case["follow_up"] or {}).get("recheck_date") or case["next_check_date"])
+    )
     if case["secondary_codes"]:
         st.caption("Mã phụ: " + ", ".join(case["secondary_codes"]))
     if case["needs_review"]:
@@ -95,7 +98,7 @@ else:
         st.success("Đã đóng: hệ thống chạy lại không còn thấy lệch và không còn tiền phải chờ.")
     elif follow:
         st.info(
-            f"Đang theo dõi: mọi đề xuất đã đủ người duyệt. Kiểm lại ngày "
+            f"Đang theo dõi: không còn đề xuất chờ duyệt. Kiểm lại ngày "
             f"{_d(follow['recheck_date'])}. Ca vẫn mở cho đến khi tiền về đủ."
         )
     if cb := case["chargeback_deadline"]:
@@ -240,6 +243,9 @@ else:
         st.caption("Bằng chứng AI đề nghị người duyệt kiểm thêm: " + " · ".join(asked))
     for question in result["questions_for_human"]:
         st.text(question)
+    st.caption(
+        "Số người duyệt của từng việc xem ở mục Đề xuất. Số của hệ thống là số áp dụng."
+    )
 
 # ---------------------------------------------------------------------------
 # Yêu cầu hỗ trợ (ops_tickets) của các đơn trong ca
@@ -300,7 +306,10 @@ for action in case["actions"]:
         if action["draft_edited"]:
             st.caption(f"Nháp đã sửa bởi {', '.join(action['makers'])} (maker, không được duyệt)")
         for a in action["approvals"]:
-            st.caption(f"{a['decision']} bởi {a['approver']} ({a['role']}) lúc {a['created_at']}")
+            st.caption(
+                f"{event_label(a['decision'])}: {a['approver']} ({team_label(a['role'])}), "
+                f"lúc {when(a['created_at'])}"
+            )
         if action["status"] in ("proposed", "approved_1"):
             step = 1 + sum(a["decision"] == "approve" for a in action["approvals"])
             names = api.eligible_approvers(
@@ -329,7 +338,7 @@ for action in case["actions"]:
                         action["action_id"], name if name in names else "", merchant_id,
                         decision="approve" if approve else "reject", comment=comment,
                     )
-                except ValueError as exc:
+                except (ValueError, RuntimeError) as exc:  # RuntimeError: phiên khác vừa đổi
                     st.error(str(exc))
                 else:
                     st.rerun()
@@ -344,12 +353,12 @@ if events:
     st.dataframe(
         [
             {
-                "Thời điểm": e["ts"],
+                "Thời điểm": when(e["ts"]),
                 "Người": e["actor"],
-                "Vai trò": e["role"],
-                "Việc": e["event"],
-                "Trước → sau": f"{(e['before'] or {}).get('status')} → "
-                f"{(e['after'] or {}).get('status')}",
+                "Vai trò": team_label(e["role"]),
+                "Việc": event_label(e["event"]),
+                "Trước → sau": f"{action_status((e['before'] or {}).get('status') or '—')} → "
+                f"{action_status((e['after'] or {}).get('status') or '—')}",
                 "Bản ghi nguồn": ", ".join(e["source_ids"] or []),
             }
             for e in events

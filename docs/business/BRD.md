@@ -4,9 +4,8 @@ Hack4Biz Season 1 · Vòng 2 · Topic 2 (đề của VPBank)
 
 | Mục | Nội dung |
 |---|---|
-| Phiên bản | v1.0 · 19/12/2026, khớp tag `v1.0.0-rc1`; chờ Duy duyệt cuối (PO-08) |
-| Gộp task | BA-09 (§1–2), BA-11 (§5), BA-12 (§6–7), PO-07 (§8), PO-08 (§4, §9) |
-| Soạn / duyệt | Minh (BA), Duy (PO) · Bảo duyệt · Hiếu soát cột test ở §9 |
+| Phiên bản | v1.0, khớp tag `v1.0.0-round2` |
+| Soạn / soát | Minh (BA), Duy (PO) / Bảo, Hiếu (cột test ở §9) |
 | Ngày chốt dữ liệu | hết ngày 02/12/2026, giờ Việt Nam |
 
 **Nhãn nguồn.** Mỗi con số có đúng một nhãn:
@@ -15,7 +14,7 @@ Hack4Biz Season 1 · Vòng 2 · Topic 2 (đề của VPBank)
 - **[Dataset]**: số tổng hợp từ `reports/run_summary.json`. Chỉ mô tả bộ dữ liệu cuộc thi, **không** là bằng chứng thị trường.
 - **[Đề]**: đề bài Vòng 2, Phụ lục A hoặc B.
 - **[Chuyên gia VPBank 14/12]**: ý diễn giả VPBank ở Workshop #2 (`docs/business/workshop2_notes.md`); chưa phải clarifications log.
-- **[Giả định]**: đội tự đặt, có lý do. **[cần nguồn]**: chưa có số, không tự đặt.
+- **[Giả định]**: đội tự đặt, có lý do.
 
 ---
 
@@ -114,7 +113,7 @@ Bảng này là gốc của truy vết ở §9.
 
 ### 3.2 As-Is và To-Be
 
-MVP phủ giai đoạn 3–7; giai đoạn 1–2 cấp dữ liệu mô phỏng; giai đoạn 8 ở lộ trình [Đề tr.9]. Sơ đồ chi tiết ở deliverable Business Flow (BA-10).
+MVP phủ giai đoạn 3–7; giai đoạn 1–2 cấp dữ liệu mô phỏng; giai đoạn 8 ở lộ trình [Đề tr.9]. Sơ đồ chi tiết ở deliverable Business Flow.
 
 | Giai đoạn | As-Is | To-Be | AI | Người |
 |---|---|---|---|---|
@@ -147,7 +146,7 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 
 ### 4.1 Yêu cầu chức năng
 
-"Đã có" = có code và test trên `main` ngày 19/12/2026 (tag `v1.0.0-rc1`).
+"Đã có" = có code và test trong tag `v1.0.0-round2`; #n là pull request trong repo.
 
 | ID | Yêu cầu | Ưu tiên | Vấn đề | Trạng thái |
 |---|---|---|---|---|
@@ -158,34 +157,34 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 | BR-05 | Tiền của khách xếp đầu hàng đợi | Must | P3 | Đã có |
 | BR-06 | Mỗi ngoại lệ có hành động tương xứng, người nhận, bằng chứng, ngày kiểm lại | Must | P4, P5 | Đã có |
 | BR-07 | Duyệt có tên; người thứ hai khi > 1.000.000 đ hoặc sửa sổ; người sửa nháp không được duyệt | Must | P5 | Đã có |
-| BR-08 | Audit nối phát hiện, hành động với bản ghi nguồn và người duyệt | Must | P5 | Đã có: màn Chi tiết ca + màn Nhật ký `6_Audit.py` (UI-06, #54) |
-| BR-09 | Ghi đồng ý của chủ shop trước khi dùng doanh thu đã xác minh | Must | P6 | Đã có: API, màn RM, màn Quyền chia sẻ `7_Dong_y.py` cho chủ shop (UI-06, #54) |
+| BR-08 | Audit nối phát hiện, hành động với bản ghi nguồn và người duyệt | Must | P5 | Đã có: màn Chi tiết ca + màn Nhật ký `6_Audit.py` (#54) |
+| BR-09 | Ghi đồng ý của chủ shop trước khi dùng doanh thu đã xác minh | Must | P6 | Đã có: API, màn RM, màn Quyền chia sẻ `7_Dong_y.py` cho chủ shop (#54) |
 | BR-10 | Che PII trong prompt, log, cache, video; cô lập theo merchant | Must | P6 | Đã có |
-| BR-11 | Gợi ý kênh (giữ / đổi / thêm / bỏ) kèm phương án VPBank | Must | P7 | Đã có: đề xuất tính từ số liệu của shop (REC-01, #55) |
+| BR-11 | Gợi ý kênh (giữ / đổi / thêm) kèm phương án VPBank. Bỏ kênh do chủ shop tự quyết; luật hiện tại không bao giờ đề xuất | Must | P7 | Đã có: đề xuất tính từ số liệu của shop (#55) |
 | BR-12 | AI giải thích, soạn nháp có guardrail; mẫu dự phòng khi AI lỗi | Must | P5 | Đã có |
 | BR-13 | KPI theo merchant × kênh: tỷ lệ khớp, khấu trừ, phí hiệu dụng, tốc độ về tiền, chênh lệch chưa xử lý, exposure, tuổi nợ; tách tiền không phải doanh thu | Must | P1, P7 | Đã có |
 | BR-14 | Phân loại dòng sao kê không phải doanh thu; cờ AML cho góp vốn | Should | P6 | Đã có |
 | BR-15 | Theo dõi hạn phản hồi chargeback | Should | P5 | Đã có (số ngày là [Giả định]) |
 | BR-16 | Bắt buộc ghi lý do khi từ chối | Should | P5 | Đã có (#54) |
-| BR-17 | Hiện ticket vận hành liên quan trên Chi tiết ca, nhắc không tạo yêu cầu đòi tiền trùng (EXT-03) | Could | P5 | Đã có (#73) |
-| BR-18 | AI xin thêm tối đa 2 lớp bằng chứng của đúng cửa hàng, chạy thêm một lượt (EXT-01) | Could | P5 | Đã có (#74) |
-| BR-19 | Thẻ "Tín hiệu cho ngân hàng" trên Tổng quan, chỉ chia sẻ khi chủ shop đồng ý (EXT-05) | Could | P6 | Đã có (#75) |
-| BR-20 | Theo dõi ca sau duyệt đến khi engine hết thấy lệch; hạn khiếu nại tranh chấp thẻ trên ca (EXT-04) | Could | P5 | Đã có (#76) |
-| BR-21 | AI tóm tắt cho chủ shop, kiểm số tiền, mã đơn, từ ngữ trước khi hiện (EXT-06) | Could | P1 | Đã có (#78) |
-| BR-22 | Lớp HTTP (FastAPI) bọc `mra.api` cho tích hợp sau này (EXT-02) | Could | — | Đã có (#77, #79) |
+| BR-17 | Hiện ticket vận hành liên quan trên Chi tiết ca, nhắc không tạo yêu cầu đòi tiền trùng | Could | P5 | Đã có (#73) |
+| BR-18 | AI xin thêm tối đa 2 lớp bằng chứng của đúng cửa hàng, chạy thêm một lượt | Could | P5 | Đã có (#74), mới kiểm bằng test: trên bộ dữ liệu được cấp, gói lượt 1 đã có đủ bản ghi liên quan nên lượt 2 không chạy lần nào |
+| BR-19 | Thẻ "Tín hiệu cho ngân hàng" trên Tổng quan, chỉ chia sẻ khi chủ shop đồng ý | Could | P6 | Đã có (#75) |
+| BR-20 | Theo dõi ca sau duyệt đến khi engine hết thấy lệch; hạn khiếu nại tranh chấp thẻ trên ca | Could | P5 | Đã có (#76) |
+| BR-21 | AI tóm tắt cho chủ shop, kiểm số tiền, mã đơn, từ ngữ trước khi hiện | Could | P1 | Đã có (#78) |
+| BR-22 | Lớp HTTP (FastAPI) bọc `mra.api` cho tích hợp sau này | Could | — | Đã có (#77, #79) |
 
 ### 4.2 Yêu cầu phi chức năng
 
 | ID | Yêu cầu |
 |---|---|
 | NFR-01 · Cô lập merchant | Mọi hàm `api` nhận `merchant_id`; sai merchant → `ScopeError`. Bản ghi merchant khác không vào màn hình, gói bằng chứng, đề xuất. Không đổi phạm vi phiên qua URL |
-| NFR-02 · Che PII | Tên, số điện thoại, email người mua và số tài khoản thành token ổn định theo merchant trước khi gửi model, ghi log, cache. Tên thật chỉ hiện ở giao diện cho người có quyền |
+| NFR-02 · Che PII | Tên, số điện thoại, email người mua và số tài khoản thành token ổn định theo merchant trước khi gửi model, ghi log, cache. Ghi chú duyệt được che trước khi lưu (email và dãy từ 9 chữ số thành `[đã ẩn]`). Tên thật chỉ hiện ở giao diện cho người có quyền |
 | NFR-03 · AI_MODE | `live` / `cache` / `off`, mặc định `cache`. Chỉ `live` gọi mạng. Tiền và ngày không phụ thuộc AI |
 | NFR-04 · Audit | Duyệt, từ chối, sửa nháp, ghi/thu hồi đồng ý, chia sẻ doanh thu đều ghi một dòng: người, thời điểm, mã ca, mã bản ghi nguồn |
 | NFR-05 · Không thực thi | Không hàm nào chuyển tiền, gửi claim, ghi sổ. Ngôn từ "đã hoàn", "đã gửi"… trong nháp AI bị thay (G4) |
 | NFR-06 · Tiền nguyên | Mọi số tiền là `int` VND; làm tròn phí nửa lên; từ chối số thực |
 | NFR-07 · Tái lập | Đổi thứ tự dòng không đổi kết quả. Quy tắc không dựa vào nội dung mô tả, mã định danh hay thứ tự dòng [Đề tr.7] |
-| NFR-08 · Hiệu năng | 2.400 đơn dưới 60 giây (đo tại rc1: 0,85 giây trên macOS; 2,7–4,7 giây trên Windows, QA-10) |
+| NFR-08 · Hiệu năng | 2.400 đơn dưới 60 giây (đo được: 0,85 giây trên macOS tại `v1.0.0-rc1`, `docs/qa/QA-11.md`; 2,7–4,7 giây trên Windows ở lượt chạy trước đó, `docs/qa/QA-10.md`) |
 | NFR-09 · Phiên bản | `run_summary.json` ghi commit hash; video quay từ đúng tag nộp |
 | NFR-10 · Dữ liệu mật | Không commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
@@ -193,7 +192,7 @@ AI lỗi, bị chặn hoặc bất đồng với engine → giữ kết luận e
 
 ## 5. Quy tắc và tham số
 
-Giá trị lấy đúng từ `src/mra/config.py` và `docs/METHOD.md` §2 ngày 18/12/2026. Đổi tham số thì sửa `config.py`, METHOD §2 và mục này cùng lúc. Nhãn [Dataset] ở đây chỉ dùng cho engine, không phải số thị trường.
+Giá trị lấy đúng từ `src/mra/config.py`, `src/mra/recommend/channels.py` và `docs/METHOD.md` §2 trong tag `v1.0.0-round2`. Nhãn [Dataset] ở đây chỉ dùng cho engine, không phải số thị trường.
 
 ### 5.1 Quy tắc hợp đồng và ngày payout (METHOD §1)
 
@@ -221,7 +220,7 @@ Giá trị lấy đúng từ `src/mra/config.py` và `docs/METHOD.md` §2 ngày 
 | `GRACE_BUSINESS_DAYS` | 1 ngày làm việc | `sla_policies.grace_business_days` bằng 1 ở mọi dòng | [Đề] |
 | `COD_SLA_BUSINESS_DAYS` | 7 ngày làm việc, từ giờ đặt đơn | Phụ lục A | [Đề] |
 | `sla_business_days`, `cutoff_hour` | theo từng hợp đồng (tiền mặt: SLA 0, giờ chốt 24) | Bảng hợp đồng; giờ chốt 24 không đẩy ngày | [Đề] |
-| `SUCCESS_STATUSES` | `success`, `collected_by_carrier` | Tài liệu kỹ thuật 03 §4 | [Đề] |
+| `SUCCESS_STATUSES` | `success`, `collected_by_carrier` | Chỉ hai trạng thái này nghĩa là đã thu được tiền của người mua | [Đề] |
 | Làm tròn phí | nửa lên, số nguyên VND | Phụ lục A; khớp 50/50 đơn luyện tập | [Đề] |
 
 ### 5.3 Duyệt và ưu tiên
@@ -229,19 +228,23 @@ Giá trị lấy đúng từ `src/mra/config.py` và `docs/METHOD.md` §2 ngày 
 | Tham số | Giá trị | Lý do / nguồn | Nhãn |
 |---|---|---|---|
 | `APPROVAL_THRESHOLD_VND` | 1.000.000 đ, so **lớn hơn hẳn** | > 1.000.000 đ hoặc sửa sổ → 2 người; đúng 1.000.000 đ vẫn 1 người. Chỉ áp khi có đề xuất: IN_TRANSIT trên 1 triệu vẫn chỉ chờ | [Đề] |
-| Ai được duyệt | Người 1 thuộc đội owner; người 2 là chủ shop, kế toán trưởng hoặc kế toán dịch vụ; người sửa nháp không được duyệt; sửa nháp làm phiếu cũ hết hiệu lực | 03 §5.5; TẠM-8 | [Giả định] |
+| Ai được duyệt | Người 1 thuộc đội owner; người 2 là chủ shop, kế toán trưởng hoặc kế toán dịch vụ; người sửa nháp không được duyệt; sửa nháp làm phiếu cũ hết hiệu lực | Chống một người tự đề xuất, tự duyệt | [Giả định] |
 | `PRIORITY_BY_LOSS_STAGE` | excess → P1 (tiền của khách); realized, at_risk → P2; unapplied, allocation → P3; accounting → P4; in_transit → P5; none → P6 | Cột `loss_stage` của `root_causes.csv`; shop đang giữ tiền không phải của mình nên xử lý trước | [Đề] |
 | `CODE_PRECEDENCE` | 22 mã thứ tự cố định, DUPLICATE_CAPTURE đầu, NONE cuối | Phá hòa khi một đơn có nhiều tín hiệu | [Đề] |
 | Hàng đợi mặc định | bỏ IN_TRANSIT và NONE | Kế toán chỉ thấy ca cần làm | [Giả định] |
 
-### 5.4 Khớp tiền và tranh chấp
+### 5.4 Khớp tiền, tranh chấp, theo dõi và gợi ý kênh
 
 | Tham số | Giá trị | Lý do / nguồn | Nhãn |
 |---|---|---|---|
 | `TRANSFER_MATCH_WINDOW_BD` | 3 ngày làm việc từ ngày đặt đơn | Cùng merchant, đúng số phải trả, trong cửa sổ. 1 ứng viên → đề xuất cấn công nợ; nhiều ứng viên → người chọn. Chưa có số đo thời gian báo có thực tế | [Giả định] |
 | `CHARGEBACK_FEE_VND` | 100.000 đ | Mẫu SAMPLE-16; 15 dòng ghi nợ đều khớp đúng 1 payment thẻ theo quy tắc này | [Dataset] |
-| `CHARGEBACK_RESPONSE_DAYS` | 7 ngày lịch từ ngày bị ghi nợ | Mức thận trọng (GĐ-8). **Chưa có nguồn có ngày**; UI ghi nhãn giả định | [Giả định] |
-| Thẻ không khớp tuyến | CARD_DOM làm số tham chiếu, net trống, `needs_review` | Dữ liệu không ghi tuyến (TẠM-4) | [Giả định] |
+| `CHARGEBACK_RESPONSE_DAYS` | 7 ngày lịch từ ngày bị ghi nợ | Mức thận trọng. **Chưa có nguồn có ngày**; UI ghi nhãn giả định | [Giả định] |
+| Thẻ không khớp tuyến | CARD_DOM làm số tham chiếu, net trống, `needs_review` | Dữ liệu không ghi tuyến | [Giả định] |
+| `CHARGEBACK_WARN_DAYS` | 3 ngày lịch | Cảnh báo "sắp hết hạn" khi còn từ 3 ngày trở xuống: gom hóa đơn, bằng chứng giao hàng, log giao dịch mất vài ngày; 3 ngày bằng khoảng nửa cửa sổ 7 ngày | [Giả định] |
+| `FOLLOW_UP_BUSINESS_DAYS` | 7 ngày làm việc cho đòi tiền, thu thêm, hoàn tiền; 1 cho sửa sổ, kiểm tra, chờ | Dùng khi engine không hẹn ngày kiểm lại. 7 = SLA dài nhất của Phụ lục A (COD), vì bên kia phải xử lý trước; 1 = việc nội bộ, cùng nhịp ân hạn | [Giả định] |
+| `COD_SHARE_MIN` | 20% số đơn của kênh | Từ 1/5 số đơn là COD, hoặc có khoản COD quá hạn, thì đáng thử QR trả trước | [Giả định] |
+| Số lỗi cổng để gợi ý "đổi" | từ 2 lỗi trong một kênh | Lỗi lặp lại thì nên so cổng khác; mới một lỗi thì xử lý ca đó trước và giữ kênh | [Giả định] |
 
 ### 5.5 AI
 
@@ -257,7 +260,7 @@ Giá trị lấy đúng từ `src/mra/config.py` và `docs/METHOD.md` §2 ngày 
 | Thời gian mô hình | 3 năm sau go-live | 3 năm | [Đề] |
 | Chiết khấu | 12%/năm | 12% | [Đề] |
 | Giờ mỗi FTE | 1.760 giờ/năm | 1.760 | [Đề] |
-| Adoption | Năm 1: 20%, năm 2: 50%, năm 3: 80% | Theo năm (B04, B07, B08), giống nhau ở cả 3 kịch bản (BA-08 sửa) | [Đề] |
+| Adoption | Năm 1: 20%, năm 2: 50%, năm 3: 80% | Theo năm (B04, B07, B08), giống nhau ở cả 3 kịch bản | [Đề] |
 | Đối soát hôm nay | khoảng 6 giờ/merchant/tuần | 6 giờ; trần 312 giờ/năm; giờ tiết kiệm ≤ 312 × (1 − phút dùng app ÷ phút làm tay) | [Đề] |
 
 Chưa đổi giá trị mặc định nào của Phụ lục B.
@@ -285,8 +288,8 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 
 | Giả định | Lý do |
 |---|---|
-| Payment `partial`/`held`: forecast để trống net và ngày; evaluate dùng lịch tham chiếu nội bộ có nhãn | Theo tập luyện tập; Q01–Q02 chờ BTC |
-| ORDER_MAPPING_ERROR: một ca cho cả cặp đơn (D-07) | Gói dữ liệu không có ví dụ mẫu (Q04) |
+| Payment `partial`/`held`: forecast để trống net và ngày; evaluate dùng lịch tham chiếu nội bộ có nhãn | Theo tập luyện tập, vốn để trống (Q01–Q02, Phụ lục B) |
+| ORDER_MAPPING_ERROR: một ca cho cả cặp đơn | Gói dữ liệu không có ví dụ mẫu (Q04) |
 | Thu trùng: hoàn trọn số gộp lần thu sau; đòi phí trùng riêng với cổng | Q10 |
 | Phí và thời gian tiền về VPBank: nguồn công khai có ngày; thiếu thì [Giả định]; không dùng phí sandbox | [Đề tr.4 §6.3]; Q13 |
 | POS, SoftPOS, EcomPay tiền về T+1 ngày làm việc | Không trang VPBank nào nêu thời gian ghi có (`vpbank_services.md` §3) |
@@ -333,11 +336,11 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | Vi phạm PII trong gói 4 ca demo | 0 | Test xanh | `test_evidence.py`, `test_masking.py` |
 | Đồng thuận AI–engine | Báo cáo được | 14/14 ca eval khớp mã chính và số tiền; 0 vi phạm G4/G5/G9; 2 ca chuyển người xem. Lượt đầu 7/14 bị guardrail chặn, đã sửa prompt (bộ 14 ca cũng là bộ dùng để sửa, mẫu nhỏ) | `docs/ai_eval.md` (Claude Opus 5.5, 19/12/2026) |
 | Đồng thuận AI–engine, kiểm độc lập | Báo cáo được | 21/21 ca chưa từng dùng để sửa prompt (mỗi mã gốc 1 ca) khớp mã chính và số tiền; 0 vi phạm G1–G9; 2 ca chuyển người xem; chạy 1 lần với prompt đã khóa hash | `docs/ai_eval_holdout.md` (19/12/2026) |
-| Thời gian một ca khi dùng app | ≤ 5 phút | [Giả định], chờ bấm giờ khi quay demo | `financial_model.xlsx` A01 |
+| Thời gian một ca khi dùng app | ≤ 5 phút | [Giả định], chưa đo trong MVP | `financial_model.xlsx` A01 |
 
 ### 7.2 Lợi ích tài chính (phiếu A, ROI 7 bước)
 
-**Trạng thái:** `financial_model.xlsx` v1 (BA-08) đủ sheet `Inputs`, `CapEx`, `OpEx`, `FTE`, `Benefit`, `Results`; mọi ô kết quả là công thức. Tóm tắt và giả định: `docs/business/financial_model.md`; lý do sửa `Inputs`: sheet `Ghi_chu`.
+**Mô hình:** `financial_model.xlsx` có các sheet `Inputs`, `CapEx`, `OpEx`, `FTE`, `Benefit`, `Results`; mọi ô kết quả là công thức. Nguồn và lý do của các tham số ở hai cột cuối của `Inputs`; tóm tắt ở `docs/business/financial_model.md`.
 
 | Bước | Công thức | Thấp / Cơ sở / Cao | Nhãn |
 |---|---|---|---|
@@ -347,9 +350,9 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | 4. Giờ tiết kiệm/merchant/năm | MIN(bước 2 × bước 3 ÷ 60 × 12; 312 × (1 − phút dùng app ÷ phút làm tay)) | 224 / 277 / 286 giờ (Cơ sở, Cao bị chặn trần) | [Đề] + công thức, `FTE` F06 |
 | 5. Tiền tiết kiệm | bước 4 × lương giờ kế toán | Lương tháng 7.001.293 / 12.173.819 / 17.346.345 đ → lương giờ ≈ 47.736 / 83.003 / 118.271 đ (× 12 ÷ 1.760) | [Thị trường] WageIndicator 2026 (W1, truy cập 16/12/2026) |
 | 6. Tiền được giữ lại | exposure dương ÷ số merchant ÷ kỳ dữ liệu (3,06 tháng) × 12 × tỷ lệ thu hồi | 62.569.719 ÷ 40 ≈ 1,56 triệu đ/merchant trong kỳ dữ liệu ≈ 511.603 đ/tháng; thu hồi 50 / 70 / 90% → 3,07 / 4,30 / 5,53 triệu đ/merchant/năm (`Benefit` L04–L05) | [Dataset]; [Giả định] A03 |
-| 7. Quy mô VPBank | (bước 5 + bước 6) × merchant mục tiêu × adoption | Nháp: 2.000 merchant dùng giải pháp thanh toán VPBank năm 2025 (V1, 03/07/2026); adoption 20 / 50 / 80% | [Thị trường], **nháp chờ chốt** |
+| 7. Quy mô VPBank | (bước 5 + bước 6) × merchant mục tiêu × adoption | 2.000 merchant (đội chọn, `Inputs` S01): VPBank công bố hơn 2.000 đơn vị dùng giải pháp thanh toán năm 2025 (V1, 03/07/2026); adoption 20 / 50 / 80% | [Thị trường] |
 
-**BA-08 đã xử lý:**
+**Lựa chọn khi lập mô hình:**
 
 1. **Kỳ dữ liệu** D07 = 93 ngày ≈ 3,06 tháng (01/09–02/12/2026) [Đề tr.2 §4].
 2. **Trần 312 giờ.** Công thức gốc ra 718 giờ ở kịch bản cơ sở vì tỷ lệ ngoại lệ lấy từ dataset (đề ghi dataset cố ý nhiều ngoại lệ hơn thực tế). Áp trần: giờ tiết kiệm ≤ 312 × (1 − 5 ÷ phút làm tay), vì mỗi ca vẫn còn 5 phút người xem.
@@ -364,17 +367,20 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | NPV (12%, 3 năm) · ROI 3 năm | 16.242 triệu đ · 127% | 50.566 triệu đ · 461% | 79.767 triệu đ · 809% |
 | Hoàn vốn sau go-live | 1,3 năm | 0,35 năm | 0,13 năm |
 
-Nguồn: `financial_model.xlsx` sheet `Results`. CapEx và OpEx là [Giả định] của đội (Inputs A04–A14, có lý do từng dòng; chi phí Claude ước theo token ở AI_DESIGN §10: 0,042 / 0,057 / 0,072 USD mỗi ca). Số đo thật khi chạy 35 ca eval với Claude Opus 5.5 là khoảng 0,087 USD mỗi ca (`docs/ai_eval.md`), cao hơn giả định. Thay số đo này vào mô hình thì chi phí AI 3 năm tăng 654 / 2.617 / 7.851 triệu đ, NPV còn 15.742 / 48.565 / 73.765 triệu đ (giảm 3–8%), ROI còn 119% / 376% / 466%. Kết luận đầu tư không đổi. Lợi ích chưa gồm giá trị cho VPBank (CASA, phí, cho vay; để 0 vì chưa có nguồn). Kịch bản Thấp vẫn hòa vốn khi có từ 888 merchant mục tiêu (trên 2.000).
+Nguồn: `financial_model.xlsx` sheet `Results`. CapEx và OpEx là [Giả định] của đội (Inputs A04–A14, có lý do từng dòng; chi phí Claude ước theo token ở AI_DESIGN §10: 0,072 / 0,057 / 0,042 USD mỗi ca, Thấp / Cơ sở / Cao). Số đo thật khi chạy 35 ca eval với Claude Opus 5.5 là khoảng 0,087 USD mỗi ca (`docs/ai_eval.md`), cao hơn giả định. Thay số đo này vào mô hình thì chi phí AI 3 năm tăng 654 / 2.617 / 7.851 triệu đ, NPV còn 15.742 / 48.565 / 73.765 triệu đ (giảm 3–8%), ROI còn 119% / 376% / 466%. Kết luận đầu tư không đổi. Kịch bản Thấp vẫn hòa vốn khi có từ 888 merchant mục tiêu (trên 2.000).
 
-Số cuối phải giống nhau ở BRD, deck và model (BA-13).
+**Cách đọc ROI:**
+
+- **Ai hưởng, ai trả.** ROI so lợi ích của merchant với chi phí của dự án. Ở kịch bản Cơ sở, khoảng 84% lợi ích là thời gian của chủ shop tính theo lương kế toán; phần còn lại là tiền được giữ lại. Dự án chịu mọi chi phí. Thu nhập của VPBank (CASA, phí, cho vay) để bằng 0 vì chưa có nguồn. Khoảng 5,3 triệu đ thu nhập ngân hàng mỗi merchant hoạt động mỗi năm là đủ bù mọi chi phí của kịch bản Cơ sở ở mức chiết khấu 12%; đây là thu nhập, không phải số dư CASA.
+- **Đầu vào mô phỏng.** Tỷ lệ 15% đơn có vấn đề và 1,56 triệu đ lấy từ dữ liệu mô phỏng, dày lỗi hơn thực tế; không phải bằng chứng về merchant thật. Nếu không thu hồi được đồng nào, ROI 3 năm vẫn là 77% / 373% / 681%.
 
 ### 7.3 Giá trị cho VPBank (phiếu B)
 
 Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên gia VPBank 14/12].
 
-1. **Tiền gửi (CASA).** Tiền bán hàng về tài khoản VPBank nhanh và đủ. Cả MerchantQR, POS/SmartPOS, SoftPOS, EcomPay đều đưa tiền về tài khoản VPBank (`vpbank_services.md`). Mức CASA tăng thêm: [cần nguồn].
+1. **Tiền gửi (CASA).** Tiền bán hàng về tài khoản VPBank nhanh và đủ. Cả MerchantQR, POS/SmartPOS, SoftPOS, EcomPay đều đưa tiền về tài khoản VPBank (`vpbank_services.md`). Mức CASA tăng thêm chưa lượng hóa, để 0 trong mô hình.
 2. **Cho vay.** Doanh thu đã đối soát, có đồng ý, là căn cứ xét hạn mức. MVP chỉ mô phỏng; thuộc lộ trình.
-3. **Bán chéo.** Gợi ý MerchantQR / POS / SoftPOS khi giúp tiền về nhanh hơn hoặc rẻ hơn. Ví dụ VietQR Pay 0,3% chưa VAT (biểu phí VPBank hiệu lực 01/08/2026), tiền về "gần như theo thời gian thực" (báo 04/09/2026) (`vpbank_services.md` S1, S3).
+3. **Bán chéo.** Gợi ý MerchantQR / POS / SoftPOS khi giúp tiền về nhanh hơn hoặc rẻ hơn. Ví dụ VietQR Pay 0,3% chưa VAT (biểu phí VPBank hiệu lực 01/08/2026), tiền về "gần như theo thời gian thực" (báo 04/09/2026) (S1, S3 ở Phụ lục A).
 
 ---
 
@@ -431,10 +437,10 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
   - không có tên thật người mua trong nội dung gửi model, log, cache.
 
 **UC-08 · Gợi ý kênh và phương án VPBank (MCH-018, MCH-011, MCH-005)**
-- *Là chủ shop hoặc RM, tôi muốn biết nên giữ, đổi, thêm hay bỏ kênh nào, để tiền về nhanh và rẻ hơn.*
+- *Là chủ shop hoặc kế toán, tôi muốn biết nên giữ, đổi hay thêm kênh nào, để tiền về nhanh và rẻ hơn.*
 - When mở Kênh thanh toán. Then:
   - mỗi kênh có số đơn, tỷ trọng, phí hiệu dụng, tốc độ về tiền, tỷ lệ lỗi;
-  - mỗi gợi ý có hành động, lý do từ KPI, thứ hạng;
+  - mỗi gợi ý có hành động, lý do từ KPI, thứ hạng; bỏ kênh do chủ shop tự quyết, luật hiện tại không bao giờ đề xuất;
   - gợi ý gọi tên dịch vụ không phải VPBank → có thẻ VPBank gần nhất, so sánh, điều kiện để VPBank tốt hơn, nguồn phí có ngày hoặc [Giả định]; không dùng phí sandbox;
   - API lỗi → hiện trạng thái lỗi, **không** thay bằng ví dụ.
 - Ví dụ thật: MCH-005 #1 — 5 đơn POS trả chuyển khoản tay, 2 khoản tiền đã về chưa gắn được vào đơn → thêm QR theo từng đơn (thẻ VPBank MerchantQR); kênh sàn SFOOD → giữ, không thẻ VPBank.
@@ -453,6 +459,7 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
 - Given đề xuất sửa sổ hoặc > 1.000.000 đ. Then:
   - người bước 1 thuộc đội owner; người bước 2 khác người bước 1 và khác người sửa nháp; sửa nháp làm phiếu cũ hết hiệu lực;
   - đúng 1.000.000 đ, không sửa sổ → 1 người;
+  - ca thanh toán một phần có hai đề xuất thay thế nhau (thu nốt, hoặc giảm công nợ): một đề xuất đã có phiếu duyệt thì đề xuất kia chỉ từ chối được;
   - (BR-16) Từ chối khi ô lý do trống → không ghi audit, hiện "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì".
 
 **UC-11 · Tra nhật ký audit**
@@ -463,37 +470,37 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
 
 ## 9. Bảng truy vết
 
-Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm trên `main`) → test → bằng chứng. Mốc thời gian video điền khi có VID-02.
+Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm) → test → bằng chứng. Cột UC ghi use case (§8) có luồng hoặc màn hình mà yêu cầu phục vụ; "—" là yêu cầu có test nhưng không có use case riêng.
 
-| Vấn đề | Yêu cầu | Tính năng | Test | Bằng chứng |
-|---|---|---|---|---|
-| P1 | BR-01 | `forecast.py` · `forecast_order`, `contract_money`, `payout_dates`; `contracts.py` · `fee`, `select_card_rail`; `calendar.py` · `base_date`, `grace_end` | `test_forecast.py`, `test_practice_set.py`, `test_contracts.py`, `test_calendar.py` | 50/50 đơn luyện tập; oracle `edge_cases.yaml` E01–E28; METHOD §1.2 |
-| P2, P4 | BR-02 | `linking.py` · `build_links`; `evaluate/rules_payment.py`, `rules_cod.py`, `rules_fees_books.py`, `rules_bank_cash_mkt.py` · `signals` | `test_linking.py`, `test_rules_*.py`, `test_pipeline.py::test_code_sets_match_independent_recount` | `signal_counts.yaml` |
-| P2 | BR-03 | `rules_cod.py` · `signals`, `undelivered_in_transit`; `classifier.py` · `build_case` | `test_slice.py::test_ord_02186_in_transit_without_action`, `test_exception_queue_page.py::test_cod_and_in_transit_cutoff`, `test_guardrails.py::test_g9_replaces_claim_and_loss_language_with_wait` | `demo_cases.yaml` ORD-02186 |
-| P2, P5 | BR-04 | `classifier.py` · `classify_all`; `pipeline.py` · `run`, `summarize` | `test_pipeline.py::test_every_order_has_exactly_one_primary_code`, `test_demo_cases.py` | `run_summary.json`: 0 chưa phân loại |
-| P3 | BR-05 | `config.PRIORITY_BY_LOSS_STAGE`; `classifier.py` · `queue_sort_key`; `api.exception_queue` | `test_smoke.py::test_priority_by_loss_stage`, `test_exception_queue_page.py::test_customer_money_first` | ORD-00373 đầu hàng đợi MCH-011 |
-| P4, P5 | BR-06 | `recommend/actions.py` · `propose`, `balanced` | `test_demo_cases.py::test_demo_case`, `test_rules_bank_cash_mkt.py::test_team_case_transfer_ord_01319`, `test_rules_payment.py::test_ord_00373_duplicate_capture` | `demo_cases.yaml`, `team_case.yaml` |
-| P5 | BR-07 | `governance/approvals.py` · `required_approvals`, `check_decision`; `api.approve`, `api.edit_draft`; `app/pages/5_Phe_duyet.py` | `test_governance.py` (`test_required_approvals_threshold`, `test_second_approver_is_a_different_checker`, `test_ord_00373_journal_needs_two_different_approvers`), `test_slice.py::test_required_approvals_threshold_is_strictly_greater` | 275 đề xuất 2 người |
-| P5 | BR-08 | `governance/audit.py` · `problems`; `store.py`; `api.audit_log`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_audit_problems_flags_missing_fields`, `test_slice.py::test_approve_by_name_is_ready_manual_with_one_audit_event`, `test_consent_audit_pages.py::test_audit_page_lists_and_filters` | `app/pages/6_Audit.py` |
-| P6 | BR-09 | `governance/consent.py` · `record`, `revoke`, `require`; `api.record_consent`, `verified_revenue_share`; `app/Home.py` · `bank_summary`; `app/pages/7_Dong_y.py` | `test_governance.py::test_verified_revenue_needs_an_active_consent`, `test_consent_audit_pages.py::test_share_locked_until_owner_consents` | Màn Chia sẻ ngân hàng |
-| P6 | BR-10 | `governance/masking.py` · `Masker`, `find_leaks`; `ai/evidence.py` · `build_pack`; `api.require_merchant`; `app/session.py` · `require_scope` | `test_masking.py`, `test_isolation.py`, `test_evidence.py`, `test_session_scope.py`, `test_ai_client.py::test_live_blocks_pii_before_client` | `team_case.yaml` (`must_not_cite`) |
-| P7 | BR-11 | `analyze.py` · `merchant_kpis`; `app/pages/4_Kenh.py`; `app/channel_advice.py` · `recommendations`; `recommend/channels.py` · `recommend`; `api.channel_recommendations` | `test_channels.py`, `test_channel_page.py`, `tests/channels.test.mjs` | `vpbank_services.md`; `recommend/vpbank_catalog.yaml` |
-| P5 | BR-12 | `ai/client.py` · `investigate`; `ai/guardrails.py` · `check`; `ai/cache.py`; `ai/investigator.py` · `run_case` | `test_guardrails.py` (G1–G9), `test_ai_client.py`, `test_investigator.py` | `AI_DESIGN.md` §6; cache 35 ca + 3 tóm tắt, `make check-cache` |
-| P1, P7 | BR-13 | `analyze.py` · `merchant_kpis`; `api.merchant_overview`; `app/pages/1_Tong_quan.py` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018, MCH-011 |
-| P6 | BR-14 | `linking.py` · `classify_bank_lines` | `test_rules_bank_cash_mkt.py::test_owner_capital_lines_are_flagged_for_aml`, `test_bank_classification_ignores_description_and_bank_ref` | Test |
-| P5 | BR-15 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
-| P5 | BR-16 | `api.approve`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_reject_closes_the_action` | Audit có lý do từ chối |
-| P5 | BR-17 | `api.case_tickets`; `app/pages/3_Chi_tiet_ca.py` | `test_case_page.py` (ticket theo ca, che PII, chặn shop khác) | ORD-01219 MCH-001 |
-| P5 | BR-18 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408 |
-| P6 | BR-19 | `analyze.py` · `bank_signals`; `api.bank_signals`; `app/welcome/guide.js` · `bankCard` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018 |
-| P5 | BR-20 | `followup.py` · `follow_up`, `chargeback_deadline`; `api.follow_up_cases`; `app/pages/5_Phe_duyet.py` | `test_followup.py` | Phê duyệt |
-| P1 | BR-21 | `ai/owner_summary.py` · `check` (S1–S6), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 shop demo |
-| — | BR-22 | `server.py` | `test_server.py` | `docs/openapi.json` |
-| P6 | NFR-03 | `config.ai_mode`; `ai/config.py` · `make_client` | `test_ai_client.py::test_off_does_not_load_prompt_or_create_sdk`, `test_smoke.py::test_ai_mode_is_off_in_tests` | `AI_MODE=cache` mặc định |
-| P5 | NFR-05 | Không có hàm thực thi; G4 | `test_governance.py::test_no_function_executes_anything`, `test_guardrails.py::test_g4_replaces_execution_language` | Trạng thái cuối `ready_manual` |
-| P1 | NFR-07 | Quy tắc không đọc cột mô tả | `test_forecast.py::test_shuffled_rows_give_identical_forecasts`, `test_qa08_sqlite_shuffle.py`, `test_rules_*.py::test_rules_never_read_free_text_columns` | [Đề tr.7] |
-| P6 | NFR-01, 02 | Như BR-10 | Như BR-10 | — |
-| — | NFR-08 | `pipeline.py` · `run` | `test_pipeline.py::test_full_run_is_fast` | 0,85 giây tại rc1 (`docs/qa/QA-11.md`) |
+| Vấn đề | Yêu cầu | UC | Tính năng | Test | Bằng chứng |
+|---|---|---|---|---|---|
+| P1 | BR-01 | UC-01, 03 | `forecast.py` · `forecast_order`, `contract_money`, `payout_dates`; `contracts.py` · `fee`, `select_card_rail`; `calendar.py` · `base_date`, `grace_end` | `test_forecast.py`, `test_practice_set.py`, `test_contracts.py`, `test_calendar.py` | 50/50 đơn luyện tập; oracle `edge_cases.yaml` E01–E28; METHOD §1.2 |
+| P2, P4 | BR-02 | UC-01, 02, 04 | `linking.py` · `build_links`; `evaluate/rules_payment.py`, `rules_cod.py`, `rules_fees_books.py`, `rules_bank_cash_mkt.py` · `signals` | `test_linking.py`, `test_rules_*.py`, `test_pipeline.py::test_code_sets_match_independent_recount` | `signal_counts.yaml` |
+| P2 | BR-03 | UC-03 | `rules_cod.py` · `signals`, `undelivered_in_transit`; `classifier.py` · `build_case` | `test_slice.py::test_ord_02186_in_transit_without_action`, `test_exception_queue_page.py::test_cod_and_in_transit_cutoff`, `test_guardrails.py::test_g9_replaces_claim_and_loss_language_with_wait` | `demo_cases.yaml` ORD-02186 |
+| P2, P5 | BR-04 | UC-01 đến 04 | `classifier.py` · `classify_all`; `pipeline.py` · `run`, `summarize` | `test_pipeline.py::test_every_order_has_exactly_one_primary_code`, `test_demo_cases.py` | `run_summary.json`: 0 chưa phân loại |
+| P3 | BR-05 | UC-02, 05, 06 | `config.PRIORITY_BY_LOSS_STAGE`; `classifier.py` · `queue_sort_key`; `api.exception_queue` | `test_smoke.py::test_priority_by_loss_stage`, `test_exception_queue_page.py::test_customer_money_first` | ORD-00373 đầu hàng đợi MCH-011 |
+| P4, P5 | BR-06 | UC-01, 02, 04 | `recommend/actions.py` · `propose`, `balanced` | `test_demo_cases.py::test_demo_case`, `test_rules_bank_cash_mkt.py::test_team_case_transfer_ord_01319`, `test_rules_payment.py::test_ord_00373_duplicate_capture` | `demo_cases.yaml`, `team_case.yaml` |
+| P5 | BR-07 | UC-01, 02, 04, 10 | `governance/approvals.py` · `required_approvals`, `check_decision`; `api.approve`, `api.edit_draft`; `app/pages/5_Phe_duyet.py` | `test_governance.py` (`test_required_approvals_threshold`, `test_second_approver_is_a_different_checker`, `test_ord_00373_journal_needs_two_different_approvers`), `test_slice.py::test_required_approvals_threshold_is_strictly_greater` | 275 đề xuất 2 người |
+| P5 | BR-08 | UC-01, 09, 11 | `governance/audit.py` · `problems`; `store.py`; `api.audit_log`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_audit_problems_flags_missing_fields`, `test_slice.py::test_approve_by_name_is_ready_manual_with_one_audit_event`, `test_consent_audit_pages.py::test_audit_page_lists_and_filters` | `app/pages/6_Audit.py` |
+| P6 | BR-09 | UC-09 | `governance/consent.py` · `record`, `revoke`, `require`; `api.record_consent`, `verified_revenue_share`; `app/Home.py` · `bank_summary`; `app/pages/7_Dong_y.py` | `test_governance.py::test_verified_revenue_needs_an_active_consent`, `test_consent_audit_pages.py::test_share_locked_until_owner_consents` | Màn Quyền chia sẻ |
+| P6 | BR-10 | UC-04 đến 07 | `governance/masking.py` · `Masker`, `find_leaks`; `ai/evidence.py` · `build_pack`; `api.require_merchant`; `app/session.py` · `require_scope` | `test_masking.py`, `test_isolation.py`, `test_evidence.py`, `test_session_scope.py`, `test_ai_client.py::test_live_blocks_pii_before_client` | `team_case.yaml` (`must_not_cite`) |
+| P7 | BR-11 | UC-08 | `analyze.py` · `merchant_kpis`; `app/pages/4_Kenh.py`; `app/channel_advice.py` · `recommendations`; `recommend/channels.py` · `recommend`; `api.channel_recommendations` | `test_channels.py`, `test_channel_page.py`, `tests/channels.test.mjs` | `vpbank_services.md`; `recommend/vpbank_catalog.yaml` |
+| P5 | BR-12 | UC-07 | `ai/client.py` · `investigate`; `ai/guardrails.py` · `check`; `ai/cache.py`; `ai/investigator.py` · `run_case` | `test_guardrails.py` (G1–G9), `test_ai_client.py`, `test_investigator.py` | `AI_DESIGN.md` §6; cache 35 ca + 3 tóm tắt, `make check-cache` |
+| P1, P7 | BR-13 | UC-05, 08 | `analyze.py` · `merchant_kpis`; `api.merchant_overview`; `app/pages/1_Tong_quan.py` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018, MCH-011 |
+| P6 | BR-14 | — | `linking.py` · `classify_bank_lines` | `test_rules_bank_cash_mkt.py::test_owner_capital_lines_are_flagged_for_aml`, `test_bank_classification_ignores_description_and_bank_ref` | Test |
+| P5 | BR-15 | UC-07 | `rules_bank_cash_mkt.py` · `chargeback`; `config.CHARGEBACK_RESPONSE_DAYS` | `test_rules_bank_cash_mkt.py::test_chargeback_ord_01219` | Oracle E24 |
+| P5 | BR-16 | UC-10 | `api.approve`; `app/pages/3_Chi_tiet_ca.py` | `test_governance.py::test_reject_closes_the_action` | Audit có lý do từ chối |
+| P5 | BR-17 | UC-07 | `api.case_tickets`; `app/pages/3_Chi_tiet_ca.py` | `test_case_page.py` (ticket theo ca, che PII, chặn shop khác) | ORD-01219 MCH-001 |
+| P5 | BR-18 | UC-07 | `ai/evidence.py` · `build_pack(extra_layers)`; `ai/investigator.py` · `_round_two` | `test_investigator.py::test_second_round_fetches_requested_records_once`, `test_evidence.py::test_second_round_pack_stays_in_merchant` | ORD-00408: AI xin một lớp, không có bản ghi mới nên không chạy lượt 2 |
+| P6 | BR-19 | UC-05 | `analyze.py` · `bank_signals`; `api.bank_signals`; `app/welcome/guide.js` · `bankCard` | `test_analyze.py`, `test_merchant_overview.py`, `tests/overview.test.mjs` | Tổng quan MCH-018 |
+| P5 | BR-20 | UC-10 | `followup.py` · `follow_up`, `chargeback_deadline`; `api.follow_up_cases`; `app/pages/5_Phe_duyet.py` | `test_followup.py` | Phê duyệt |
+| P1 | BR-21 | UC-05 | `ai/owner_summary.py` · `check` (S1–S6), `summary`; `api.owner_summary` | `test_owner_summary.py` | `ai_cache/owner_summary/` 3 shop demo |
+| — | BR-22 | — | `server.py` | `test_server.py` | `docs/openapi.json` |
+| P6 | NFR-03 | UC-07 | `config.ai_mode`; `ai/config.py` · `make_client` | `test_ai_client.py::test_off_does_not_load_prompt_or_create_sdk`, `test_smoke.py::test_ai_mode_is_off_in_tests` | `AI_MODE=cache` mặc định |
+| P5 | NFR-05 | UC-01, 10 | Không có hàm thực thi; G4 | `test_governance.py::test_no_function_executes_anything`, `test_guardrails.py::test_g4_replaces_execution_language` | Trạng thái cuối `ready_manual` |
+| P1 | NFR-07 | — | Quy tắc không đọc cột mô tả | `test_forecast.py::test_shuffled_rows_give_identical_forecasts`, `test_qa08_sqlite_shuffle.py`, `test_rules_*.py::test_rules_never_read_free_text_columns` | [Đề tr.7] |
+| P6 | NFR-01, 02 | UC-04 đến 07 | Như BR-10 | Như BR-10 | — |
+| — | NFR-08 | — | `pipeline.py` · `run` | `test_pipeline.py::test_full_run_is_fast` | 0,85 giây tại `v1.0.0-rc1` (`docs/qa/QA-11.md`) |
 
 ---
 
@@ -523,8 +530,10 @@ Vấn đề (§1.3) → yêu cầu (§4) → tính năng (file · hàm trên `ma
 | L20 | Doanh nhân Pháp luật (bài Zing) | Chuyên gia cảnh báo rủi ro khi ủy quyền cho hãng giao nhận thu tiền hộ | https://doanhnhan.baophapluat.vn/chuyen-gia-canh-bao-rui-ro-khi-uy-quyen-cho-hang-giao-nhan-thu-tien-ho-7617.html | 10/09/2018 |
 | L21 | Sapo (blog) | Đối soát COD là gì? Quy trình chuẩn, công thức tính và cách quản lý khi bán đa kênh | https://www.sapo.vn/blog/doi-soat-cod | 14/08/2026 |
 | L22 | Sapo (đăng lại Báo Tiền Phong) | Điều khiến nhiều hộ kinh doanh lo nhất hiện nay không hẳn là thuế | https://www.sapo.vn/bao-chi-noi-ve-sapo/Dieu-khien-nhieu-ho-kinh-doanh-lo-nhat-hien-nay-khong-han-la-thue-a2822.html | 28/07/2026 |
+| S1 | VPBank | Biểu phí dịch vụ chấp nhận thanh toán của VPBank (PDF, hiệu lực từ 01/08/2026) | https://www.vpbank.com.vn/-/media/tin-tuc/2026/BIEU-PHI-CAC-DICH-VU-THANH-TOAN-CHAP-NHAN-THE.pdf | 24/07/2026 |
+| S3 | Doanh nhân Pháp luật Việt Nam | VPBank SME: Một mã MerchantQR, nhận thanh toán từ tài khoản, thẻ đến ví điện tử | https://doanhnhan.baophapluat.vn/vpbank-sme-mot-ma-merchantqr-nhan-thanh-toan-tu-tai-khoan-the-den-vi-dien-tu.html | 04/09/2026 |
 
-Nguồn tài chính và VPBank (W1, N1, V1, T1; S1–S6) ở sheet `Sources` của `financial_model.xlsx` và mục 5 của `vpbank_services.md`.
+S1 và S3 truy cập 14/12/2026; các trang VPBank khác (S2, S4–S6) ở mục 5 của `docs/business/vpbank_services.md`. Nguồn của mô hình tài chính (W1, N1, V1, T1) ở sheet `Sources` của `financial_model.xlsx`.
 
 ## Phụ lục B · Q&A còn mở
 

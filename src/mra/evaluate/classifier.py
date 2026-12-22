@@ -16,7 +16,8 @@ gom ``missing_evidence``; mã chính vẫn giữ nguyên theo bảng, không ép
 Luật: COD (DEV-07), nhóm A thanh toán (DEV-08), nhóm B phí & sổ (DEV-09), nhóm C ngân hàng,
 tiền mặt, sàn (DEV-10). Đơn tiền mặt: NONE khi ngày quỹ đối chiếu được và sổ khớp. Đơn có dấu hiệu
 mà luật chưa kết luận được (ghi nợ tranh chấp nhiều ứng viên, chuyển khoản chưa có báo có, phạt khi
-giao trễ…) không bao giờ thành NONE: để ``UNCLASSIFIED`` kèm lý do (``needs_human_reason``).
+giao trễ, báo có khác net settlement…) không bao giờ thành NONE: để ``UNCLASSIFIED`` kèm lý do
+(``needs_human_reason``).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from datetime import date
 from mra import calendar, config
 from mra.evaluate import rules_bank_cash_mkt, rules_cod, rules_fees_books, rules_payment
 from mra.evaluate.context import EvalContext
+from mra.fmt import vnd
 from mra.recommend.actions import propose
 from mra.types import AgingBucket, CaseResult, Signal
 
@@ -131,7 +133,12 @@ def build_case(ctx: EvalContext, signals: Sequence[Signal]) -> CaseResult:
         aging_bucket=aging_bucket(days),
         next_check_date=_next_check(primary),
         evidence_ids=evidence,
-        actions=propose(ctx, case_id, owner, primary, ranked),
+        # Đơn đã có khoản hoàn (đang chạy hoặc đã xong): không đề xuất hoàn lần nữa.
+        actions=[
+            a
+            for a in propose(ctx, case_id, owner, primary, ranked)
+            if a.type != "refund" or not primary.facts.get("existing_refund_ids")
+        ],
         # Ca cần người xem lại nếu BẤT KỲ tín hiệu nào của ca còn thiếu bằng chứng (03 §3.3 v2).
         needs_review=any(bool(s.facts.get("needs_review")) for s in ranked),
         missing_evidence=tuple(
@@ -197,6 +204,15 @@ def needs_human_reason(ctx: EvalContext, order_id: str) -> str | None:
     if penalties and not rules_bank_cash_mkt.on_time(ctx.order(order_id)):
         line_ids = ", ".join(line["line_id"] for line in penalties)
         return f"dòng phạt sàn {line_ids}: giao trễ hẹn hoặc thiếu mốc giao — phạt có thể đúng"
+    credited = ctx.links.credited_lines_for_order(order_id, ctx.as_of)
+    for settlement_id in sorted({line["settlement_id"] for line in credited}):
+        bank = ctx.links.bank_line_for_settlement(settlement_id)
+        net = ctx.links.settlements[settlement_id]["net_vnd"]
+        if bank["amount_vnd"] != net:
+            return (
+                f"báo có {bank['statement_line_id']} {vnd(bank['amount_vnd'])} khác net "
+                f"{vnd(net)} của {settlement_id}"
+            )
     return None
 
 

@@ -5,9 +5,12 @@ cột chữ tự do (description, note, memo, failure_reason, reason_text…) đ
 
 - DUPLICATE_CAPTURE (P1): ≥ 2 payment thu thành công (không phải COD) sau khi gắn theo mã cổng.
   Lần thu thừa = mọi lần trừ lần sớm nhất theo ``completed_at`` (không theo thứ tự dòng).
-  Exposure = − tổng net các lần thu thừa.
-- CANCEL_NOT_REFUNDED (P1): ``fulfillment_status = cancelled``, có thu thành công, không có refund
-  ``completed``. Exposure = − net đã về (chưa về: − net hợp đồng).
+  Exposure = − tổng net các lần thu thừa. Các lần thu cộng lại chưa quá số phải trả (khách trả làm
+  nhiều lần) thì không phải thu trùng.
+- CANCEL_NOT_REFUNDED (P1): ``fulfillment_status = cancelled``, có thu thành công, tiền
+  đã hoàn xong chưa đủ số đã thu. Exposure = − net đã về (chưa về: − net hợp đồng).
+- Hai mã trên, khi đơn đã có khoản hoàn: trừ phần đã hoàn xong khỏi exposure, gắn ``needs_review``
+  và ``existing_refund_ids`` (bộ phân loại bỏ đề xuất hoàn tiền: không hoàn hai lần).
 - PARTIAL_PAYMENT (P2): ``delivered``, có payment ``partial``, không có thu thành công nào khác.
   Exposure = net(số phải trả) − net(số đã thu).
 - FALSE_PAYMENT_SUCCESS (P2): OMS ``paid``, không có thu thành công sau khi gắn theo mã cổng,
@@ -30,6 +33,7 @@ from typing import Any
 from mra import calendar
 from mra.contracts import contract_for_payment
 from mra.evaluate.context import EvalContext
+from mra.fmt import vnd
 from mra.forecast import grace_days
 from mra.linking import Record, clean_key
 from mra.types import Signal
@@ -112,6 +116,28 @@ def _processing_fee(ctx: EvalContext, payment: Mapping[str, Any], amount_vnd: in
     return match.contract.processing_fee(amount_vnd)
 
 
+def _existing_refunds(ctx: EvalContext, order_id: str) -> tuple[int, dict[str, Any]]:
+    """Số đã hoàn xong và facts khi đơn đã có khoản hoàn (dòng refund mọi trạng thái, hoặc dòng
+    trừ trên settlement): người xem trước, không đề xuất hoàn nữa."""
+    refunds = ctx.refunds_by_order.get(order_id, ())
+    lines = [i for i in ctx.links.lines_for_order(order_id) if i["line_type"] == "refund"]
+    if not refunds and not lines:
+        return 0, {}
+    completed = sum(r["amount_vnd"] for r in refunds if r["status"] == "completed")
+    found = [(r["refund_id"], r["amount_vnd"], f"trạng thái {r['status']}") for r in refunds] or [
+        (i["line_id"], -i["amount_vnd"], "đã trừ trên settlement") for i in lines
+    ]
+    # Refund completed và dòng trừ trên settlement là cùng một khoản: lấy số lớn hơn, không cộng.
+    return max(completed, -sum(i["amount_vnd"] for i in lines)), {
+        "existing_refund_ids": tuple(found_id for found_id, _, _ in found),
+        "needs_review": True,
+        "missing_evidence": tuple(
+            f"đã có {found_id} {vnd(amount)}, {state}: kiểm tra khoản hoàn này trước khi hoàn thêm"
+            for found_id, amount, state in found
+        ),
+    }
+
+
 # ---------------------------------------------------------------------------
 # DUPLICATE_CAPTURE (P1)
 # ---------------------------------------------------------------------------
@@ -119,7 +145,8 @@ def _surplus_capture(ctx: EvalContext, payment: Record) -> dict[str, Any]:
     """Số liệu của một lần thu thừa: net đã/ sẽ về, phần cổng giữ lại (phí), đã báo có chưa."""
     amount = payment["amount_vnd"]
     lines = txn_lines(ctx, payment)
-    credited = _credited(ctx, lines)
+    # Bỏ dòng refund: khoản đã hoàn không phải phí cổng giữ lại.
+    credited = [line for line in _credited(ctx, lines) if line["line_type"] != "refund"]
     if credited:
         net = sum(line["amount_vnd"] for line in credited)
     else:
@@ -147,12 +174,15 @@ def duplicate_capture(ctx: EvalContext) -> list[Signal]:
         captures = [
             p for p in ctx.links.successful_payments(order_id) if p["method_code"] != COD_METHOD
         ]
-        if len(captures) < 2:
+        payable = ctx.order(order_id)["customer_payable_vnd"]
+        if len(captures) < 2 or sum(p["amount_vnd"] for p in captures) <= payable:
             continue
         # successful_payments đã sắp theo (completed_at hoặc initiated_at, payment_id).
         first, *rest = captures
         surplus = [_surplus_capture(ctx, p) for p in rest]
         lines = [line for p in captures for line in txn_lines(ctx, p)]
+        refunded, refund_facts = _existing_refunds(ctx, order_id)
+        refunded = min(refunded, sum(s["amount_vnd"] for s in surplus))
         fc = ctx.forecast(order_id)
         facts = {
             "kept_payment_id": first["payment_id"],
@@ -160,17 +190,23 @@ def duplicate_capture(ctx: EvalContext) -> list[Signal]:
             "kept_completed_at": first["completed_at"],
             "surplus": tuple(surplus),
             "capture_count": len(captures),
-            "customer_payable_vnd": ctx.order(order_id)["customer_payable_vnd"],
+            "customer_payable_vnd": payable,
             "contractual_net_vnd": fc.contractual_net_vnd,
             "received_vnd": ctx.links.received_for_order(order_id, ctx.as_of),
+            **refund_facts,
         }
         out.append(
             _signal(
                 ctx,
                 "DUPLICATE_CAPTURE",
                 order_id,
-                -sum(s["net_vnd"] for s in surplus),
-                ids(payment_evidence(captures), settlement_evidence(ctx, lines), [fc.contract_id]),
+                refunded - sum(s["net_vnd"] for s in surplus),
+                ids(
+                    payment_evidence(captures),
+                    settlement_evidence(ctx, lines),
+                    [fc.contract_id],
+                    refund_facts.get("existing_refund_ids", ()),
+                ),
                 facts,
             )
         )
@@ -189,14 +225,16 @@ def cancel_not_refunded(ctx: EvalContext) -> list[Signal]:
         captures = ctx.links.successful_payments(order_id)
         if not captures:
             continue
-        refunds = ctx.refunds_by_order.get(order_id, ())
-        if any(r["status"] == "completed" for r in refunds):
+        refunded, refund_facts = _existing_refunds(ctx, order_id)
+        if refunded >= sum(p["amount_vnd"] for p in captures):
             continue
         fc = ctx.forecast(order_id)
         credited = ctx.links.credited_lines_for_order(order_id, ctx.as_of)
         received = sum(line["amount_vnd"] for line in credited)
         expected = fc.contractual_net_vnd if fc.contractual_net_vnd is not None else 0
-        held = received if credited else expected
+        # Tính trước khi hoàn: dòng refund trên settlement đã nằm trong ``refunded``.
+        gross = sum(line["amount_vnd"] for line in credited if line["line_type"] != "refund")
+        held = (gross if credited else expected) - refunded
         ar = ctx.ar_by_order.get(order_id) or {}
         payment = captures[0]
         deductions = -sum(
@@ -219,6 +257,7 @@ def cancel_not_refunded(ctx: EvalContext) -> list[Signal]:
             "revenue_511_vnd": ar.get("revenue_511_vnd", 0),
             "vat_amount_vnd": ar.get("vat_amount_vnd", 0),
             "invoice_ar_vnd": ar.get("invoice_ar_vnd", 0),
+            **refund_facts,
         }
         out.append(
             _signal(
@@ -230,7 +269,7 @@ def cancel_not_refunded(ctx: EvalContext) -> list[Signal]:
                     payment_evidence(captures),
                     [fc.contract_id],
                     settlement_evidence(ctx, ctx.links.lines_for_order(order_id)),
-                    (r["refund_id"] for r in refunds),
+                    refund_facts.get("existing_refund_ids", ()),
                 ),
                 facts,
             )

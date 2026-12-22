@@ -1,6 +1,8 @@
 # AI_DESIGN: Thiết kế AI v1
 
-- Trạng thái: v1, chờ Đức Anh xác nhận schema đủ để code, chờ Bảo duyệt trên BuildToLaunch
+> **Kế hoạch lịch sử (bản 12/12/2026).** Các mục EXT-01 đến EXT-07 ghi là ngoài phạm vi ở dưới đã được làm ngày 19/12/2026: xem [CHANGELOG](../CHANGELOG.md) và [Prompt Engineering](en/PROMPT_ENGINEERING.md). Bảng guardrail ở mục 6 cũng là bản kế hoạch; quy tắc đang chạy nằm ở mục 7 của Prompt Engineering.
+
+- Trạng thái: v1
 - Ngày: 12/12/2026 · Người viết: Duy (PO-03)
 - Căn cứ: ADR-001..004 trong `docs/DECISIONS.md`; 03 §6.1–§6.7; đề Vòng 2 Topic 2.
 - Nguồn viết tắt: [ĐỀ tr.N] = đề Vòng 2 (trang N). [Dataset] = quan sát từ gói dữ liệu.
@@ -204,7 +206,3 @@ Căn cứ: đề yêu cầu che dữ liệu người mua trong prompt, log và v
 - **Không có trong v1:** lượt 2 tự động theo `evidence_requests` (EXT-01); AI tóm tắt (EXT-06).
 - **Chưa chốt:** câu trả lời Q&A #13 (có được gửi gói bằng chứng đã che lên API không). Nếu không, chuyển sang model chạy trên máy theo ADR-003 và cập nhật tài liệu này, Prompt doc và `config.py`.
 - **Việc kế tiếp:** AI-01 (prompt v1 + 3 ví dụ), AI-02 (`masking.py`), AI-03 (guardrail), AI-04 (client), AI-05 (gói bằng chứng), AI-06 (tích hợp), AI-07 (eval).
-
-## Duyệt
-- [ ] Đức Anh xác nhận schema đủ để code (comment trên PR)
-- [ ] Bảo duyệt trên BuildToLaunch

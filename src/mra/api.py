@@ -443,6 +443,7 @@ def approve(
     buộc có ``comment`` (lý do). Sai luật →
     ``ApprovalError`` (một ``ValueError``) kèm lý do. Đủ người duyệt → ``ready_manual``
     ("sẵn sàng thực hiện thủ công ngoài hệ thống"). Mỗi quyết định ghi đúng một audit_event.
+    ``comment`` được che tên người mua, số điện thoại, email trước khi lưu.
     """
     row = _require_action(action_id, merchant_id)
     comment = (comment or "").strip()
@@ -452,6 +453,8 @@ def approve(
     result = governance.check_decision(
         row, approver, merchant_id, decision, kb.approvals(action_id), _loads(row["makers"])
     )
+    if comment:
+        comment = masker_for(dataset(), merchant_id).comment(comment)
     event = kb.record_decision(
         action=row,
         approver=result.user.name,
@@ -526,7 +529,7 @@ def pending_actions(merchant_id: str) -> list[dict[str, Any]]:
 
 
 def follow_up_cases(merchant_id: str) -> list[dict[str, Any]]:
-    """Ca mà mọi đề xuất đã đủ người duyệt (EXT-04), theo thứ tự hàng đợi.
+    """Ca mà mọi đề xuất không bị từ chối đã đủ người duyệt (EXT-04), theo thứ tự hàng đợi.
 
     ``follow_up.state``: ``dang_theo_doi`` (còn chờ tiền, có ``recheck_date``) hoặc ``da_dong``
     (engine không còn thấy tiền phải chờ). Chỉ suy ra để hiển thị, không ghi gì ngoài đồng bộ ca.

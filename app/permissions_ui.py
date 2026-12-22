@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from secrets import token_urlsafe
 
 from session import Scope
@@ -41,9 +40,7 @@ def audit_data(scope: Scope, queue: list[dict]) -> tuple[list, list]:
         comment = row.get("comment") or ""
         if comment:
             masker = masker or masking.masker_for(api.dataset(), scope.merchant_id)
-            comment = re.sub(
-                r"\S+@\S+|(?<!\w)\+?\d(?:[ .-]?\d){8,}(?!\w)", "[đã ẩn]", masker.text(comment)
-            )
+            comment = masker.comment(comment)
         role = row["role"]
         events.append(
             {

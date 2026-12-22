@@ -239,3 +239,6 @@ reports/*.csv
 
 # Dự án không dùng Supabase hay database trên cloud (xem AGENTS.md): chặn thư mục `supabase init` tạo ra.
 supabase/
+
+# Playwright CLI snapshots
+.playwright-cli/

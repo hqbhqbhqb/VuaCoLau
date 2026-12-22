@@ -1,0 +1,35 @@
+%% 5. Audit log and consent
+%% Verified revenue is used only while the shop owner's consent is active. Nothing is sent outside.
+sequenceDiagram
+    autonumber
+    actor U as Shop owner
+    participant UI as Streamlit app<br/>(app/)
+    participant API as mra.api<br/>(locked to one merchant)
+    participant GOV as governance<br/>.consent
+    participant ST as results.sqlite<br/>(consents, audit log)
+
+    U->>UI: Open Nhật ký (Activity log)
+    UI->>API: audit_log(MCH)
+    API->>ST: audit_events(MCH)
+    ST-->>API: Time, person, role, action, source records
+    API-->>UI: Entries of this shop only
+    U->>UI: Open Quyền chia sẻ (Sharing consent), agree
+    UI->>API: record_consent(MCH, by)
+    API->>GOV: record(): only the owner of this shop
+    GOV->>ST: Consent + audit log entry consent_granted
+    U->>UI: Prepare the verified revenue summary
+    UI->>API: verified_revenue_share(MCH, requested_by)
+    API->>GOV: require(): is the consent active?
+    alt No consent, or withdrawn
+        GOV-->>API: ConsentError
+        API-->>UI: Sharing stays locked
+    else Consent is active
+        API->>GOV: verified_revenue(): fully matched orders only
+        API->>ST: Audit log entry verified_revenue_shared
+        API-->>UI: Local summary, sent nowhere
+    end
+    opt Owner withdraws consent
+        UI->>API: revoke_consent(MCH, consent_id, by)
+        API->>GOV: revoke()
+        GOV->>ST: Withdrawn + audit log entry consent_revoked
+    end

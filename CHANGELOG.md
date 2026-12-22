@@ -16,6 +16,24 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
 Đóng băng tính năng (DEV-16). Từ đây chỉ sửa lỗi P0. `make test` 550 passed, `make check-cache` 38 file 0 lỗi,
 QA-10 lượt đầu 15/16 tại `f4350d5`, mục 02 đạt khi kiểm lại tại `003adea` (#82), rà code 04 §8 đạt 12/12 (`docs/qa/DEV-20.md`).
 
+## 21–22/12/2026
+
+- Giao diện: #96 giao diện tối mới cho cả app · #99 trang chào ngắn hơn (bỏ nhãn demo, nút tạm dừng, danh sách bước,
+  dòng phiên bản). Sửa bố cục trên điện thoại, ẩn menu trang mặc định của Streamlit; trang Chi tiết ca hiện phiếu
+  duyệt và nhật ký bằng tiếng Việt dễ đọc, ghi rõ số người duyệt áp dụng là số ở từng đề xuất.
+- Tài liệu: tách sơ đồ tuần tự thành năm sơ đồ, mỗi luồng một sơ đồ (`docs/diagrams/sequence_1` đến `sequence_5`) ·
+  #98 kịch bản video tiếng Anh khớp bản quay lại · #97 bỏ khỏi repo bộ skill thiết kế AI dùng chung.
+- Tóm tắt AI cho chủ shop: prompt `owner-v3` tách số tiền đề xuất hoàn cho khách khỏi tiền của khách shop đang giữ
+  sau phí; tạo lại 3 bản tóm tắt trong cache.
+- Guardrail: G3 kiểm cả số tiền trong phần giải thích và chặn số viết tắt ("5 triệu"), S1 cũng chặn số viết tắt; G4 bắt
+  thêm cách nói như đã làm xong ("vừa hoàn"); G9 chặn thêm lời đề nghị đòi hoặc hoàn tiền khi tiền còn đang về.
+- Luật: đơn đã có khoản hoàn thì không đề xuất hoàn lần nữa; khách trả làm nhiều lần chưa vượt số phải trả thì không
+  là thu trùng; báo có khác net settlement thì chuyển người xem. Mã, số tiền và đề xuất của 2.400 đơn không đổi; nháp
+  của ORD-01090 có thêm một câu về phần hoàn lớn hơn số khách trả.
+- Duyệt: từ chối một đề xuất phụ không làm ca rời khỏi theo dõi; ghi chú duyệt được che thông tin người mua trước khi
+  lưu; không duyệt được cả hai phương án của ca thanh toán một phần (HTTP 422); quyết định trên đề xuất đã thay đổi
+  hoặc hai quyết định cùng lúc thì chỉ một được nhận (HTTP 409).
+
 ## 20/12/2026
 
 - #89 sửa chữ hiển thị: thẻ "MerchantQR – QR theo từng đơn" trên màn Kênh thanh toán hiện ghi chú nội bộ

@@ -632,6 +632,12 @@ def _refund_not_synced(
         f"{vnd(f['bank_booked_vnd'])}, "
         f"tiền thực về của đơn {vnd(f['received_vnd'])}.",
     ]
+    paid = ctx.order(primary.order_id)["customer_payable_vnd"]
+    if f["refunded_vnd"] > paid:  # sàn trừ cả phần trợ giá, khách không trả phần đó
+        notes.append(
+            f"Khách chỉ trả {vnd(paid)}: phần chênh {vnd(f['refunded_vnd'] - paid)} cần đối chiếu "
+            f"với {provider} (có thể là trợ giá bị thu lại)."
+        )
     if f["partial_refund"]:
         notes.append("Hoàn một phần: thuế GTGT chia theo tỷ lệ trên hóa đơn (giả định).")
     if f["kept_deductions_vnd"]:

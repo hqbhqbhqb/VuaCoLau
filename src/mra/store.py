@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from mra import config
+from mra.governance.approvals import ApprovalError
 from mra.types import CaseResult, ProposedAction
 
 SCHEMA = """
@@ -503,15 +504,35 @@ class Store:
         new_status: str,
         source_ids: Sequence[str],
     ) -> dict[str, Any]:
-        """Ghi phiếu duyệt + đổi trạng thái + 1 audit_event trong cùng một giao dịch."""
+        """Ghi phiếu duyệt + đổi trạng thái + 1 audit_event trong cùng một giao dịch.
+
+        ``RuntimeError`` nếu đề xuất đã đổi nội dung hoặc trạng thái từ lúc ``action`` được đọc.
+        PARTIAL_PAYMENT: hai đề xuất (thu nốt / giảm công nợ) thay thế nhau, chỉ duyệt được một.
+        """
         ts = now_iso()
         with self.connect() as conn:
+            # Khóa ghi trước khi đọc: hai quyết định cùng lúc thì chỉ một được nhận.
+            conn.execute("BEGIN IMMEDIATE")
             current = conn.execute(
                 "SELECT status, content_hash FROM actions WHERE action_id = ?",
                 (action["action_id"],),
             ).fetchone()
-            if current is None or current["content_hash"] != action["content_hash"]:
+            if (
+                current is None
+                or current["content_hash"] != action["content_hash"]
+                or current["status"] != action["status"]
+            ):
                 raise RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi duyệt")
+            if decision == "approve" and conn.execute(
+                "SELECT 1 FROM actions JOIN cases USING (case_id) WHERE case_id = ? "
+                "AND primary_code = 'PARTIAL_PAYMENT' AND action_id <> ? "
+                "AND status IN ('approved', 'approved_1', 'ready_manual')",
+                (action["case_id"], action["action_id"]),
+            ).fetchone():
+                raise ApprovalError(
+                    "Ca này đã duyệt phương án còn lại (thu nốt hoặc giảm công nợ); "
+                    "hai phương án thay thế nhau nên hãy từ chối đề xuất này"
+                )
             conn.execute(
                 """INSERT INTO approvals (action_id, merchant_id, approver, role, decision,
                     comment, content_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",

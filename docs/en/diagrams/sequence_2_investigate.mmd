@@ -1,0 +1,36 @@
+%% 2. Investigate a case
+%% The app never calls Claude. It reads answers saved by the cache build (diagram 3); answer 2 comes from the optional second Claude call. Key: SHA-256 of prompt and evidence pack.
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant UI as Streamlit app<br/>(Case detail page)
+    participant API as mra.api<br/>(locked to one merchant)
+    participant ENG as Engine<br/>(fixed rules)
+    participant ST as results.sqlite<br/>(mra.store)
+    participant AI as mra.ai.investigator<br/>(evidence, PII masking)
+    participant C as ai_cache/<br/>(saved AI answers)
+
+    U->>UI: Open an order, e.g. ORD-00047
+    UI->>API: forecast(), money_path(), case()
+    Note over API: require_order(): an order of<br/>another shop gives ScopeError
+    API->>ENG: case_for_order()
+    ENG-->>API: Case, evidence, proposals
+    API->>ST: sync_case(): save new proposals
+    API-->>UI: Evidence, calculation, proposals
+    UI->>API: ai_analysis(order, MCH)
+    API->>AI: analysis_for_order()
+    alt AI_MODE=off
+        AI-->>API: source = off
+    else AI_MODE=cache (default, no network call)
+        Note over AI: build_pack(): this shop only,<br/>max 40 records, PII masked
+        AI->>C: Look up answer 1 (key: hash)
+        C-->>AI: Saved answer, or a miss
+        Note over AI: Check guardrails G1 to G9
+        opt More evidence requested, new records found
+            Note over AI: build_pack() again with the<br/>requested layers, max 50 records
+            AI->>C: Look up answer 2 (key: hash)
+            C-->>AI: Saved answer, checked again<br/>with G1 to G9
+        end
+        AI-->>API: source = cache, or fallback with the reason
+    end
+    API-->>UI: AI answer beside the rule result,<br/>or a "No AI analysis yet" label

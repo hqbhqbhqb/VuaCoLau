@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,7 @@ from mra import api, config, loader
 from mra.governance import approvals, audit
 from mra.governance.approvals import ApprovalError
 from mra.governance.consent import ConsentError
+from mra.governance.masking import Directory, Masker, fold
 from mra.store import Store, content_hash
 from mra.types import CaseResult, ProposedAction
 
@@ -211,6 +213,69 @@ def test_edited_draft_survives_recompute_until_the_engine_changes(tmp_path):
     events = [e["event"] for e in store.audit_events("MCH-011", "CASE-ORD-9")]
     assert events == ["approve", "draft_edited", "action_reset"]
     assert all(audit.problems(e) == [] for e in store.audit_events("MCH-011"))
+
+
+@pytest.fixture()
+def seeded(tmp_path, monkeypatch):
+    """``api`` trên kho tạm có một ca tổng hợp; không cần dataset."""
+    monkeypatch.setattr(api.config, "RESULTS_DB_PATH", tmp_path / "results.sqlite")
+    api.reset()
+    api.store().sync_case(_case())
+    yield api
+    api.reset()
+
+
+def test_buyer_data_in_a_comment_is_masked_before_it_is_stored(seeded, monkeypatch):
+    directory = Directory(people=frozenset({fold("Nguyễn Văn Mẫu")}))
+    monkeypatch.setattr(api, "dataset", lambda: None)
+    monkeypatch.setattr(api, "masker_for", lambda _, shop: Masker(shop, directory))
+    done = seeded.approve(
+        "CASE-ORD-9-A1", "Ops thanh toán 1", "MCH-011",
+        comment="Khách Nguyen Van Mau 0901 234 567, mau@example.com xác nhận PAY-000375 931.000 đ",
+    )
+    stored = seeded.store().approvals("CASE-ORD-9-A1")[0]["comment"]
+    assert re.fullmatch(
+        r"Khách KH-\w{4} \[đã ẩn\], \[đã ẩn\] xác nhận PAY-000375 931\.000 đ", stored
+    )
+    assert done["action"]["approvals"][0]["comment"] == stored
+    assert [e["comment"] for e in seeded.store().audit_events("MCH-011")] == [stored]
+
+
+def test_partial_payment_alternatives_cannot_both_be_approved(seeded):
+    case = _case()
+    collect = replace(
+        case.actions[0], action_id="CASE-ORD-9-A2", type="collect", changes_books=False,
+        required_approvals=1, journal_lines=[],
+    )
+    pair = replace(case, primary_code="PARTIAL_PAYMENT", actions=[*case.actions, collect])
+    seeded.store().sync_case(pair)
+    seeded.approve("CASE-ORD-9-A1", "Ops thanh toán 1", "MCH-011")  # mới 1/2 người đã chặn
+    with pytest.raises(ApprovalError, match="hai phương án thay thế nhau"):
+        seeded.approve("CASE-ORD-9-A2", "Ops thanh toán 1", "MCH-011")
+    assert seeded.store().action("CASE-ORD-9-A2")["status"] == "proposed"
+    # Từ chối phương án kia thì vẫn duyệt được; phương án đang duyệt đi tiếp bình thường.
+    rejected = seeded.store().action("CASE-ORD-9-A2")
+    seeded.store().record_decision(
+        action=rejected, approver="Ops thanh toán 1", role="payment_ops", decision="reject",
+        comment="Chọn giảm công nợ", new_status="rejected", source_ids=["PAY-9"],
+    )
+    done = seeded.approve("CASE-ORD-9-A1", "Kế toán trưởng MCH-011", "MCH-011")
+    assert done["status"] == "ready_manual"
+
+
+def test_only_one_of_two_simultaneous_decisions_is_accepted(seeded):
+    kb = seeded.store()
+    row = kb.action("CASE-ORD-9-A1")  # hai phiên cùng đọc trạng thái "proposed"
+    vote = dict(action=row, role="payment_ops", comment="", source_ids=["PAY-9"])
+    kb.record_decision(
+        **vote, approver="Ops thanh toán 1", decision="approve", new_status="approved_1"
+    )
+    with pytest.raises(RuntimeError, match="vừa thay đổi"):
+        kb.record_decision(
+            **vote, approver="Ops thanh toán 2", decision="reject", new_status="rejected"
+        )
+    assert kb.action("CASE-ORD-9-A1")["status"] == "approved_1"
+    assert [e["event"] for e in kb.audit_events("MCH-011")] == ["approve"]
 
 
 def test_old_results_file_is_migrated(tmp_path):

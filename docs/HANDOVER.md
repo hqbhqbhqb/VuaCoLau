@@ -1,14 +1,14 @@
-# HANDOVER — 19/12/2026, commit `341d2db`
+# HANDOVER — cập nhật 22/12/2026
 
-> Cập nhật sau khi chốt `v1.0.0-rc1` (tag tại `85583fb`). Số ở mục 2 đo lại tại `341d2db` trên máy có dữ liệu.
-> Từ rc1 chỉ sửa lỗi P0 (`docs/SCOPE_FREEZE.md`). Hướng dẫn đầy đủ cho người dùng ở `README.md`; file này dành cho người tiếp quản code.
+> Cập nhật sau khi chốt `v1.0.0-rc1` (tag tại `85583fb`). Số ở mục 2 đo lại ngày 22/12/2026 trên code dự thi, máy có dữ liệu.
+> Từ rc1 không thêm tính năng, chỉ sửa lỗi, giao diện và tài liệu (`docs/SCOPE_FREEZE.md`, README §7.1). Hướng dẫn đầy đủ cho người dùng ở `README.md`; file này dành cho người tiếp quản code.
 
 ## 1. Trạng thái 1 dòng
 
 - **Engine:** đủ 22 mã nguyên nhân. `make pipeline` chạy 2.400 đơn trong dưới 1 giây: 0 đơn UNCLASSIFIED, 4 ca `needs_review`, 469 đề xuất (257 có đổi sổ).
 - **AI:** Claude `claude-opus-5-5` qua `src/mra/ai/`: gói bằng chứng đã che theo merchant, guardrail G1–G9, cache `ai_cache/` 38 file. Eval holdout 21 ca: 21/21 khớp mã chính và số tiền (`docs/ai_eval.md`).
 - **App:** Streamlit, trang chào chọn vai trò và cửa hàng, cùng 7 trang: Tổng quan, Việc cần xử lý, Chi tiết ca, Kênh thanh toán, Phê duyệt, Nhật ký hoạt động, Quyền chia sẻ. Có thêm server FastAPI (`make api`).
-- **Kiểm thử:** 550 test. QA-10 đạt 16/16. QA-11 hồi quy từ clone sạch tại rc1 đạt.
+- **Kiểm thử:** 602 test. QA-10 đạt 16/16. QA-11 hồi quy từ clone sạch tại rc1 đạt.
 
 ## 2. Chạy từ đầu (máy trống)
 
@@ -32,13 +32,13 @@ make demo-slice
 make run
 ```
 
-Kết quả mong đợi ở commit `341d2db`:
+Kết quả mong đợi trên code dự thi (đo 22/12/2026):
 
 | Lệnh | Kỳ vọng |
 |---|---|
 | `make setup` | In `18/18 file khớp md5 + số dòng`. Dữ liệu chỉ nằm trong `data/raw/` và `data/work/` (bị ignore) |
-| `make test` | `550 passed`, khoảng 2 phút. Máy chưa có dữ liệu: `275 passed, 275 skipped` |
-| `make test-unit` | `275 passed, 275 deselected` (đúng phần CI chạy) |
+| `make test` | `602 passed`, khoảng 2 phút. Máy chưa có dữ liệu: `309 passed, 244 skipped` |
+| `make test-unit` | `309 passed, 293 deselected` (đúng phần CI chạy) |
 | `make lint` | `All checks passed!` |
 | `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` |
 | `make pipeline` | Xem chi tiết ngay dưới bảng |
@@ -72,14 +72,14 @@ Ghi chú:
   - `data/work/results.sqlite`: ca, đề xuất, phiếu duyệt, audit, đồng ý, kết quả và nhật ký chạy AI.
   - Lệnh thoát mã 1 nếu còn đơn UNCLASSIFIED.
 - **Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mọi phiếu duyệt, audit và đồng ý sẽ mất).
-- **AI ở `AI_MODE=cache`:** ca có trong `ai_cache/` hiện phân tích AI. Ca khác hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Đổi prompt hoặc schema thì `make check-cache` báo lệch; tạo lại cache theo README §7.5.
+- **AI ở `AI_MODE=cache`:** ca có trong `ai_cache/` hiện phân tích AI. Ca khác hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Ở `AI_MODE=live`, app chỉ hiện ca đã chạy live bằng CLI, nên demo dùng `cache`. Đổi prompt hoặc schema thì `make check-cache` báo lệch; tạo lại cache theo README §7.5.
 - **Người duyệt mô phỏng:** khai trong `config/users.yaml`. Luật duyệt ở `docs/DECISIONS.md` ADR-008.
 
 ## 3. Nhánh và PR đang mở
 
 | Nhánh | PR | Trạng thái | Việc còn lại |
 |---|---|---|---|
-| `task/BA-QA09-xac-nhan-ca-bien` | [#87](https://github.com/hqbhqbhqb/VuaCoLau/pull/87) BA-QA09 | Mở, chỉ sửa tài liệu | Hiếu và Duy duyệt rồi merge |
+| `task/BA-QA09-xac-nhan-ca-bien` | [#87](https://github.com/hqbhqbhqb/VuaCoLau/pull/87) BA-QA09 | Đã merge 20/12 | Không |
 
 Các PR QA #1, #3, #5, #8 ở bản 13/12 đã merge. Các nhánh `task/*`, `qa/*`, `feat/*`, `docs/*` đã merge thì xóa được.
 
@@ -87,10 +87,10 @@ Các PR QA #1, #3, #5, #8 ở bản 13/12 đã merge. Các nhánh `task/*`, `qa/
 
 | Việc | Người | Bước tiếp theo | File |
 |---|---|---|---|
-| Bỏ cờ `tentative` của E17, E21, E22, E24 | Hiếu | Sau khi #87 merge, nếu đồng ý kết luận của BA | `tests/oracle/edge_cases.yaml` |
+| Bỏ cờ `tentative` của E17, E21, E22, E24 | Hiếu | #87 đã merge 20/12; bỏ cờ nếu đồng ý kết luận của BA | `tests/oracle/edge_cases.yaml` |
 | Đóng lỗi M4-01 (thiếu cache AI 4 ca demo) | Duy | Không còn tái hiện tại `003adea`; xác nhận đóng | `docs/qa/QA-10-bugs.md` |
 | Duyệt ADR-005…008 (quy tắc tạm của engine) | Duy, Bảo | Duyệt hoặc đảo ngược theo dòng "Đảo ngược" của từng ADR | `docs/DECISIONS.md` |
-| Tag dự thi 21/12 19:00, nghiệm thu ZIP 22/12, Go/No-Go 23/12 12:00, nộp trước 15:00 ngày 23/12 (GMT+7) | Bảo nộp | Ghi tag và commit vào README §9; quay video từ đúng tag | `docs/SCOPE_FREEZE.md`, `README.md`, `docs/video_script.md` |
+| Tag dự thi `v1.0.0-round2`, nghiệm thu ZIP 22/12, Go/No-Go 23/12 12:00, nộp trước 15:00 ngày 23/12 (GMT+7) | Bảo nộp | README §9 đã ghi tên tag; ghi hash của tag vào `Vua Cỏ Lau_Source Code.txt` | `docs/SCOPE_FREEZE.md`, `README.md`, `docs/video_script.md` |
 | Q&A còn chờ BTC: Q04 (ORDER_MAPPING_ERROR), Q11 (hạn chargeback) | Bảo | BTC trả lời khác thì đảo ngược ADR-005, ADR-007 | `docs/business/qa_questions.md` |
 
 ## 5. Bug đã biết
@@ -99,12 +99,15 @@ Các PR QA #1, #3, #5, #8 ở bản 13/12 đã merge. Các nhánh `task/*`, `qa/
 |---|---|---|---|
 | M4-01: thiếu cache AI của bốn ca demo | Không còn tái hiện tại `003adea` (QA-10 kiểm lại) | P1, chờ đóng | Duy xác nhận đóng; `make check-cache` phải báo 0 lỗi |
 
+Giới hạn còn lại (chi tiết ở README §8): so báo có với net settlement chỉ chạy cho đơn không có dấu hiệu lệch khác; chưa hỗ trợ đầy đủ đơn trả làm nhiều lần; lượt 2 của AI chưa chạy lần nào trên bộ dữ liệu được cấp, chỉ có test.
+
 Đã đóng từ bản 13/12:
 
 - E26 (ORD-00104, tiền mặt): oracle và engine đã khớp, đóng ở QA-09 (#68).
 - FALSE_PAYMENT_SUCCESS 15 đơn: QA-07 đếm độc lập ra 10 + 5 (#40). Quy tắc giữ ở ADR-005.
 - 4 lỗi I001 thứ tự import: `make lint` đã sạch.
 - Trang ca chưa hiện cờ "cần xem lại": đã sửa ở DEV-14 (#31).
+- Lỗi về theo dõi sau khi từ chối, hoàn tiền trùng, báo có lệch, ghi chú duyệt và hai quyết định cùng lúc: đã sửa ngày 22/12, liệt kê ở README §7.1.
 
 ## 6. Quyết định tạm (đã ghi DECISIONS.md)
 

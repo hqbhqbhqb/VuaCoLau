@@ -1,0 +1,35 @@
+%% 5. Nhật ký audit và đồng ý chia sẻ
+%% Doanh thu đã xác minh chỉ được dùng khi đồng ý của chủ shop còn hiệu lực. Không gửi gì ra ngoài.
+sequenceDiagram
+    autonumber
+    actor U as Chủ shop
+    participant UI as App Streamlit<br/>(app/)
+    participant API as mra.api<br/>(khóa theo một merchant)
+    participant GOV as governance<br/>.consent
+    participant ST as results.sqlite<br/>(đồng ý, nhật ký audit)
+
+    U->>UI: Mở Nhật ký
+    UI->>API: audit_log(MCH)
+    API->>ST: audit_events(MCH)
+    ST-->>API: Thời điểm, người, vai trò, việc, bản ghi nguồn
+    API-->>UI: Chỉ các dòng của shop này
+    U->>UI: Mở Quyền chia sẻ, đồng ý
+    UI->>API: record_consent(MCH, by)
+    API->>GOV: record(): chỉ chủ của shop này
+    GOV->>ST: Đồng ý + dòng audit consent_granted
+    U->>UI: Chuẩn bị bản tóm tắt doanh thu đã xác minh
+    UI->>API: verified_revenue_share(MCH, requested_by)
+    API->>GOV: require(): đồng ý còn hiệu lực không?
+    alt Chưa đồng ý, hoặc đã thu hồi
+        GOV-->>API: ConsentError
+        API-->>UI: Chia sẻ vẫn bị khóa
+    else Đồng ý còn hiệu lực
+        API->>GOV: verified_revenue(): chỉ đơn khớp đầu-cuối
+        API->>ST: Dòng audit verified_revenue_shared
+        API-->>UI: Bản tóm tắt cục bộ, không gửi đi đâu
+    end
+    opt Chủ shop thu hồi đồng ý
+        UI->>API: revoke_consent(MCH, consent_id, by)
+        API->>GOV: revoke()
+        GOV->>ST: Đã thu hồi + dòng audit consent_revoked
+    end
