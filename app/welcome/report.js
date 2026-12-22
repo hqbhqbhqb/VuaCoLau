@@ -68,16 +68,15 @@ function render({overall,bank,by_channel}){
     `<button><span>0${i+1}</span>${title}</button>`).join("");
 }
 
-// Reuse the same canvas, WebGL context, pause control and fallback image.
+// Reuse the same canvas, WebGL context and fallback image.
 export function showReport(active, kpis){
   const reader = $("reader"), hero = $("hero"), dock = $("dock");
   const model = document.querySelector(".model");
   if (active) {
-    dock.append(model, $("motion"));
+    dock.append(model);
     render(kpis);
   } else {
     hero.prepend(model);
-    hero.append($("motion"));
   }
   for (const id of ["hero","tiles","note","work","bank"]) $(id).hidden = active;
   $("finance").hidden = $("companion").hidden = !active;

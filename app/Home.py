@@ -9,8 +9,8 @@ import streamlit.components.v1 as components
 from session import ROLES, TEAMS, reset, start
 from ui_style import style_scrollbars
 
-from mra import __version__, api, commit_hash
-from mra.config import AS_OF, ai_mode
+from mra import api
+from mra.config import AS_OF
 from mra.fmt import vnd
 
 st.set_page_config(
@@ -70,8 +70,6 @@ selection = welcome(
     merchants=merchants,
     roles=ROLES,
     teams=TEAMS,
-    version=f"MRA v{__version__} · {commit_hash()} · AI_MODE={ai_mode()}",
-    cutoff=f"Ngày chốt {AS_OF:%d/%m/%Y}",
     key="welcome",
     default=None,
 )

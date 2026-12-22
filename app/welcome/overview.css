@@ -11,8 +11,8 @@ h1{font-size:28px;margin-right:auto}
 h2{font-size:18px;font-weight:600}
 small,p,.date{color:var(--muted)}
 small{display:block;font-size:12px;font-weight:400}
-i[data-icon],#motion i{width:18px;height:18px;flex:none;display:block;mask:var(--icon) center/contain no-repeat;background:currentColor}
-.brand,nav button,.profile>div,.profile button,header,.date,.hello,.questions,.questions button,.tile>span,.heading,#more,#motion{display:flex;align-items:center;gap:10px}
+i[data-icon]{width:18px;height:18px;flex:none;display:block;mask:var(--icon) center/contain no-repeat;background:currentColor}
+.brand,nav button,.profile>div,.profile button,header,.date,.hello,.questions,.questions button,.tile>span,.heading,#more{display:flex;align-items:center;gap:10px}
 aside{position:fixed;inset:0 auto 0 0;width:var(--rail);background:var(--bg);border-right:1px solid var(--line);padding:26px 14px 16px;display:flex;flex-direction:column;overflow:auto}
 .brand{font-size:18px;margin-left:12px;gap:10px}
 aside>small{margin:4px 0 32px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--faint)}
@@ -46,13 +46,10 @@ header{gap:22px}
 .hero h2{font-size:clamp(20px,1.8vw,26px);font-weight:600;letter-spacing:-.02em;margin:6px 0 4px;color:var(--text)}
 .hero p{max-width:78ch;color:var(--muted);text-wrap:pretty}
 .questions{flex-wrap:wrap;margin-top:16px;gap:6px}
-.questions button,#motion{font-size:13px;gap:7px;font-weight:500;border-radius:6px;min-height:34px;padding:6px 12px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);transition:border-color var(--fast) var(--ease),background var(--fast) var(--ease),color var(--fast) var(--ease)}
+.questions button{font-size:13px;gap:7px;font-weight:500;border-radius:6px;min-height:34px;padding:6px 12px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);transition:border-color var(--fast) var(--ease),background var(--fast) var(--ease),color var(--fast) var(--ease)}
 .questions button:hover{border-color:var(--strong)}
 .questions button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent)}
-.questions i,#motion i{width:15px;height:15px}
-#motion{position:absolute;right:16px;top:16px;justify-content:center;padding:0;width:32px;min-height:32px;color:var(--muted);--icon:url("assets/pause.svg")}
-#motion:hover{color:var(--text);border-color:var(--strong)}
-.paused #motion{--icon:url("assets/play.svg")}
+.questions i{width:15px;height:15px}
 #tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .tile{text-align:left;padding:16px 18px;transition:border-color var(--fast) var(--ease),background var(--fast) var(--ease)}
 .tile>span{font-weight:500;gap:10px;color:var(--muted);font-size:13px}
@@ -158,7 +155,6 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding-bottom:8px}
   .guide>div[aria-live]{display:contents}
   .hero p{grid-column:1/-1;font-size:13px;margin-top:5px}
   .hero .hello{align-self:center;padding-right:34px}
-  #motion{top:8px;right:8px;width:30px;min-height:30px}
   .questions{gap:5px;display:grid;grid-template-columns:repeat(3,1fr)}
   .questions button{justify-content:center;flex-direction:column;padding:8px 3px;font-size:12px;line-height:1.22;height:100%}
   .tile>span{font-size:12px}
@@ -232,9 +228,8 @@ meter::-moz-meter-bar{background:var(--bar);border-radius:2px}
 #bubble{position:relative;width:100%}
 #bubble .hello{padding-right:30px;line-height:1.25}
 #comment{margin-top:8px;font-size:14px;line-height:1.55;color:var(--text)}
-#dock #motion,#fold{position:absolute;top:14px;bottom:auto;width:30px;min-height:30px;color:var(--muted)}
-#dock #motion{right:14px}
-#fold{right:50px;border-radius:6px;display:grid;place-items:center;transition:color var(--fast) var(--ease)}
+#fold{position:absolute;top:14px;bottom:auto;width:30px;min-height:30px;color:var(--muted)}
+#fold{right:14px;border-radius:6px;display:grid;place-items:center;transition:color var(--fast) var(--ease)}
 #fold:hover{color:var(--text);background:var(--surface-2)}
 .folded #bubble{display:none}
 .folded #fold{transform:rotate(180deg)}
@@ -248,11 +243,10 @@ meter::-moz-meter-bar{background:var(--bar);border-radius:2px}
   .reporting #companion{margin-left:var(--rail);position:static;width:auto;flex:none;max-height:35dvh;overflow:auto}
   .reporting aside{z-index:1}
   #contents{display:none}
-  #dock{flex-direction:row;align-items:center;gap:14px;padding:12px 96px 12px 18px;min-height:72px;border-radius:0;border-width:1px 0 0}
+  #dock{flex-direction:row;align-items:center;gap:14px;padding:12px 54px 12px 18px;min-height:72px;border-radius:0;border-width:1px 0 0}
   #comment{font-size:13px;margin-top:4px;line-height:1.45}
   #bubble .hello{padding:0}
-  #dock #motion{right:12px;top:calc(50% - 15px)}
-  #fold{right:48px;top:calc(50% - 15px)}
+  #fold{right:12px;top:calc(50% - 15px)}
   .folded #dock{min-height:56px;padding-block:6px}
   .folded #dock:after{content:"Lộc";font-weight:600;color:var(--muted)}
 }
@@ -266,7 +260,7 @@ meter::-moz-meter-bar{background:var(--bar);border-radius:2px}
 }
 @media(max-width:590px){
   .reporting main{padding-right:12px}
-  #dock{gap:8px;padding:8px 84px 8px 10px}
+  #dock{gap:8px;padding:8px 48px 8px 10px}
   #comment{font-size:12px}
   #finance h2{font-size:16px}
   #finance .balances>div{font-size:12px}

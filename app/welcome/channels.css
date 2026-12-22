@@ -36,7 +36,6 @@
 .started #flight .model{width:40px;height:40px}
 .started #speech{width:100%;text-align:left;font-size:14px;color:var(--text);overflow-wrap:anywhere;order:2}
 .started #speech strong{font-size:18px;margin-bottom:6px}
-.started #motion{top:16px;right:16px}
 #replies{display:grid;width:100%;gap:6px;grid-template-columns:1fr 1fr;order:4;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 #replies button{display:flex;gap:6px;align-items:center;justify-content:center;padding:6px;font-size:13px;
   line-height:1.2;font-weight:500;background:var(--surface-2);border:1px solid var(--line);
@@ -108,7 +107,6 @@ meter::-moz-meter-bar{background:var(--text)}
   #consult.started{display:flex;flex-direction:column;align-items:stretch}
   .started #advisor{position:relative;top:0;padding:14px}
   .started #speech{font-size:13px}
-  .started #motion{top:10px;right:10px}
   #replies{grid-template-columns:repeat(4,1fr)}
   #replies button{font-size:12px}
 }
@@ -117,7 +115,6 @@ meter::-moz-meter-bar{background:var(--text)}
   #speech{font-size:14px;width:100%}
   #speech strong{font-size:24px}
   #replies{grid-template-columns:repeat(2,1fr);gap:5px}
-  #consult:not(.started) #motion{top:8px;right:8px}
   #findings h2{font-size:17px}
   #matrix tbody button{font-size:12px}
   #matrix tbody tr{grid-template-columns:1.15fr 1fr 1fr}

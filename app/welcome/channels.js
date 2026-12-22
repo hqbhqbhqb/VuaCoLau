@@ -1,5 +1,4 @@
 import {$,esc,go,icon,icons,nav,setup} from "./workspace.js";
-import {motion} from "./mascot.js";
 import {date,value} from "./guide.js";
 import {columns,actions,nameOf,sortedRows,explain} from "./channel-model.js";
 
@@ -9,6 +8,8 @@ const prompts = [
   ["ideas","sparkles","Xem gợi ý"],
   ["bank","landmark","Xem VPBank"],
 ];
+
+const animated = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function mount() {
   const host = document.createElement("div");
@@ -35,7 +36,6 @@ function mount() {
     </div>`;
   $("hero").before(host);
   $("flight").append(document.querySelector(".model"));
-  $("advisor").append($("motion"));
   for(const id of ["hero","tiles","note","work","finance","companion"]) $(id).remove();
   $("pageTitle").textContent="Kênh thanh toán";
   $("home").onclick=()=>go("overview");
@@ -147,7 +147,7 @@ export function init(data) {
       target=options()[0];
     }
     if(matchMedia("(min-width: 821px)").matches){
-      target.scrollIntoView({block:"nearest",behavior:motion.active?"smooth":"instant"});
+      target.scrollIntoView({block:"nearest",behavior:animated?"smooth":"instant"});
     } else {
       // Keep Lộc's answer visible alongside the chosen section on phones.
       $("findings").classList.toggle("ideas-first",target.closest("section").id==="suggestions");
@@ -172,7 +172,7 @@ export function init(data) {
     ask("table",false);
     $("replies").firstElementChild.focus({preventScroll:true});
     const after=cat.getBoundingClientRect();
-    if(motion.active){
+    if(animated){
       const x=before.left-after.left,y=before.top-after.top,s=before.width/after.width;
       cat.animate([
         {transform:`translate(${x}px,${y}px) scale(${s})`},

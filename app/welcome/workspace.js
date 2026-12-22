@@ -1,4 +1,3 @@
-import "./mascot.js";
 import {send} from "./bridge.js";
 import {date} from "./guide.js";
 

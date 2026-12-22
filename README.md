@@ -95,7 +95,7 @@ the system's evidence and proposals if the AI analysis is missing.
 merchant). Pages: 1 "Tổng quan" (Overview: 4 money tiles, KPIs, AI summary, Signals for the bank card), 2 "Ngoại lệ" (Exceptions: the queue), 3 "Chi tiết ca" (Case detail: money path,
 evidence, AI analysis, operations ticket, card dispute deadline, approval, audit), 4 "Kênh" (Channels: KPIs by channel, channel suggestions, VPBank option),
 5 "Phê duyệt" (Approvals: proposals awaiting approval, cases tracked until closed), 6 "Nhật ký" (Log: audit, filter by case/person/action), 7 "Quyền chia sẻ" (Sharing consent:
-the shop owner records/withdraws consent; the share button is locked until consent is given). The footer shows the commit, `AI_MODE` and the cut-off date.
+the shop owner records/withdraws consent; the share button is locked until consent is given).
 
 **Reset the demo:** delete `data/work/results.sqlite` and then run `make pipeline` (this loses every approval,
 audit entry and consent). `make pipeline` overwrites `reports/run_summary.json`; if only `generated_at`,
