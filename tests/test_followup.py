@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import get_args
 
+import overview
 import pytest
 from session import Scope
 from streamlit.testing.v1 import AppTest
@@ -202,22 +203,24 @@ def _run(page: str, merchant_id: str, **params: str) -> AppTest:
 
 
 @pytest.mark.data
-def test_pages_show_follow_up_and_chargeback_alert(rapi):
+def test_pages_show_follow_up_and_chargeback_alert(rapi, monkeypatch):
+    payload = {}
+    monkeypatch.setattr(overview, "overview", lambda **kwargs: payload.update(kwargs))
     at = _run("3_Chi_tiet_ca.py", "MCH-001", order="ORD-01219")
     assert not at.exception
-    assert any(
-        e.value.startswith("Đã quá hạn khiếu nại tranh chấp thẻ 12 ngày") for e in at.error
-    )
-    assert not any("Đang theo dõi" in i.value for i in at.info)
+    assert payload["detail"]["deadline"].startswith("Đã quá hạn khiếu nại tranh chấp thẻ 12 ngày")
+    assert payload["detail"]["deadline_level"] == "passed"
+    assert payload["detail"]["case"]["follow_up"] is None
 
     _approve_all(rapi, "ORD-01219", "MCH-001")
     at.run()
     assert not at.exception
-    assert any(i.value.startswith("Đang theo dõi") for i in at.info)
+    assert payload["detail"]["case"]["follow_up"]["state"] == FOLLOWING
 
+    payload.clear()
     page = _run("5_Phe_duyet.py", "MCH-001")
     assert not page.exception
-    texts = [m.value for m in page.markdown]
-    assert "#### Theo dõi đến khi đóng" in texts
-    assert "**Đang theo dõi** · kiểm lại ngày 20/11/2026" in texts  # ngày engine hẹn
-    assert any(c.value.startswith("Đã quá hạn khiếu nại") for c in page.caption)
+    assert payload["screen"] == "approval"
+    [row] = [r for r in payload["queue"] if r["order_id"] == "ORD-01219"]
+    assert row["state"] == FOLLOWING and row["recheck"] == "2026-11-20"
+    assert row["urgent"] and row["deadline"].startswith("Đã quá hạn khiếu nại")
