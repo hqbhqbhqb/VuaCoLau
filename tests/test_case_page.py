@@ -219,14 +219,22 @@ def test_case_page_lists_tickets_and_warns_against_a_duplicate_claim(rapi):
 def test_case_page_says_the_system_approver_count_applies(rapi, monkeypatch):
     result = {
         "primary_root_cause": "DUPLICATE_CAPTURE", "status": "ok", "questions_for_human": [],
-        "owner_summary_vi": "Các việc này chờ hai người duyệt.", "reasoning_steps": [],
-        "proposed_action": {"draft_text_vi": ""},
+        "owner_summary_vi": "Khách bị thu hai lần. Các việc này chờ hai người duyệt.",
+        "reasoning_steps": [
+            {"text_vi": "Hoàn tiền cần hai người duyệt.", "evidence_ids": ["ORD-00373"]}
+        ],
+        "proposed_action": {"draft_text_vi": "Việc sửa sổ cần hai người duyệt."},
     }
     monkeypatch.setattr(api, "ai_analysis", lambda *_: {
         "result": result, "violations": [], "round": 1, "requested": [], "added": [],
     })
     at = _case_page("MCH-011", "ORD-00373")
     assert not at.exception
+    # Câu trái với số của hệ thống bị ẩn và có nói rõ; câu đúng vẫn hiện.
+    assert [t.value for t in at.text] == [
+        "Khách bị thu hai lần.", "1. (câu đã ẩn)", "Việc sửa sổ cần hai người duyệt.",
+    ]
+    assert any("Đã ẩn câu AI nêu số người duyệt" in c.value for c in at.caption)
     assert (
         "Số người duyệt áp dụng, theo hệ thống: Hoàn tiền cho khách 1 người · "
         "Điều chỉnh sổ 2 người · Đòi tiền 1 người"

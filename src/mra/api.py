@@ -180,6 +180,20 @@ def _loads(text: str) -> Any:
     return json.loads(text)
 
 
+def _past_statuses(merchant_id: str) -> dict[str, dict[str, str]]:
+    """``case_id`` → ``action_id`` → trạng thái cuối theo audit, kể cả đề xuất engine đã rút.
+
+    shortcut: nối theo ``case_id``; ca cặp ORDER_MAPPING_ERROR khi hết lệch tách thành hai ca mới
+    nên không tự hiện đã đóng, cần thì nối thêm theo mã đơn.
+    """
+    out: dict[str, dict[str, str]] = defaultdict(dict)
+    for event in store().audit_events(merchant_id):
+        if event["action_id"]:
+            status = (event["after"] or event["before"])["status"]  # đề xuất bị rút: after rỗng
+            out[event["case_id"]][event["action_id"]] = status
+    return out
+
+
 def case(order_id: str, merchant_id: str) -> dict[str, Any]:
     """Ca của đơn: mã chính, exposure, owner, ưu tiên, tuổi nợ, bằng chứng, đề xuất + trạng thái.
 
@@ -202,7 +216,10 @@ def case(order_id: str, merchant_id: str) -> dict[str, Any]:
     data["actions"] = [
         _action_view(rows[a.action_id], kb.approvals(a.action_id)) for a in result.actions
     ]
-    statuses = {action_id: row["status"] for action_id, row in rows.items()}
+    if result.actions:
+        statuses = {action_id: row["status"] for action_id, row in rows.items()}
+    else:
+        statuses = _past_statuses(merchant_id).get(result.case_id, {})
     ctx = context_for(dataset())
     data["follow_up"] = _plain(followup.follow_up(result, statuses, ctx.as_of))
     data["chargeback_deadline"] = _plain(followup.chargeback_deadline(ctx, result))
@@ -537,6 +554,7 @@ def pending_actions(merchant_id: str) -> list[dict[str, Any]]:
 def follow_up_cases(merchant_id: str) -> list[dict[str, Any]]:
     """Ca mà mọi đề xuất không bị từ chối đã đủ người duyệt (EXT-04), theo thứ tự hàng đợi.
 
+    Gồm cả ca từng được duyệt mà lần nhập sau đã khớp (engine không còn đề xuất): ``da_dong``.
     ``follow_up.state``: ``dang_theo_doi`` (còn chờ tiền, có ``recheck_date``) hoặc ``da_dong``
     (engine không còn thấy tiền phải chờ). Chỉ suy ra để hiển thị, không ghi gì ngoài đồng bộ ca.
     """
@@ -544,11 +562,13 @@ def follow_up_cases(merchant_id: str) -> list[dict[str, Any]]:
     ctx = context_for(dataset())
     names = {code: row["name_vi"] for code, row in ctx.root_causes.items()}
     kb = store()
+    past = _past_statuses(merchant_id)
     rows = []
     for result in merchant_cases(ctx, merchant_id):
-        if not result.actions:
-            continue
-        statuses = {k: row["status"] for k, row in kb.sync_case(result).items()}
+        if result.actions:
+            statuses = {k: row["status"] for k, row in kb.sync_case(result).items()}
+        else:
+            statuses = past.get(result.case_id, {})
         state = followup.follow_up(result, statuses, ctx.as_of)
         if state is not None:
             rows.append({**_queue_row(ctx, result, names), "follow_up": _plain(state)})

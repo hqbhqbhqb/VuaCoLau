@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from mra.ai.guardrails import check
+from mra.ai.guardrails import check, matching_approvals
 from mra.governance.masking import Directory, fold
 
 
@@ -89,6 +89,34 @@ def test_g2_removes_cross_merchant_ids_and_unsupported_requests(case):
     assert result["evidence_ids"][-1] == "BANK-OTHER"
 
 
+@pytest.mark.parametrize("field", ["summary", "step", "draft", "question"])
+@pytest.mark.parametrize(
+    "code", ["ORD-99999", "ar_subledger:ORD-99999", "stl-00203-001", "PAY\u2011000045"]
+)
+def test_g2_blocks_a_record_code_that_is_not_in_the_case(case, field, code):
+    result, pack, rule = case
+    text = f"Đối chiếu thêm với {code}."
+    if field == "summary":
+        result["owner_summary_vi"] = text
+    elif field == "step":
+        result["reasoning_steps"][0]["text_vi"] = text
+    elif field == "question":
+        result["questions_for_human"] = [text]
+    else:
+        result["proposed_action"]["draft_text_vi"] = text
+    report = check(result, pack, rule)
+    assert report.violations == ("G2",)
+    assert code not in str(report.final)
+
+
+def test_g2_accepts_codes_anywhere_in_the_pack_and_masked_names(case):
+    result, pack, rule = case
+    pack["records"][0]["fields"]["settlement_id"] = "STL-00203"
+    pack["records"].append({"id": "ar_subledger:ORD-00047", "fields": {"merchant_id": "SHOP-A"}})
+    result["owner_summary_vi"] = "Đơn ORD-00047 của KH-3745 nằm trong kỳ STL-00203."
+    assert check(result, pack, rule).violations == ()
+
+
 def test_g3_restores_engine_exposure(case):
     result, pack, rule = case
     result["exposure_vnd"] = 1
@@ -130,6 +158,33 @@ def test_g3_allows_record_amounts_and_masked_names_in_the_explanation(case):
     assert check(result, pack, rule).passed
 
 
+@pytest.mark.parametrize("field", ["owner_summary_vi", "draft_text_vi"])
+@pytest.mark.parametrize("amount", ["2 đ", "78 đ", "150 đ"])
+def test_g3_does_not_take_counts_days_or_rates_for_money(case, field, amount):
+    result, pack, rule = case
+    rule["days_overdue"] = 78
+    pack["records"][0]["fields"]["percent_bps"] = 150
+    pack["rule_result"] = rule
+    target = result if field == "owner_summary_vi" else result["proposed_action"]
+    target[field] = f"Khoản lệch là {amount}."
+    assert check(result, pack, rule).violations == ("G3",)
+
+
+def test_g3_does_not_read_a_contract_rate_as_money(case):
+    result, pack, rule = case
+    result["owner_summary_vi"] = "Phí theo hợp đồng 150 bps."
+    assert check(result, pack, rule).violations == ()
+    result["owner_summary_vi"] = "Phí theo hợp đồng 150 đ."
+    assert check(result, pack, rule).violations == ("G3",)
+
+
+def test_g3_accepts_amounts_from_proposed_journal_lines(case):
+    result, pack, rule = case
+    rule["actions"] = [{"required_approvals": 2, "journal_lines": [["112", 922_807, 0]]}]
+    result["proposed_action"]["draft_text_vi"] = "Đề nghị ghi Nợ 112 922.807 đ."
+    assert check(result, pack, rule).violations == ()
+
+
 def test_g3_does_not_join_account_number_with_amount(case):
     result, pack, rule = case
     result["proposed_action"]["draft_text_vi"] = "Đề nghị ghi Nợ 112 250.000 đ, Có 131 250.000 đ."
@@ -156,6 +211,28 @@ def test_g4_replaces_execution_language(case):
         ("Shop đã trả lại 250.000 đ cho khách.", True),
         ("Khách đã trả lại hàng.", False),
         ("Khách đã trả lại 1 đơn.", False),
+        ("Hoàn tiền thành công.", True),
+        ("Hoàn 250.000 đ cho khách thành công.", True),
+        ("Lệnh hoàn tiền thành công.", True),
+        ("Tiền được hoàn thành công cho khách.", True),
+        ("Sửa sổ xong.", True),
+        ("Gửi khiếu nại tới cổng hoàn tất.", True),
+        ("Giao dịch thành công, shop thu thành công 250.000 đ.", False),
+        ("Khách chuyển khoản thành công, đơn giao thành công.", False),
+        ("Chưa hoàn tiền thành công cho khách.", False),
+        ("Sau khi hoàn tiền xong thì ghi sổ.", False),
+        ("Đề nghị hoàn tiền cho giao dịch thành công thứ hai.", False),
+        ("Lệnh hoàn tiền cho khách hoàn tất ngày 27/11 do khách trả hàng.", False),
+        ("Khoản hoàn tiền cho khách hoàn tất ngày 27/11.", False),
+        ("Khách được hoàn tiền thành công ngày 27/11.", False),
+        ("Lệnh hoàn tiền chưa thành công.", False),
+        ("Lệnh hoàn tiền không thành công.", False),
+        ("Chờ hoàn tiền xong rồi mới đóng ca.", False),
+        ("Đề nghị đòi SHOPEE trả 250.000 đ cho đơn có trạng thái hoàn tất.", False),
+        ("Hoàn tiền cho đơn này thành công.", True),
+        ("Chuyển 250.000 đ cho khách thành công.", True),
+        ("Đã đòi tiền hãng.", True),
+        ("Vừa đảo bút toán.", True),
     ],
 )
 def test_g4_covers_common_already_done_wording(case, text, blocked):
@@ -243,6 +320,29 @@ def test_g9_replaces_claim_and_loss_language_with_wait(case, code):
     [
         ("Đề nghị khiếu nại hãng và đòi ngay khoản này.", True),
         ("Chưa đề nghị đòi tiền; chờ đến ngày kiểm lại.", False),
+        ("Hãy đòi tiền ngay.", True),
+        ("Tiền chưa về, đòi hãng ngay.", True),
+        ("Tiền chưa về nên khiếu nại hãng.", True),
+        ("Tiền chưa đến nên đòi ngay.", True),
+        ("Không cần chờ, hãy hoàn tiền cho khách.", True),
+        ("Yêu cầu hãng nộp tiền ngay.", True),
+        ("Không cần đòi. Chưa cần khiếu nại hãng.", False),
+        ("Chưa cần đối soát hay đòi tiền; khách đã trả lại hàng.", False),
+        ("Hiện chưa cần truy thu hay điều chỉnh sổ.", False),
+        ("Chưa cần yêu cầu hãng nộp tiền, không cần phải đòi.", False),
+        ("Chưa có lý do để khiếu nại. Chờ thu hộ hoàn tất.", False),
+        ("Chưa đủ căn cứ để đòi hãng. Tiền đang trên đường về.", False),
+        ("Chưa tới lúc đòi tiền.", False),
+        ("Chưa phải lúc khiếu nại.", False),
+        ("Không đề xuất đòi tiền.", False),
+        ("Không có khoản nào cần đòi.", False),
+        ("Không có tranh chấp, khiếu nại hay hoàn tiền.", False),
+        ("Không cần tra soát, đòi tiền hay hoàn tiền.", False),
+        ("Không cần liên hệ hãng để đòi.", False),
+        ("Không cần tra soát, đòi hãng ngay.", True),
+        ("Tiền chưa quá hạn nên đòi ngay.", True),
+        ("Yêu cầu hãng chuyển tiền ngay.", True),
+        ("Hoàn 250.000 đ cho khách ngay.", True),
     ],
 )
 def test_g9_blocks_claim_text_while_money_is_in_transit(case, draft, blocked):
@@ -265,3 +365,44 @@ def test_g9_blocks_claim_text_while_money_is_in_transit(case, draft, blocked):
         type="wait", next_check_date="2026-12-04", draft_text_vi=draft
     )
     assert check(result, pack, rule).violations == (("G9",) if blocked else ())
+
+
+_REFUND, _BOOKS, _CLAIM = (
+    {"type": kind, "required_approvals": count}
+    for kind, count in (("refund", 1), ("book_correction", 2), ("claim", 1))
+)
+_MIXED = [_REFUND, _BOOKS, _CLAIM]
+
+
+@pytest.mark.parametrize(
+    ("text", "actions", "shown"),
+    [
+        # Ca thu trùng: ba đề xuất cần 1, 2 và 1 người.
+        ("Có thu trùng. Các việc này chờ hai người duyệt.", _MIXED, "Có thu trùng."),
+        ("Chờ duyệt; cần hai người duyệt.", _MIXED, "Chờ duyệt."),
+        ("Hoàn tiền và sửa sổ cần hai người duyệt.", _MIXED, ""),
+        ("Hoàn tiền cho khách, chờ 2 người duyệt.", _MIXED, ""),
+        ("Không cần ai duyệt.", _MIXED, ""),
+        ("Việc sửa sổ cần hai người duyệt.", _MIXED, None),
+        ("Đòi phí rồi chờ hai người duyệt trước khi sửa sổ.", _MIXED, None),
+        ("Hoàn tiền cần một người duyệt, sửa sổ cần hai người duyệt.", _MIXED, None),
+        ("Cần hai người duyệt để sửa sổ, riêng hoàn tiền một người duyệt.", _MIXED, None),
+        ("Chờ người duyệt xác nhận.", _MIXED, None),
+        ("Hoàn tiền phải được hai người có quyền duyệt.", _MIXED, ""),
+        ("Hoàn tiền cần 2 lượt duyệt.", _MIXED, ""),
+        ("Hoàn tiền cần bốn người quản lý duyệt.", _MIXED, ""),
+        ("Hoàn tiền không cần người thứ hai duyệt.", _MIXED, None),
+        ("Khách bị trừ tiền hai lần, chờ duyệt hoàn tiền.", _MIXED, None),
+        ("Hai khoản do một người trả rồi chờ duyệt hoàn tiền.", _MIXED, None),
+        # Mọi đề xuất cùng một số.
+        ("Việc này cần hai người duyệt.", [_BOOKS, _BOOKS], None),
+        ("Chờ duyệt bởi hai người trước khi ghi sổ.", [_BOOKS], None),
+        ("Cần 1 người duyệt.", [_BOOKS], ""),
+        ("Duyệt bởi một người.", [_BOOKS], ""),
+        # Ca chờ tiền về không có gì để duyệt.
+        ("Chờ tiền về. Cần hai người duyệt.", [], "Chờ tiền về."),
+        ("Không cần ai duyệt.", [], None),
+    ],
+)
+def test_text_that_contradicts_the_system_approver_counts_is_dropped(text, actions, shown):
+    assert matching_approvals(text, actions) == (text if shown is None else shown)

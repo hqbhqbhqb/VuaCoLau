@@ -5,7 +5,7 @@ import re
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
-from mra.ai import owner_summary
+from mra.ai import guardrails, owner_summary
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "PROMPT_ENGINEERING.md"
@@ -21,6 +21,16 @@ def test_prompt_doc_hashes_match_prompt_files():
         assert rows[name] == hashlib.sha256(path.read_bytes()).hexdigest(), (
             f"{name} đã đổi: chạy lại make export-prompts"
         )
+
+
+def test_both_docs_print_the_guardrail_regexes_in_the_code():
+    generated = DOC.read_text("utf-8")
+    names = re.findall(r"^(_[A-Z_]+) = ", generated, re.MULTILINE)
+    names.remove("_PEOPLE")  # của owner_summary
+    assert {"_EXECUTED", "_CLAIM", "_NO_CLAIM", "_CODE", "_APPROVERS"} <= set(names)
+    for text in (generated, (DOC.parent / "en" / DOC.name).read_text("utf-8")):
+        for name in names:
+            assert f"\n{name} = {getattr(guardrails, name).pattern}\n" in text, name
 
 
 def test_generator_prints_owner_summary_call_and_sample_note():

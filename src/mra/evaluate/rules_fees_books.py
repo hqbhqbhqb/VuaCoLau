@@ -371,7 +371,7 @@ def platform_subsidy_missing(ctx: EvalContext) -> list[Signal]:
     return out
 
 
-def _revenue_reversed(ctx: EvalContext, order_id: str) -> bool:
+def revenue_reversed(ctx: EvalContext, order_id: str) -> bool:
     return any(
         line["account_code"] == REVENUE_ACCOUNT and line["debit_vnd"] > 0
         for line in ctx.journals_by_order.get(order_id, ())
@@ -385,7 +385,7 @@ def refund_not_synced(ctx: EvalContext) -> list[Signal]:
             r for r in ctx.refunds_by_order.get(s.order_id, ()) if r["status"] == "completed"
         ]
         refund_lines = s.lines("refund")
-        if not refunds or not refund_lines or _revenue_reversed(ctx, s.order_id):
+        if not refunds or not refund_lines or revenue_reversed(ctx, s.order_id):
             continue
         refunded = -sum(line["amount_vnd"] for line in refund_lines)
         if refunded <= 0:

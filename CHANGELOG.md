@@ -20,7 +20,16 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
   lưu; không duyệt được cả hai phương án của ca thanh toán một phần (HTTP 422); quyết định trên đề xuất đã thay đổi
   hoặc hai quyết định cùng lúc thì chỉ một được nhận (HTTP 409).
 - #100 gồm các mục Tóm tắt AI, Guardrail, Luật và Duyệt ở trên; `make test` 602 passed.
-- 23/12: chỉ sửa tài liệu (README, BRD, Use Cases, API, Prompt Engineering, sơ đồ, mô hình tài chính); code không đổi so với `1045c13`.
+- 23/12, sau `1045c13` (rà soát lần cuối):
+  - Kênh thanh toán: mọi kênh của 40 shop có gợi ý kèm so sánh VPBank (151 gợi ý); thẻ cổng dùng phí của thẻ, ví và QR qua
+    cổng, không dùng phí cả kênh; thẻ EcomPay ghi đủ phí theo giao dịch và phí duy trì.
+  - Chi tiết ca: tên lỗi tiếng Việt, AI có đồng ý với hệ thống không, số người duyệt theo từng đề xuất; ẩn câu AI nêu số
+    người duyệt không khớp.
+  - Guardrail: G2 kiểm cả mã viết trong câu chữ, G3 chỉ nhận trường tiền, G4 và G9 bắt thêm cách nói "hoàn tiền thành công",
+    "hãy đòi tiền ngay". 38 câu trả lời đã lưu cho kết quả như cũ.
+  - Luật: đơn trả nhiều lần mà lần đầu chưa đủ thì chuyển người kiểm, không đề xuất hoàn. Kết quả 2.400 đơn không đổi.
+  - Theo dõi: ca đã duyệt mà lần nạp dữ liệu sau đã khớp thì hiện "Đã đóng".
+  - Câu chữ: bỏ nhãn "Cảnh báo AML", sửa câu về những gì ngân hàng thấy.
 
 ## 20/12/2026
 

@@ -11,8 +11,10 @@ Mẫu theo mã (03 §5.2):
 
 - COD_NOT_REMITTED: claim hãng vận chuyển.
 - DUPLICATE_CAPTURE, mỗi lần thu thừa: refund (hoàn đúng giao dịch); book_correction
-  Nợ 112 + Nợ 138 / Có 3387; claim phí cổng (nếu > 0).
+  Nợ 112 + Nợ 138 / Có 3387; claim phí cổng (nếu > 0). Chưa phân bổ được phần dư (lần thu đầu
+  chưa đủ số phải trả): chỉ investigate, không đề xuất hoàn.
 - CANCEL_NOT_REFUNDED: refund ``customer_payable``; book_correction Nợ 511 + Nợ 3331 / Có 3387.
+  Khách trả nhiều lần: investigate toàn bộ số đã thu thay cho refund (không gộp vào một giao dịch).
 - PARTIAL_PAYMENT: collect phần thiếu; hoặc book_correction điều chỉnh giảm
   Nợ 511 + Nợ 3331 / Có 131.
 - FALSE_PAYMENT_SUCCESS: investigate (log POS ↔ cổng); book_correction mở lại công nợ
@@ -153,9 +155,46 @@ def _customer(order_id: str, provider_code: str | None = None) -> str:
     return f"Khách hàng của đơn {order_id}{via}"
 
 
+def _check_captures(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> ProposedAction:
+    """Khách trả nhiều lần, chưa biết phải hoàn giao dịch nào: người đối soát xác định trước."""
+    f = primary.facts
+    order_id = primary.order_id
+    paid = sum(amount for _, amount in f["captures"])
+    if ctx.order(order_id)["fulfillment_status"] == "cancelled":
+        amount = paid
+        why = f"- Đơn đã hủy: cả {vnd(paid)} đã thu là tiền của khách, cần kiểm tra để hoàn đủ."
+    else:
+        amount = f["excess_vnd"]
+        why = (
+            f"- Tổng đã thu vượt số phải trả {vnd(amount)}, nhưng lần đầu chưa trả đủ nên hệ "
+            "thống chưa kết luận phần dư thuộc giao dịch nào. Không hoàn cả lần thu sau khi "
+            "chưa kiểm tra."
+        )
+    return make_action(
+        case_id,
+        1,
+        "investigate",
+        owner,
+        "Bộ phận đối soát thanh toán",
+        amount,
+        [
+            f"Đề xuất kiểm tra các lần thu — đơn {order_id} (shop mã {primary.merchant_id}).",
+            f"- Khách phải trả {vnd(f['customer_payable_vnd'])}; đã thu "
+            + ", ".join(f"{txn} {vnd(part)}" for txn, part in f["captures"])
+            + ".",
+            why,
+            *(f"- Đơn {note}." for note in f.get("existing_refund_notes", ())),
+            "- Người đối soát xác định số tiền và giao dịch còn phải hoàn (nếu có) rồi mới lập "
+            "đề xuất hoàn.",
+        ],
+    )
+
+
 def _duplicate(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
     f = primary.facts
     order_id, merchant = primary.order_id, primary.merchant_id
+    if f.get("surplus_unallocated"):
+        return [_check_captures(ctx, case_id, owner, primary)]
     actions: list[ProposedAction] = []
     for s in f["surplus"]:
         provider = config.provider_name(s["provider_code"])
@@ -264,6 +303,9 @@ def _cancel(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list
             ],
         )
     ]
+    paid = sum(amount for _, amount in f["captures"])
+    if len(f["captures"]) > 1:  # mẫu hoàn ở trên chỉ nêu một giao dịch
+        actions = [_check_captures(ctx, case_id, owner, primary)]
     revenue, vat = f["revenue_511_vnd"], f["vat_amount_vnd"]
     if revenue + vat > 0:
         journal = [("511", revenue, 0), ("3331", vat, 0), ("3387", 0, revenue + vat)]
@@ -283,6 +325,14 @@ def _cancel(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list
                     f"Đề xuất đảo doanh thu và thuế GTGT của đơn đã hủy {order_id}:",
                     *_journal_text(balanced(journal)),
                     f"Có 3387 = {owed}; giữ đến khi hoàn xong (Nợ 3387 / Có 112 khi hoàn).",
+                    *(
+                        [
+                            f"Khách đã trả {vnd(paid)}: phần vượt {vnd(paid - payable)} cũng là "
+                            "tiền của khách nhưng chưa có trong bút toán này."
+                        ]
+                        if paid > payable
+                        else []
+                    ),
                 ],
                 journal,
             )

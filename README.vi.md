@@ -222,9 +222,11 @@ Code đổi từ `v1.0.0-rc1`:
   Báo có khác net settlement thì đơn để UNCLASSIFIED kèm lý do cho người xem, không tính là đã khớp. Trên bộ dữ liệu được cấp, mã, số tiền
   và đề xuất của cả 2.400 đơn không đổi; chỉ nháp của ORD-01090 có thêm một câu (khoản hoàn lớn hơn số khách trả
   100.000 đ, cần đối chiếu với sàn).
-- **Guardrail AI:** G3 kiểm cả số tiền trong phần giải thích, không chỉ trong nháp, và chặn số viết tắt như
-  "5 triệu". G4 bắt thêm cách nói như đã làm xong, ví dụ "vừa hoàn". G9 chặn thêm lời đề nghị đòi hoặc hoàn tiền
-  khi tiền còn đang về.
+- **Guardrail AI:** G2 kiểm cả mã bản ghi viết trong câu chữ, không chỉ ID trích dẫn. G3 kiểm cả số tiền trong phần giải
+  thích, không chỉ trong nháp, chỉ nhận các trường đúng là tiền (không nhận số người duyệt, số ngày hay tỷ lệ), và chặn
+  số viết tắt như "5 triệu". G4 bắt thêm cách nói như đã làm xong, ví dụ "vừa hoàn" và "Hoàn tiền thành công". G9 chặn
+  thêm lời đòi hoặc hoàn tiền khi tiền còn đang về, ví dụ "Hãy đòi tiền ngay". Các kiểm này tìm theo mẫu chữ nên không bắt
+  được mọi cách nói; giới hạn đã biết nằm ở [`docs/PROMPT_ENGINEERING.md`](docs/PROMPT_ENGINEERING.md) mục 7.
 - **AI tóm tắt cho chủ shop:** prompt phiên bản 3 tách hai số: số tiền đề xuất hoàn cho khách, và tiền của khách
   shop đang giữ sau phí (nhỏ hơn khi có phí). S1 chặn thêm số viết tắt; kiểm S6 mới không cho nêu số người duyệt. Đã tạo
   lại 3 bản tóm tắt trong cache.
@@ -351,7 +353,7 @@ Trang 1 Tổng quan và 4 Kênh thanh toán của app; số lấy từ `api.merc
 Cách đọc các số này:
 
 - **Tỷ lệ khớp.** Cách tính này chặt: đơn đã qua ngày payout nhưng còn trong một ngày làm việc ân hạn vẫn tính là chưa khớp. Đơn như vậy không phải ngoại lệ và không phải mất tiền. MCH-018 có 5 đơn như vậy (3 POS, 2 WEB), MCH-011 có 2 đơn. Không tính các đơn này thì tỷ lệ là 88,24% (45/51) với MCH-018 và 86,79% (46/53) với MCH-011. Khi đó POS của MCH-018 đạt 100% (23/23); vì vậy kênh này hiện 88,46% dù có 0 ngoại lệ.
-- **Phí cổng thanh toán.** Mức 2,56% (MCH-018) và 1,19% (MCH-011) trên thẻ gợi ý về cổng thanh toán là phí hiệu dụng của cả kênh WEB, gồm cả phí hãng vận chuyển thu hộ COD và các đơn VietQR, chuyển khoản không mất phí. Tính riêng thẻ, ví điện tử và QR qua cổng thì phí là 1,73% với MCH-018 (61.405 đ trên 3.559.000 đ) và 1,50% với MCH-011 (152.531 đ trên 10.175.000 đ). Hãy so hai mức này với EcomPay: thẻ ghi nợ nội địa 0,7% cộng 1.500 đ mỗi giao dịch; thẻ quốc tế phát hành tại Việt Nam 1,4%–2,2% cộng 2.500–3.000 đ mỗi giao dịch và 700.000 đ mỗi tháng (chưa gồm VAT; thẻ gợi ý trong app không ghi hai khoản sau cùng này). Tính riêng các khoản thẻ đã quyết toán, shop trả 2,15% (MCH-018, 8 khoản) và 2,20% (MCH-011, 3 khoản). Nếu tất cả đều là thẻ ghi nợ nội địa thì EcomPay tốn khoảng 1,28% và 0,93%, nên có thể rẻ hơn với thẻ nội địa. Đội vẫn khuyên tạm giữ cổng hiện tại: mỗi shop mới có một lỗi cổng, và riêng phí duy trì 700.000 đ mỗi tháng cho thẻ quốc tế đã cao hơn toàn bộ phí cổng của từng shop trong dữ liệu.
+- **Phí cổng thanh toán.** Thẻ gợi ý về cổng thanh toán chỉ tính phí của thẻ, ví điện tử và QR qua cổng: 1,73% với MCH-018 (61.405 đ trên 3.559.000 đ) và 1,50% với MCH-011 (152.531 đ trên 10.175.000 đ). Bảng kênh ghi một số khác là phí hiệu dụng của cả kênh WEB (2,56% và 1,19%), gồm cả phí hãng vận chuyển thu hộ COD và các đơn VietQR, chuyển khoản không mất phí. Hãy so hai mức này với EcomPay: thẻ ghi nợ nội địa 0,7% cộng 1.500 đ mỗi giao dịch; thẻ quốc tế phát hành tại Việt Nam 1,4%–2,2% cộng 2.500–3.000 đ mỗi giao dịch và 700.000 đ mỗi tháng (chưa gồm VAT). Thẻ gợi ý trong app ghi đủ các khoản này. Tính riêng các khoản thẻ đã quyết toán, shop trả 2,15% (MCH-018, 8 khoản) và 2,20% (MCH-011, 3 khoản). Nếu tất cả đều là thẻ ghi nợ nội địa thì EcomPay tốn khoảng 1,28% và 0,93%, nên có thể rẻ hơn với thẻ nội địa. Đội vẫn khuyên tạm giữ cổng hiện tại: mỗi shop mới có một lỗi cổng, và riêng phí duy trì 700.000 đ mỗi tháng cho thẻ quốc tế đã cao hơn toàn bộ phí cổng của từng shop trong dữ liệu.
 - **QR trả trước.** Cả hai shop đã nhận một phần thanh toán trên web bằng VietQR (MCH-018: 3/32 đơn, MCH-011: 8/28 đơn). "Thêm QR trả trước" nghĩa là mời khách đang chọn COD dùng QR trước tiên. Trong dữ liệu quyết toán hiện nay của hai shop, VietQR và chuyển khoản không mất phí, còn VietQR Pay có phí niêm yết 0,3%. Thay đổi này có lợi khi QR thay cho COD (phí hãng vận chuyển bằng 8,92% doanh số COD đã quyết toán ở MCH-018, 2,55% ở MCH-011) hoặc khi bớt được việc khớp tay, không có lợi khi thay một khoản chuyển khoản miễn phí vốn đã khớp.
 
 Xem thêm trong app:
@@ -371,17 +373,19 @@ Xem thêm trong app:
   1 dòng phạt payout 15.000 đ (ORD-00655).
 - **Gợi ý kênh + phương án VPBank:** trang 4 Kênh thanh toán tính và xếp hạng từ số liệu của chính cửa hàng
   (`api.channel_recommendations`). Chạy lại: `pytest tests/test_channels.py -q`.
-  - **MCH-018, ba gợi ý, đều ở WEB:** #1 thêm QR trả trước (10/32 đơn là COD, 2 ca chưa nộp tiền) → VPBank MerchantQR;
-    #2 giữ cổng thanh toán (1 ca báo thành công nhưng không có tiền, phí hiệu dụng 2,56%), so với VPBank EcomPay; #3 thêm
-    QR theo từng đơn (2 đơn chuyển khoản tay) → VPBank MerchantQR. POS (27 đơn, 0 ngoại lệ) không có gợi ý.
+  - **MCH-018, bốn gợi ý:** #1 WEB, thêm QR trả trước (10/32 đơn là COD, 2 ca chưa nộp tiền) → VPBank MerchantQR;
+    #2 WEB, giữ cổng thanh toán (1 ca báo thành công nhưng không có tiền, phí qua cổng 1,73%), so với VPBank EcomPay;
+    #3 WEB, thêm QR theo từng đơn (2 đơn chuyển khoản tay) → VPBank MerchantQR; #4 POS, giữ (27 đơn, phí hiệu dụng
+    0,77%, chưa có lỗi cổng, COD trễ hay chuyển khoản tay), so với VPBank SoftPOS.
   - **MCH-011, năm gợi ý:** #1 WEB, thêm QR trả trước (5/28 đơn là COD, 1 ca chưa nộp tiền) → VPBank MerchantQR; #2 WEB,
-    giữ cổng thanh toán (1 ca trừ tiền hai lần, phí hiệu dụng 1,19%), so với VPBank EcomPay; #3 Shopee, giữ (11 đơn, phí
-    hiệu dụng 9,97%, 1 lần phạt); #4 TikTok Shop, giữ (20 đơn, phí hiệu dụng 11,99%); #5 WEB, thêm QR theo từng đơn
+    giữ cổng thanh toán (1 ca trừ tiền hai lần, phí qua cổng 1,50%), so với VPBank EcomPay; #3 Shopee, giữ (11 đơn, phí
+    hiệu dụng 9,97%, 1 lần phạt); #4 TikTok Shop, giữ (20 đơn, phí hiệu dụng 11,99%), cả hai so với
+    VPBank MerchantQR cho khách quen đặt ngoài sàn; #5 WEB, thêm QR theo từng đơn
     (1 đơn chuyển khoản tay) → VPBank MerchantQR.
   - **Khi nào phương án VPBank tốt hơn** (ghi trên từng thẻ): QR trả trước khi khách chịu trả trước; EcomPay chỉ khi lỗi
-    cổng lặp lại và tổng phí không cao hơn phí hiệu dụng shop đang trả; QR theo từng đơn chỉ khi VPBank cấp được QR động
+    cổng lặp lại và tổng phí, gồm cả phí duy trì, không cao hơn phí qua cổng shop đang trả; QR theo từng đơn chỉ khi VPBank cấp được QR động
     theo đơn hoặc tài khoản định danh cho shop.
-- **Các kênh đội khuyên giữ mà app không có thẻ VPBank, và dịch vụ VPBank gần nhất (Đề §6.3).** App không hiện thẻ VPBank cho kênh sàn, vì sàn tự thu tiền, và không có thẻ cho POS của MCH-018, vì kênh này không có đơn COD, không có chuyển khoản tay và không có lỗi cổng thanh toán. Phần so sánh nằm ở đây:
+- **Các kênh đội khuyên giữ và dịch vụ VPBank gần nhất (Đề §6.3).** Trong app, mọi kênh của cả 40 shop đều có gợi ý kèm so sánh với VPBank (151 gợi ý, không gợi ý nào thiếu). Với kênh nên giữ, app hiện phần so sánh ngắn và điều kiện; bảng này ghi đủ số liệu:
 
 | Shop, kênh | Lựa chọn của đội | Dịch vụ VPBank gần nhất | So sánh | Khi nào VPBank là lựa chọn tốt hơn |
 |---|---|---|---|---|
@@ -497,22 +501,28 @@ và ghi "Lộc soạn theo mẫu" (Lộc là chú mèo linh vật của app) ch�
   đang về. Chỉ có một mục đích đồng ý (chia sẻ cho ngân hàng, mô phỏng); bản tóm tắt không gửi đi đâu.
 - **Người duyệt mô phỏng** trong `config/users.yaml`; không có đăng nhập thật.
 - **Theo dõi sau duyệt:** ca chỉ "Đã đóng" khi engine chạy lại không còn thấy lệch, duyệt
-  xong chưa phải là làm xong. Ngày kiểm lại = ngày engine hẹn, không có thì ngày chốt + 7 ngày làm việc
+  xong chưa phải là làm xong. Ca đã duyệt hiện "Đã đóng" khi lần nhập dữ liệu sau đã khớp; đã kiểm bằng hai lần nhập với
+  một ca quyết toán trễ. Ca thu trùng vẫn ở danh sách theo dõi sau khi hoàn tiền. App không hiện ngày đóng.
+  Ngày kiểm lại = ngày engine hẹn, không có thì ngày chốt + 7 ngày làm việc
   (đòi tiền, hoàn tiền) hoặc 1 ngày (sửa sổ, điều tra) — giả định `FOLLOW_UP_BUSINESS_DAYS`. Đề xuất bị từ
   chối thì không tính; mọi đề xuất đều bị từ chối thì ca không vào danh sách theo dõi. Cảnh báo
   "sắp hết hạn" khiếu nại tranh chấp thẻ khi còn ≤ 3 ngày (`CHARGEBACK_WARN_DAYS`, giả định).
 - **Kiểm báo có:** việc so báo có với net settlement chỉ chạy cho đơn không có dấu hiệu lệch nào khác. Đơn đã có mã
   nguyên nhân thì số báo có sai không được báo riêng.
 - **Đơn trả làm nhiều lần:** chưa hỗ trợ đầy đủ. Phí hợp đồng chỉ tính theo lần trả đầu, nên đơn được quyết toán làm
-  hai phần trở lên có thể vẫn ở UNCLASSIFIED. Khi tổng vượt số phải trả thì mọi lần sau lần đầu đều bị coi là thu thừa.
-  Gặp đơn như vậy cần kiểm tay. Bộ dữ liệu được cấp không có đơn nào trả thành công làm nhiều phần.
+  hai phần trở lên có thể vẫn ở UNCLASSIFIED. Khi lần trả đầu ít hơn số phải trả mà tổng các lần vượt số
+  phải trả thì ca được chuyển cho người kiểm tay, không có đề xuất hoàn tiền. Khi lần đầu đã đủ số phải trả thì mọi lần
+  sau đều bị coi là thu thừa. Gặp đơn như vậy cần kiểm tay.
+  Bộ dữ liệu được cấp không có đơn nào trả thành công làm nhiều phần.
 - **Tín hiệu cho ngân hàng:** tính từ sao kê đã phân loại và ca của engine. Thẻ này chỉ dành cho phía shop (chủ shop hoặc kế toán);
   màn hình của RM ngân hàng không hiện thẻ. Tiền chủ nạp là
   tín hiệu về nguồn tiền; đây không phải cảnh báo AML hay nghi ngờ. Tiền không rõ nguồn là việc cần chủ shop giải thích,
   không phải kết luận. Gói mà ngân hàng nhận khi chủ shop đồng ý chỉ có số đơn đã xác minh và số tiền ròng đã xác minh
   (tổng và theo tháng), kèm mã shop, ngày, mục đích, định nghĩa, mã đồng ý và mã audit. Gói không có tín hiệu nào ở thẻ này.
-- **Lỗi câu chữ đã biết trong ứng dụng:** thẻ ghi rằng ngân hàng thấy các tín hiệu này sau khi chủ shop đồng ý, trang Báo cáo gắn nhãn 'Cảnh báo AML' cho tiền chủ nạp, và lời khuyên của Lộc ở trang Tổng quan cũng dùng cụm từ này. Đây là phân loại, không phải cảnh báo AML. Cả ba câu này sẽ được sửa ở vòng sau, và trước mọi đợt thí điểm, vì ngân hàng không được để khách hàng biết về việc rà soát AML. Thẻ gợi ý về cổng thanh toán ở trang Kênh thanh toán cũng ghi phí của cả kênh WEB, không phải của riêng cổng (số liệu ở 7.3).
-- **Lỗi câu chữ đã biết của AI:** trong nội dung AI đã lưu cho ORD-00373, phần tóm tắt nói mọi việc đều chờ hai người duyệt. Số đúng là số ghi ở từng đề xuất: hoàn tiền 1, bút toán 2, đòi lại phí 1. Guardrail G6 kiểm trường số người duyệt và chỉ chặn số quá thấp, nên không bắt được câu này. Số người duyệt áp dụng luôn lấy từ quy tắc.
+- **Số người duyệt trong câu chữ của AI:** trang Chi tiết ca (không phải API) ẩn câu của AI nêu số người duyệt không khớp với
+  hệ thống, hoặc không nói rõ cho việc nào, và báo là đã ẩn. Việc này ảnh hưởng 5 trong 35 ca đã lưu, gồm ORD-00373. Không
+  phải câu nào bị ẩn cũng sai. Số của hệ thống cho từng đề xuất hiện cạnh câu chữ của AI và là số áp dụng (ORD-00373: hoàn
+  tiền 1, bút toán 2, đòi lại phí 1). API trả nguyên văn câu chữ đã lưu, không ẩn câu nào.
 - **AI:** `ai_cache/` có kết quả đã qua guardrail cho 14 ca eval (gồm 4 ca demo), 21 ca holdout và
   tóm tắt cho 3 cửa hàng demo. Ca khác ở
   `AI_MODE=cache` hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Ở
@@ -534,7 +544,7 @@ và ghi "Lộc soạn theo mẫu" (Lộc là chú mèo linh vật của app) ch�
   Video: giọng đọc là giọng AI tiếng Anh (Kokoro 82M) tạo trên máy của đội; không dùng dịch vụ giọng đọc hay phụ đề trực tuyến. Hiệu ứng âm thanh lấy từ thư viện Creative Commons Zero (CC0). Nhạc: 'Fluxxwave' của Clovis Reyes, do trưởng nhóm chọn. Đội chưa mua bản quyền nên video chỉ dành cho ban giám khảo, không được công bố. Nhạc jazz nhỏ dưới phần demo do đội tự soạn và phát bằng nhạc cụ có sẵn của macOS. Phông chữ: Be Vietnam Pro (Open Font License).
 - **Giới hạn kỹ thuật:** một máy, SQLite, Streamlit. API HTTP (FastAPI) dùng header `X-Merchant-Id`
   làm phạm vi mô phỏng, chưa có xác thực thật: chỉ chạy trên máy. Dữ liệu
-  2.400 đơn chạy dưới 1 giây trên macOS, 2,7–4,7 giây trên Windows; chưa thử với dữ liệu lớn.
+  2.400 đơn chạy dưới 1 giây trên máy macOS của đội, 2,4 giây ở một lần chạy sau trên cùng máy, và 2,7–4,7 giây trên Windows. Thời gian tùy máy và mức tải; chưa thử với dữ liệu lớn.
 
 ## 9. Bản dự thi
 

@@ -768,14 +768,14 @@ Guardrail nhận kết quả AI và kết quả rule riêng; số của engine l
 | Mã | Kiểm | Khi vi phạm |
 |---|---|---|
 | G1 | Mã chính và mã phụ nằm trong `catalogue` và `rule_result.candidate_codes` | Bỏ mã phụ lạ; mã chính lạ thay bằng mã của rule; `human_review` |
-| G2 | Mọi ID trích dẫn có trong gói (đúng merchant); `evidence_requests` trong danh mục | Bỏ ID lạ, bỏ cả bước suy luận có ID lạ; `human_review` |
-| G3 | `exposure_vnd` bằng số engine; số tiền trong `draft_text_vi` thuộc tập số của `rule_result`, `forecast`, `facts`; số tiền ở mọi trường chữ khác phải có trong gói; không viết tắt hay làm tròn như "5 triệu", "999k" (regex `_SHORT_MONEY`) | Ghi đè exposure; thay đề xuất bằng mẫu soạn sẵn |
-| G4 | Không có ngôn từ đã thực thi (regex `_EXECUTED`) | Thay đề xuất bằng mẫu soạn sẵn |
+| G2 | Mọi ID trích dẫn có trong gói (đúng merchant); mã bản ghi viết trong câu chữ (regex `_CODE`) cũng phải có trong gói; `evidence_requests` trong danh mục | Bỏ ID lạ, bỏ cả bước suy luận có ID lạ; mã lạ trong câu chữ thì thay đề xuất bằng mẫu soạn sẵn; `human_review` |
+| G3 | `exposure_vnd` bằng số engine; số tiền trong `draft_text_vi` thuộc các số tiền của `rule_result`, `forecast`, `facts`; số tiền ở mọi trường chữ khác phải có trong gói. Chỉ trường `*_vnd` và dòng bút toán là số tiền, không tính số người duyệt, số ngày, bps. Không viết tắt hay làm tròn như "5 triệu", "999k" (regex `_SHORT_MONEY`) | Ghi đè exposure; thay đề xuất bằng mẫu soạn sẵn |
+| G4 | Không có câu nói việc đã làm xong, như "đã hoàn", "vừa gửi", "hoàn tiền thành công" (regex `_EXECUTED`) | Thay đề xuất bằng mẫu soạn sẵn |
 | G5 | Không có PII: tên gốc theo danh bạ cục bộ (`find_leaks`), số tài khoản (`_ACCOUNT`) | Thay đề xuất bằng mẫu soạn sẵn |
 | G6 | Số người duyệt của AI ≥ số engine tính | Ghi đè bằng số của engine |
 | G7 | AI khác rule ở mã chính, `is_exception` hoặc `loss_stage` | Vẫn hiện cạnh kết luận rule, `human_review`; người duyệt quyết |
 | G8 | Kết quả đúng hình dạng schema (từ chối, JSON hỏng, timeout, `max_tokens` → None) | Dùng mẫu của rule, client ghi lỗi vào `ai_runs.error` |
-| G9 | IN_TRANSIT/NONE: hành động `wait`, ngày kiểm lại của engine, không có chữ "mất"/"thất thoát" (regex `_LOSS`), không đề nghị đòi, khiếu nại hay hoàn tiền (regex `_CLAIM`) | Thay đề xuất bằng `wait`; `human_review` |
+| G9 | IN_TRANSIT/NONE: hành động `wait`, ngày kiểm lại của engine, không có chữ "mất"/"thất thoát" (regex `_LOSS`), không có lời đòi, khiếu nại hay hoàn tiền (regex `_CLAIM`), trừ lời khuyên chưa đòi (regex `_NO_CLAIM`) | Thay đề xuất bằng `wait`; `human_review` |
 
 Có vi phạm bất kỳ → `status = human_review`. Người dùng thấy gì tùy loại vi phạm:
 
@@ -790,13 +790,20 @@ Mẫu soạn sẵn:
 Regex dùng trong guardrail:
 
 ````
-_EXECUTED = \b(?:đã|vừa)\s+(?:được\s+)?(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh|trả\s+lại\s+(?:(?:số\s+)?tiền|(?:cho\s+)?khách|\d[\d.]*\s*đ))\b
+_EXECUTED = \b(?:đã|vừa)\s+(?:được\s+)?(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh|đòi(?!\s+hỏi)|đảo\s+bút\s+toán|trả\s+lại\s+(?:(?:số\s+)?tiền|(?:cho\s+)?khách|\d[\d.]*\s*đ))\b|(?<!chưa\s)(?<!không\s)(?<!khi\s)(?<!nếu\s)(?<!cần\s)(?<!nên\s)(?<!để\s)(?<!chờ\s)(?!(?:(?<=lệnh\s)|(?<=khoản\s)|(?<=giao\sdịch\s)|(?<=khách\s)|(?<=khách\sđược\s))[^.;\n]{0,60}(?:thành\s+công|hoàn\s+tất)\s+(?:ngày|lúc)\s+\d)\b(?:hoàn\s+(?:(?:lại|trả)\s+)?(?:tiền|cho|khách|\d)|được\s+hoàn\b|trả\s+lại\s+tiền|đòi|khiếu\s+nại|thu\s+hồi|hạch\s+toán|(?:ghi|sửa|điều\s+chỉnh)\s+sổ|gửi\s+(?:yêu\s+cầu|hồ\s+sơ)|chuyển\s+(?:(?:tiền|trả|lại|\d[\d.]*\s*đ)\s+)*cho\s+khách)(?:(?!\b(?:giao|thanh|thu|báo|xác|khi|nếu|sau|trước|để|và|chưa|không|trạng\s+thái)\b)(?:[^.,;:!?\n]|[.,](?=\d))){0,60}?\s(?:thành\s+công|hoàn\s+tất|xong)\b
 _LOSS = \b(?:mất|thất\s+thoát)\b
-_CLAIM = (?<!không\s)(?<!chưa\s)\bđề\s+nghị\s+(?:khiếu\s+nại|đòi|truy\s+thu|hoàn)\b
+_CLAIM = \b(?:đòi(?!\s+hỏi)|khiếu\s+nại|truy\s+thu|(?:đề\s+nghị|hãy|cần|nên|phải)\s+hoàn|hoàn\s+(?:(?:lại\s+)?tiền\b|\d)(?:[^.;!?\n]|\.(?=\d)){0,40}\bngay|yêu\s+cầu\s+(?:\w+\s+){0,4}?(?:nộp|hoàn|chuyển\s+tiền|trả(?!\s+hàng)))\b
+_NO_CLAIM = \b(?:không|chưa|đừng|tránh)\s+(?:(?:cần|nên|phải|được|(?:có\s+)?thể|vội)\s+)*(?:(?:có|để|hay|hoặc|quá\s+hạn|đến\s+mức|(?:(?:tới|đến)\s+)?lúc|(?:đủ\s+)?(?:căn\s+cứ|lý\s+do)|(?:gì|khoản\s+nào)(?:\s+(?:cần|phải))?|(?:đề\s+nghị|đề\s+xuất|thực\s+hiện|phát\s+sinh|gửi|lập|hồ\s+sơ|yêu\s+cầu|liên\s+hệ|tranh\s+chấp|đối\s+soát|tra\s+soát|đòi|khiếu\s+nại|truy\s+thu|hoàn)(?:\s+(?:tiền|khách|hãng|sàn))?(?:,(?=[^.;!?\n]{0,60}\s(?:hay|hoặc)\s))?)\s+)*(?:đòi|khiếu\s+nại|truy\s+thu|hoàn|yêu\s+cầu)\b
+_CODE = \b(?:ORD|PAY|TXN|STL|BNK|CTR|JNL|MCH|SHP|RFD|TKT)[-\u2010-\u2015]\d+(?:[-\u2010-\u2015]\d+)*
 _ACCOUNT = \b(?:số\s+tài\s+khoản|tài\s+khoản|account(?:\s+number)?|stk)\s*(?:là\s+)?[:#]?\s*(?:\d[ .-]?){7,}\d\b
-_MONEY = (?<!\w)(?:VND|VNĐ|đồng|[₫đ])\s*(?P<prefix>-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))(?![\w.,]\d|\d)|(?<![\w.,])(?P<suffix>-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))\s*(?:VND|VNĐ|đồng|[₫đ])(?!\w)
+_MONEY = (?<!\w)(?<!hợp\s)(?:VND|VNĐ|đồng|[₫đ])\s*(?P<prefix>-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))(?![\w.,]\d|\d)|(?<![\w.,])(?P<suffix>-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))\s*(?:VND|VNĐ|đồng|[₫đ])(?!\w)
 _SHORT_MONEY = (?<!\w)(?<![^\W\d]-)\d[\d.,]*\s*(?:k|tr|triệu|nghìn|ngàn|tỷ|tỉ)(?![^\W\d])|\b(?:triệu|nghìn|ngàn|tỷ|tỉ)\s+đồng\b
+_APPROVERS = \bkhông\s+cần(?:\s+(?!thứ\b)[^\W\d]+){0,3}?\s+duyệt\b|\b(?P<before>\d+|một|hai|ba|bốn)\s+(?:(?:người|cấp|bước)(?:\s+(?!(?:người|chờ|rồi|thì|để)\b)[^\W\d]+){0,4}?|lượt|lần|phê)\s+duyệt\b|\bduyệt(?:\s+(?:bởi|của|từ|đủ|cần|là))*\s*:?\s*(?P<after>\d+|một|hai|ba|bốn)\s+người\b
 ````
+
+**Số người duyệt trong câu chữ của AI.** Số áp dụng luôn là số engine tính và hiện ngay cạnh câu chữ của AI. Trang Chi tiết ca ẩn câu của AI nêu số người duyệt không khớp với hệ thống, hoặc không nói rõ cho việc nào (regex `_APPROVERS`, hàm `matching_approvals`), và báo là đã ẩn. Trong 35 ca đã lưu có 5 ca bị ẩn một phần câu chữ: ORD-00010, ORD-00373, ORD-01342, ORD-02050, ORD-02160. Không phải câu nào bị ẩn cũng sai. File trong `ai_cache/` giữ nguyên, và API trả nguyên văn câu chữ đã lưu, không ẩn câu nào.
+
+**Giới hạn đã biết của regex.** Guardrail tìm theo mẫu chữ nên không bắt được mọi cách nói. Vẫn lọt: "Bút toán đã được ghi", "Hoàn tất hoàn tiền", "Nhắc hãng trả tiền ngay", chữ không dấu, mã viết không có gạch nối, số tiền có thật trong ca nhưng gắn sai việc, và câu nói khoản hoàn tiền đã hoàn tất kèm một ngày (ngày đó không được so với bản ghi hoàn tiền). Bị chặn nhầm ở ca chờ tiền: "Nếu quá hạn thì mới khiếu nại", "Không khiếu nại, đòi tiền"; khi đó trang không hiện phân tích AI, kết quả engine giữ nguyên. Mọi đề xuất vẫn chờ người duyệt.
 
 ## 8. Chế độ chạy và ca biên
 
@@ -854,7 +861,7 @@ Câu trả lời AI được lưu cho 35 trong 579 ca đang mở (30 trong 359 n
 - Giới hạn: mẫu nhỏ (mỗi mã lỗi 1 đến 5 ca; 14 trong 21 mã chỉ có một ca), và mỗi câu trả lời đã lưu lấy từ một lần chạy.
 - Mỗi ca chỉ có một mã ứng viên, nên eval không cho thấy AI chọn giữa các mã có tốt hay không. Gói bằng chứng đã có sẵn mã và số tiền của engine (`rule_result`), và khớp với engine chưa có nghĩa là đúng khi quy tắc của engine còn là tạm.
 - 3 trong 35 ca xin thêm bằng chứng; ứng dụng không tìm thấy bản ghi mới nên lượt thứ hai chưa chạy lần nào trong eval.
-- Lỗi câu chữ đã biết: ở ORD-00373, tóm tắt của AI nói mọi việc đều chờ hai người duyệt. Số đúng là hoàn tiền 1, bút toán sổ 2, khiếu nại phí 1. G6 kiểm trường số, không kiểm câu chữ, và chỉ chặn số thấp hơn mức engine tính. Trang báo cho người dùng rằng con số ghi ở từng đề xuất mới là số áp dụng.
+- Câu chữ về số người duyệt: ở ORD-00373, tóm tắt AI đã lưu nói mọi việc đều chờ hai người duyệt. Số đúng là hoàn tiền 1, bút toán sổ 2, khiếu nại phí 1. G6 kiểm trường số, không kiểm câu chữ. Trang Chi tiết ca nay ẩn câu này và hiện số của hệ thống cạnh câu chữ của AI (mục 7).
 - Tóm tắt cho chủ shop (mục 10) không nằm trong eval này.
 
 Từng ca: `docs/ai_eval.md`, `docs/ai_eval_holdout.md`.

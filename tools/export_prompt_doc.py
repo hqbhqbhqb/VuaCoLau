@@ -33,13 +33,17 @@ TAG = "v1.0.0-round2"
 GUARDRAILS = (
     ("G1", "Mã chính và mã phụ nằm trong `catalogue` và `rule_result.candidate_codes`",
      "Bỏ mã phụ lạ; mã chính lạ thay bằng mã của rule; `human_review`"),
-    ("G2", "Mọi ID trích dẫn có trong gói (đúng merchant); `evidence_requests` trong danh mục",
-     "Bỏ ID lạ, bỏ cả bước suy luận có ID lạ; `human_review`"),
-    ("G3", "`exposure_vnd` bằng số engine; số tiền trong `draft_text_vi` thuộc tập số của "
-     "`rule_result`, `forecast`, `facts`; số tiền ở mọi trường chữ khác phải có trong gói; không "
+    ("G2", "Mọi ID trích dẫn có trong gói (đúng merchant); mã bản ghi viết trong câu chữ (regex "
+     "`_CODE`) cũng phải có trong gói; `evidence_requests` trong danh mục",
+     "Bỏ ID lạ, bỏ cả bước suy luận có ID lạ; mã lạ trong câu chữ thì thay đề xuất bằng mẫu soạn "
+     "sẵn; `human_review`"),
+    ("G3", "`exposure_vnd` bằng số engine; số tiền trong `draft_text_vi` thuộc các số tiền của "
+     "`rule_result`, `forecast`, `facts`; số tiền ở mọi trường chữ khác phải có trong gói. Chỉ "
+     "trường `*_vnd` và dòng bút toán là số tiền, không tính số người duyệt, số ngày, bps. Không "
      "viết tắt hay làm tròn như \"5 triệu\", \"999k\" (regex `_SHORT_MONEY`)",
      "Ghi đè exposure; thay đề xuất bằng mẫu soạn sẵn"),
-    ("G4", "Không có ngôn từ đã thực thi (regex `_EXECUTED`)", "Thay đề xuất bằng mẫu soạn sẵn"),
+    ("G4", "Không có câu nói việc đã làm xong, như \"đã hoàn\", \"vừa gửi\", \"hoàn tiền thành "
+     "công\" (regex `_EXECUTED`)", "Thay đề xuất bằng mẫu soạn sẵn"),
     ("G5", "Không có PII: tên gốc theo danh bạ cục bộ (`find_leaks`), số tài khoản (`_ACCOUNT`)",
      "Thay đề xuất bằng mẫu soạn sẵn"),
     ("G6", "Số người duyệt của AI ≥ số engine tính", "Ghi đè bằng số của engine"),
@@ -48,8 +52,9 @@ GUARDRAILS = (
     ("G8", "Kết quả đúng hình dạng schema (từ chối, JSON hỏng, timeout, `max_tokens` → None)",
      "Dùng mẫu của rule, client ghi lỗi vào `ai_runs.error`"),
     ("G9", "IN_TRANSIT/NONE: hành động `wait`, ngày kiểm lại của engine, không có chữ "
-     "\"mất\"/\"thất thoát\" (regex `_LOSS`), không đề nghị đòi, khiếu nại hay hoàn tiền (regex "
-     "`_CLAIM`)", "Thay đề xuất bằng `wait`; `human_review`"),
+     "\"mất\"/\"thất thoát\" (regex `_LOSS`), không có lời đòi, khiếu nại hay hoàn tiền "
+     "(regex `_CLAIM`), trừ lời khuyên chưa đòi (regex `_NO_CLAIM`)",
+     "Thay đề xuất bằng `wait`; `human_review`"),
 )
 
 # Kiểm của tóm tắt cho chủ shop; mã S phải có trong owner_summary.py.
@@ -293,10 +298,26 @@ def render() -> str:
             "\n".join(
                 f"{name} = {getattr(guardrails, name).pattern}"
                 for name in (
-                    "_EXECUTED", "_LOSS", "_CLAIM", "_ACCOUNT", "_MONEY", "_SHORT_MONEY"
+                    "_EXECUTED", "_LOSS", "_CLAIM", "_NO_CLAIM", "_CODE", "_ACCOUNT", "_MONEY",
+                    "_SHORT_MONEY", "_APPROVERS",
                 )
             )
         ),
+        "",
+        "**Số người duyệt trong câu chữ của AI.** Số áp dụng luôn là số engine tính và hiện ngay "
+        "cạnh câu chữ của AI. Trang Chi tiết ca ẩn câu của AI nêu số người duyệt không khớp với "
+        "hệ thống, hoặc không nói rõ cho việc nào (regex `_APPROVERS`, hàm `matching_approvals`), "
+        "và báo là đã ẩn. Trong 35 ca đã lưu có 5 ca bị ẩn một phần câu chữ: ORD-00010, ORD-00373, "
+        "ORD-01342, ORD-02050, ORD-02160. Không phải câu nào bị ẩn cũng sai. File trong "
+        "`ai_cache/` giữ nguyên, và API trả nguyên văn câu chữ đã lưu, không ẩn câu nào.",
+        "",
+        "**Giới hạn đã biết của regex.** Guardrail tìm theo mẫu chữ nên không bắt được mọi cách "
+        "nói. Vẫn lọt: \"Bút toán đã được ghi\", \"Hoàn tất hoàn tiền\", \"Nhắc hãng trả tiền "
+        "ngay\", chữ không dấu, mã viết không có gạch nối, số tiền có thật trong ca nhưng gắn sai "
+        "việc, và câu nói khoản hoàn tiền đã hoàn tất kèm một ngày (ngày đó không được so với bản "
+        "ghi hoàn tiền). Bị chặn nhầm ở ca chờ tiền: \"Nếu quá hạn thì mới khiếu nại\", \"Không "
+        "khiếu nại, đòi tiền\"; khi đó trang không hiện phân tích AI, kết quả engine giữ nguyên. "
+        "Mọi đề xuất vẫn chờ người duyệt.",
         "",
         "## 8. Chế độ chạy và ca biên",
         "",

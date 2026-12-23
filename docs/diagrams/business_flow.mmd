@@ -22,7 +22,7 @@ flowchart TB
       E6["Xếp hàng đợi: tiền của khách trước (P1)<br/>owner, tuổi nợ"]
       E7["Đề xuất: claim, hoàn tiền, bút toán<br/>số tiền + số người duyệt do code tính"]
       OK["NONE: doanh thu đã xác minh"]
-      CH["Gợi ý kênh cho từng shop (luật)<br/>giữ, đổi hoặc thêm kênh<br/>+ phương án VPBank gần nhất<br/>(riêng kênh sàn không có phương án VPBank)"]
+      CH["Gợi ý kênh cho từng shop (luật)<br/>giữ, đổi hoặc thêm kênh<br/>+ so sánh với dịch vụ<br/>VPBank gần nhất"]
     end
     subgraph T_AI["Làn: AI (Claude, chỉ đọc)"]
       AI1["Gói bằng chứng đã che PII<br/>đúng merchant<br/>(MVP: có câu trả lời AI lưu sẵn cho 35 ca;<br/>ca khác đi tiếp với kết quả engine)"]

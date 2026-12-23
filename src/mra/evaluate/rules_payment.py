@@ -6,7 +6,9 @@ cột chữ tự do (description, note, memo, failure_reason, reason_text…) đ
 - DUPLICATE_CAPTURE (P1): ≥ 2 payment thu thành công (không phải COD) sau khi gắn theo mã cổng.
   Lần thu thừa = mọi lần trừ lần sớm nhất theo ``completed_at`` (không theo thứ tự dòng).
   Exposure = − tổng net các lần thu thừa. Các lần thu cộng lại chưa quá số phải trả (khách trả làm
-  nhiều lần) thì không phải thu trùng.
+  nhiều lần) thì không phải thu trùng. Tổng vượt số phải trả nhưng lần đầu chưa trả đủ: chưa biết
+  phần dư thuộc giao dịch nào → ``surplus_unallocated`` + ``needs_review``, exposure = − phần
+  vượt, không có đề xuất hoàn tiền; người đối soát phân bổ.
 - CANCEL_NOT_REFUNDED (P1): ``fulfillment_status = cancelled``, có thu thành công, tiền
   đã hoàn xong chưa đủ số đã thu. Exposure = − net đã về (chưa về: − net hợp đồng).
 - Hai mã trên, khi đơn đã có khoản hoàn: trừ phần đã hoàn xong khỏi exposure, gắn ``needs_review``
@@ -127,20 +129,27 @@ def _existing_refunds(ctx: EvalContext, order_id: str) -> tuple[int, dict[str, A
     found = [(r["refund_id"], r["amount_vnd"], f"trạng thái {r['status']}") for r in refunds] or [
         (i["line_id"], -i["amount_vnd"], "đã trừ trên settlement") for i in lines
     ]
+    notes = tuple(
+        f"đã có {found_id} {vnd(amount)}, {state}: kiểm tra khoản hoàn này trước khi hoàn thêm"
+        for found_id, amount, state in found
+    )
     # Refund completed và dòng trừ trên settlement là cùng một khoản: lấy số lớn hơn, không cộng.
     return max(completed, -sum(i["amount_vnd"] for i in lines)), {
         "existing_refund_ids": tuple(found_id for found_id, _, _ in found),
         "needs_review": True,
-        "missing_evidence": tuple(
-            f"đã có {found_id} {vnd(amount)}, {state}: kiểm tra khoản hoàn này trước khi hoàn thêm"
-            for found_id, amount, state in found
-        ),
+        "existing_refund_notes": notes,
+        "missing_evidence": notes,
     }
 
 
 # ---------------------------------------------------------------------------
 # DUPLICATE_CAPTURE (P1)
 # ---------------------------------------------------------------------------
+def _captures(payments: Iterable[Mapping[str, Any]]) -> tuple[tuple[str, int], ...]:
+    """(mã giao dịch, số tiền) của từng lần thu, để nháp liệt kê đủ."""
+    return tuple((_txn(p) or p["payment_id"], p["amount_vnd"]) for p in payments)
+
+
 def _surplus_capture(ctx: EvalContext, payment: Record) -> dict[str, Any]:
     """Số liệu của một lần thu thừa: net đã/ sẽ về, phần cổng giữ lại (phí), đã báo có chưa."""
     amount = payment["amount_vnd"]
@@ -179,10 +188,15 @@ def duplicate_capture(ctx: EvalContext) -> list[Signal]:
             continue
         # successful_payments đã sắp theo (completed_at hoặc initiated_at, payment_id).
         first, *rest = captures
-        surplus = [_surplus_capture(ctx, p) for p in rest]
+        excess = sum(p["amount_vnd"] for p in captures) - payable
+        unallocated = first["amount_vnd"] < payable
+        surplus = [] if unallocated else [_surplus_capture(ctx, p) for p in rest]
         lines = [line for p in captures for line in txn_lines(ctx, p)]
         refunded, refund_facts = _existing_refunds(ctx, order_id)
-        refunded = min(refunded, sum(s["amount_vnd"] for s in surplus))
+        # Chưa phân bổ được thì chưa biết phí của phần dư: lấy số gộp vượt số phải trả.
+        gross = excess if unallocated else sum(s["amount_vnd"] for s in surplus)
+        net = excess if unallocated else sum(s["net_vnd"] for s in surplus)
+        refunded = min(refunded, gross)
         fc = ctx.forecast(order_id)
         facts = {
             "kept_payment_id": first["payment_id"],
@@ -195,12 +209,24 @@ def duplicate_capture(ctx: EvalContext) -> list[Signal]:
             "received_vnd": ctx.links.received_for_order(order_id, ctx.as_of),
             **refund_facts,
         }
+        if unallocated:
+            facts |= {
+                "surplus_unallocated": True,
+                "captures": _captures(captures),
+                "excess_vnd": excess,
+                "needs_review": True,
+                "missing_evidence": (
+                    f"khách trả {len(captures)} lần, lần đầu chưa đủ, tổng vượt số phải trả "
+                    f"{vnd(excess)}: chưa xác định phần dư thuộc giao dịch nào",
+                    *facts.get("missing_evidence", ()),
+                ),
+            }
         out.append(
             _signal(
                 ctx,
                 "DUPLICATE_CAPTURE",
                 order_id,
-                refunded - sum(s["net_vnd"] for s in surplus),
+                refunded - net,
                 ids(
                     payment_evidence(captures),
                     settlement_evidence(ctx, lines),
@@ -246,6 +272,7 @@ def cancel_not_refunded(ctx: EvalContext) -> list[Signal]:
             "payment_id": payment["payment_id"],
             "provider_txn_id": _txn(payment),
             "provider_code": payment["provider_code"],
+            "captures": _captures(captures),
             "cancelled_date": calendar.local_time(order["cancelled_at"]).date()
             if order["cancelled_at"]
             else None,

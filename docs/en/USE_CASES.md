@@ -87,12 +87,12 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 - When "Kênh thanh toán" (Payment channels) is opened. Then:
   - each channel shows order count, share, effective fee, settlement speed, error rate;
   - each suggestion has an action, a reason from KPIs, and a rank; dropping a channel is left to the owner, the current rules never propose it;
-  - every suggestion except keeping a marketplace channel → shows the closest VPBank card, a comparison, the conditions under which VPBank is better, and a dated fee source or [Assumption]; sandbox fees are not used;
+  - every suggestion → shows the closest VPBank card, a comparison, the conditions under which VPBank is better, and a dated fee source or [Assumption]; sandbox fees are not used;
   - API error → shows an error state, and does **not** substitute an example.
 - Real examples [Dataset]:
-  - Given MCH-018. When the owner opens "Kênh thanh toán" (Payment channels). Then three suggestions appear for WEB (add prepaid QR: 10 of 32 orders are COD, 2 not remitted; keep the gateway: 1 false payment success, effective fee 2.56%; add per-order QR: 2 manual transfers), each with a VPBank option, and POS shows no suggestion (27 orders, 0 exceptions).
-  - For marketplace channels (Shopee, TikTok Shop) the app shows the fee and penalty facts and says keep; it offers no VPBank option, because the marketplace collects the money itself. Example: MCH-011, Shopee (effective fee 9.97%) and TikTok Shop (11.99%) → keep, no VPBank option on the card. The closest VPBank service (Case §6.3) is MerchantQR for orders on the shop's own website: 0.3% list fee before VAT, better only for repeat buyers who order there and pay in advance. The full comparison, also for POS of MCH-018, is in README §7.3.
-  - MCH-005 #1 — 5 POS orders paid by manual transfer, 2 payments already received but not yet linked to an order → add per-order QR (VPBank MerchantQR card); SFOOD marketplace channel → keep, no VPBank card.
+  - Given MCH-018. When the owner opens "Kênh thanh toán" (Payment channels). Then four suggestions appear: three for WEB (add prepaid QR: 10 of 32 orders are COD, 2 not remitted; keep the gateway: 1 false payment success, gateway fee 1.73%; add per-order QR: 2 manual transfers), and one for POS (keep: 27 orders, 0 exceptions, effective fee 0.77%), each with a VPBank comparison.
+  - For marketplace channels (Shopee, TikTok Shop) the app shows the fee and penalty facts and says keep, because the marketplace collects the money itself. Example: MCH-011, Shopee (effective fee 9.97%) and TikTok Shop (11.99%) → keep, compared with the closest VPBank service (Case §6.3), MerchantQR for orders on the shop's own website: 0.3% list fee before VAT, better only for repeat buyers who order there and pay in advance. The full comparison, also for POS of MCH-018, is in README §7.3.
+  - MCH-005 #1 — 5 POS orders paid by manual transfer, 2 payments already received but not yet linked to an order → add per-order QR (VPBank MerchantQR card); SFOOD marketplace channel → keep, with the same MerchantQR comparison.
 
 **UC-09 · Shop owner consents to sharing verified revenue**
 - *As a shop owner, I want to decide for myself when the bank can see my verified revenue, so I can apply for a credit limit and still be able to withdraw consent.*

@@ -5,7 +5,8 @@ trạng thái đề xuất trong bảng ``actions``, không có bảng mới, kh
 
 - Mọi đề xuất không bị từ chối đã đủ người duyệt (``approved`` / ``ready_manual``) →
   ``dang_theo_doi`` kèm ngày kiểm lại. Còn đề xuất chờ duyệt, mọi đề xuất đều bị từ chối, hoặc ca
-  không có đề xuất → ``None``.
+  không có đề xuất → ``None``. Riêng ca đã khớp (NONE) thì engine không còn đề xuất: xét trạng
+  thái cuối trong audit của các đề xuất cũ, có đề xuất đã đủ người duyệt → ``da_dong``.
 - Ca chỉ ``da_dong`` khi engine chạy lại không còn coi là ngoại lệ, exposure 0 và không có tiền
   đang về. Ca sửa sổ đã duyệt vẫn theo dõi cho đến khi sổ được sửa thật.
   IN_TRANSIT (tiền còn trên đường, trong hạn) không bao giờ đóng và không bao giờ là mất tiền.
@@ -47,7 +48,14 @@ def recheck_date(
 def follow_up(
     case: CaseResult, statuses: Mapping[str, str], as_of: date = config.AS_OF
 ) -> dict[str, Any] | None:
-    """Trạng thái sau duyệt của ca; ``statuses``: ``action_id`` → trạng thái trong kho."""
+    """Trạng thái sau duyệt của ca; ``statuses``: ``action_id`` → trạng thái trong kho.
+
+    Ca không còn đề xuất: ``statuses`` là trạng thái cuối của các đề xuất cũ (theo audit).
+    """
+    closed = {"state": CLOSED, "label": FOLLOW_UP_VI[CLOSED], "recheck_date": None}
+    if not case.actions:  # chỉ ca đã khớp mới đóng; IN_TRANSIT cũng không có đề xuất
+        done = case.primary_code == "NONE" and not DONE_STATUSES.isdisjoint(statuses.values())
+        return closed if done else None
     # Từ chối một đề xuất phụ không làm mất việc đã duyệt của ca.
     live = [a for a in case.actions if statuses.get(a.action_id) != "rejected"]
     if not live or any(statuses.get(a.action_id) not in DONE_STATUSES for a in live):
@@ -61,7 +69,7 @@ def follow_up(
         or case.exposure_vnd != 0
     )
     if not still_open:
-        return {"state": CLOSED, "label": FOLLOW_UP_VI[CLOSED], "recheck_date": None}
+        return closed
     return {
         "state": FOLLOWING,
         "label": FOLLOW_UP_VI[FOLLOWING],

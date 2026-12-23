@@ -6,6 +6,8 @@ Phần đầu dùng ca tổng hợp (không cần dữ liệu). Phần ``data`` 
 
 from __future__ import annotations
 
+import shutil
+import sqlite3
 from datetime import date, timedelta
 from typing import get_args
 
@@ -13,7 +15,7 @@ import pytest
 from session import Scope
 from streamlit.testing.v1 import AppTest
 
-from mra import api, config
+from mra import api, config, loader, pipeline
 from mra.followup import CLOSED, FOLLOWING, deadline_status, deadline_text, follow_up
 from mra.types import ActionType, CaseResult, ProposedAction
 
@@ -97,15 +99,18 @@ def test_closed_only_when_engine_no_longer_flags_the_case():
     approved_books = _case("ORDER_MAPPING_ERROR", exposure=0, types=("book_correction",))
     assert follow_up(approved_books, _done(approved_books), AS_OF)["state"] == FOLLOWING
     arrived = _case("NONE", exposure=0, types=("book_correction",))
-    assert follow_up(arrived, _done(arrived), AS_OF) == {
-        "state": CLOSED,
-        "label": "Đã đóng",
-        "recheck_date": None,
-    }
+    closed = {"state": CLOSED, "label": "Đã đóng", "recheck_date": None}
+    assert follow_up(arrived, _done(arrived), AS_OF) == closed
+    # Ca đã khớp thật thì engine không còn đề xuất: xét trạng thái cuối của đề xuất cũ.
+    matched = _case("NONE", exposure=0, types=())
+    assert follow_up(matched, {"A0": "ready_manual", "A1": "rejected"}, AS_OF) == closed
+    for old in ({}, {"A0": "proposed"}, {"A0": "approved_1"}, {"A0": "rejected"}):
+        assert follow_up(matched, old, AS_OF) is None
 
 
 def test_in_transit_is_never_closed_or_shown_as_lost():
-    assert follow_up(_case("IN_TRANSIT", exposure=0, types=()), {}, AS_OF) is None
+    for old in ({}, {"A0": "ready_manual"}):  # đã duyệt trước đó cũng không đóng
+        assert follow_up(_case("IN_TRANSIT", exposure=0, types=()), old, AS_OF) is None
     for in_transit in (300_000, 0):
         case = _case("IN_TRANSIT", exposure=0, types=("wait",), in_transit=in_transit)
         state = follow_up(case, _done(case), AS_OF)
@@ -167,6 +172,120 @@ def test_case_is_followed_after_all_approvals(rapi):
     assert rapi.follow_up_cases("MCH-005") == []  # merchant khác không thấy
     with pytest.raises(api.ScopeError):
         rapi.follow_up_cases("MCH-999")
+
+
+def _money_arrives(db) -> None:
+    """Lần nhập sau của ORD-00207 (SETTLEMENT_LATE 237.360): quyết toán, báo có và sổ đã khớp."""
+    with sqlite3.connect(db) as conn:
+        merchant, provider, txn = conn.execute(
+            "SELECT merchant_id, provider_code, provider_txn_id FROM payments "
+            "WHERE payment_id = 'PAY-000204'"
+        ).fetchone()
+        conn.execute(
+            "INSERT INTO settlements (settlement_id, merchant_id, provider_code, "
+            "settlement_date, status, gross_credit_vnd, gross_debit_vnd, net_vnd, bank_reference) "
+            "VALUES ('STL-TEST', ?, ?, '2026-12-01', 'paid', '240000', '2640', '237360', 'E2E')",
+            (merchant, provider),
+        )
+        conn.executemany(
+            "INSERT INTO settlement_lines (line_id, settlement_id, merchant_id, provider_code, "
+            "provider_txn_id, line_type, amount_vnd) VALUES (?, 'STL-TEST', ?, ?, ?, ?, ?)",
+            [
+                ("STL-TEST-1", merchant, provider, txn, "capture", "240000"),
+                ("STL-TEST-2", merchant, provider, txn, "fee", "-2640"),
+            ],
+        )
+        conn.execute(
+            "INSERT INTO bank_statement (statement_line_id, merchant_id, booking_date, "
+            "value_date, amount_vnd, balance_after_vnd, end_to_end_id) "
+            "VALUES ('BNK-TEST', ?, '2026-12-01', '2026-12-01', '237360', '0', 'E2E')",
+            (merchant,),
+        )
+        conn.execute(
+            "UPDATE ar_subledger SET bank_booked_vnd = '237360', open_ar_vnd = '0' "
+            "WHERE order_id = 'ORD-00207'"
+        )
+    conn.close()
+
+
+@pytest.mark.data
+@pytest.mark.parametrize("rerun_pipeline", [False, True])
+def test_approved_case_closes_after_a_later_load_matches(
+    rapi, db_path, tmp_path, monkeypatch, rerun_pipeline
+):
+    """Hai lần nhập thật: duyệt ở lần 1, tiền về ở lần 2 (có và không chạy ``make pipeline``)."""
+    db = tmp_path / "work.sqlite"
+    shutil.copyfile(db_path, db)
+    monkeypatch.setattr(api.config, "DB_PATH", db)
+    assert rapi.case("ORD-00207", "MCH-003")["primary_code"] == "SETTLEMENT_LATE"
+    _approve_all(rapi, "ORD-00207", "MCH-003")
+    assert rapi.case("ORD-00207", "MCH-003")["follow_up"]["state"] == FOLLOWING
+    before = rapi.audit_log("MCH-003", "CASE-ORD-00207")
+
+    _money_arrives(db)
+    rapi.reset()
+    if rerun_pipeline:  # như ``mra.cli run --all``: đề xuất không còn thì bị xóa khỏi ``actions``
+        rapi.store().sync_cases(pipeline.run(loader.load(db)).cases, prune=True)
+
+    case = rapi.case("ORD-00207", "MCH-003")
+    assert (case["primary_code"], case["exposure_vnd"], case["actions"]) == ("NONE", 0, [])
+    assert case["follow_up"] == {"state": CLOSED, "label": "Đã đóng", "recheck_date": None}
+    (row,) = rapi.follow_up_cases("MCH-003")  # đơn khớp sẵn, chưa từng duyệt thì không có ở đây
+    assert (row["order_id"], row["follow_up"]["state"]) == ("ORD-00207", CLOSED)
+    after = rapi.audit_log("MCH-003", "CASE-ORD-00207")  # chỉ thêm, không sửa hay xóa
+    assert after[: len(before)] == before and before
+    assert [e["event"] for e in after[len(before) :]] == ["action_withdrawn"] * rerun_pipeline
+
+    page = _run("3_Chi_tiet_ca.py", "MCH-003", order="ORD-00207")
+    assert not page.exception
+    assert any(s.value.startswith("Đã đóng") for s in page.success)
+    page = _run("5_Phe_duyet.py", "MCH-003")
+    assert not page.exception
+    assert any(m.value.startswith("**Đã đóng**") for m in page.markdown)
+
+
+@pytest.mark.data
+@pytest.mark.parametrize("approved", [{"refund"}, {"refund", "book_correction"}])
+@pytest.mark.parametrize("rerun_pipeline", [False, True])
+def test_refunded_case_is_not_closed_until_revenue_is_reversed(
+    rapi, db_path, tmp_path, monkeypatch, approved, rerun_pipeline
+):
+    """ORD-00700 đơn hủy: hoàn xong ở lần 2 nhưng chưa đảo doanh thu; lần 3 mới có Nợ 511."""
+    order, merchant = "ORD-00700", "MCH-011"
+    db = tmp_path / "work.sqlite"
+    shutil.copyfile(db_path, db)
+    monkeypatch.setattr(api.config, "DB_PATH", db)
+
+    def load(sql: str) -> None:
+        with sqlite3.connect(db) as conn:
+            assert conn.execute(sql).rowcount == 1
+        conn.close()
+        rapi.reset()
+        if rerun_pipeline:
+            rapi.store().sync_cases(pipeline.run(loader.load(db)).cases, prune=True)
+
+    for action in rapi.case(order, merchant)["actions"]:
+        for _ in range(action["required_approvals"] if action["type"] in approved else 0):
+            name = rapi.eligible_approvers(action["action_id"], merchant)[0]
+            rapi.approve(action["action_id"], name, merchant)
+
+    load(
+        "INSERT INTO refunds (refund_id, payment_id, order_id, merchant_id, requested_at, "
+        "completed_at, status, amount_vnd) SELECT 'RFD-TEST', payment_id, order_id, merchant_id, "
+        "completed_at, completed_at, 'completed', '923000' FROM payments "
+        "WHERE order_id = 'ORD-00700' AND status = 'success'"
+    )
+    with pytest.raises(NotImplementedError, match="sổ chưa đảo doanh thu"):
+        rapi.case(order, merchant)
+    assert order not in {row["order_id"] for row in rapi.follow_up_cases(merchant)}
+
+    load(
+        "INSERT INTO gl_journal (journal_id, line_no, order_id, merchant_id, account_code, "
+        "debit_vnd, credit_vnd) VALUES ('JNL-TEST', '1', 'ORD-00700', 'MCH-011', '511', "
+        "'839091', '0')"
+    )
+    case = rapi.case(order, merchant)
+    assert (case["primary_code"], case["follow_up"]["state"]) == ("NONE", CLOSED)
 
 
 @pytest.mark.data

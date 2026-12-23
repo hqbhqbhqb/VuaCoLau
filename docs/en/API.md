@@ -36,8 +36,8 @@ the `cases`/`actions` tables in `data/work/results.sqlite`.
 
 | Function | Input | Main output | Errors |
 |---|---|---|---|
-| `forecast(order_id, merchant_id)` | order | `contractual_net_vnd`, `expected_payout_date`, `grace_end_date`, `rail`, `rail_unresolved`, `reference_net_vnd`; empty when not yet successfully captured | `ScopeError` |
-| `case(order_id, merchant_id)` | order | `case_id`, `primary_code`/`primary_name`, `secondary_codes`, `is_exception`, `loss_stage`, `exposure_vnd` (+ `case_exposure_vnd`), `owner_team`, `priority`, `days_overdue`, `next_check_date`, `evidence_ids`, `needs_review`, `missing_evidence`, `actions[]` (type, recipient, amount, journal entry, number of approvers, draft, status, approval slips), `follow_up` (`dang_theo_doi` = being tracked, with `recheck_date`; `da_dong` = closed; or `None` while a proposal still awaits approval, when every proposal was rejected, or when the case has no proposal), `chargeback_deadline` (`deadline`, `days_left`, `level`; only cases with CHARGEBACK) | `ScopeError` |
+| `forecast(order_id, merchant_id)` | order | `contractual_net_vnd`, `expected_payout_date`, `grace_end_date`, `rail`, `rail_unresolved`, `reference_net_vnd`, `reference_payout_date`; without a successful capture the contractual net and payout date are null, but held or partial payments may still have the two reference fields | `ScopeError` |
+| `case(order_id, merchant_id)` | order | `case_id`, `primary_code`/`primary_name`, `secondary_codes`, `is_exception`, `loss_stage`, `exposure_vnd` (+ `case_exposure_vnd`), `owner_team`, `priority`, `days_overdue`, `next_check_date`, `evidence_ids`, `needs_review`, `missing_evidence`, `actions[]` (type, recipient, amount, journal entry, number of approvers, draft, status, approval slips), `follow_up` (`dang_theo_doi` = being tracked, with `recheck_date`; `da_dong` = closed; or `None` while a proposal still awaits approval, when every proposal was rejected, or when the case has no proposal; the exception is a case that now matches (NONE) and had at least one fully approved proposal earlier, which returns `da_dong`), `chargeback_deadline` (`deadline`, `days_left`, `level`; only cases with CHARGEBACK) | `ScopeError` |
 | `money_path(order_id, merchant_id)` | order | Order → payment → COD waybill → settlement line → bank statement → books; `bank_candidates` for unattached transfers (`shared` flag when one credit is a candidate for several orders) | `ScopeError` |
 | `ai_analysis(order_id, merchant_id)` | order | `source` (`off`, `cache`, `live`, `fallback`), `result` (`InvestigationResult` after guardrails, or `None`), `violations` (G1–G9), `round` (1; 2 only when the AI asked for more evidence, the app found new records and a second answer is saved), `requested` (evidence layers the AI asked for), `added` (record IDs added in round 2) | `ScopeError` |
 | `case_tickets(order_id, merchant_id)` | order | Operations tickets for every order in the case, PII masked, sorted by open date; read-only, does not create tickets | `ScopeError` |
@@ -46,14 +46,19 @@ the `cases`/`actions` tables in `data/work/results.sqlite`.
 transfers with several candidates are left for a person to choose. **AI timeout or error** (refusal, broken JSON, `max_tokens`,
 cache miss, unsafe pack, guardrail violation other than G7): `ai_analysis` returns `result = None`; the UI still
 shows the evidence, the calculation, the rule's proposal and the label **"Chưa có phân tích AI"** (No AI analysis yet). Only a G7 disagreement is
-shown next to the rule's conclusion, and the rule is the default.
+shown next to the rule's conclusion, and the rule is the default. `ai_analysis` returns the saved AI text verbatim, without
+filtering sentences that state a wrong number of approvers (only the case detail page filters them for display); always take
+the number of approvers from `actions[].required_approvals` of `case`.
+
+**Refund completed but revenue not reversed in the books:** an order with a `completed` refund and no debit to account 511 in the
+books is never NONE; when no other rule catches it, the order is UNCLASSIFIED with the reason and is not shown as closed.
 
 ## 3. Approve proposals
 
 | Function | Input | Main output | Errors |
 |---|---|---|---|
 | `pending_actions(merchant_id)` | merchant | Proposals in `proposed`/`approved_1` in queue order, `approvals_done`/`required_approvals` | `ScopeError` |
-| `follow_up_cases(merchant_id)` | merchant | Cases where every proposal that was not rejected has all its approvals (at least one approved): `follow_up` being tracked (recheck date) or closed (the engine re-ran and no longer finds a mismatch), `chargeback_deadline` | `ScopeError` |
+| `follow_up_cases(merchant_id)` | merchant | Cases where every proposal that was not rejected has all its approvals (at least one approved): `follow_up` being tracked (recheck date) or closed (the engine re-ran and no longer finds a mismatch). Also includes cases that now match (NONE), where the engine has no proposal left, and that had at least one fully approved proposal earlier: closed. With `chargeback_deadline` | `ScopeError` |
 | `eligible_approvers(action_id, merchant_id, *, teams=None)` | proposal | Names allowed to approve the next step (empty if already finalised) | `ScopeError` |
 | `approve(action_id, approver, merchant_id, decision="approve", comment="")` | `decision`: `approve` or `reject` | `action`, `status`, `step` (1 or 2), `audit_event_id` | `ScopeError`; `ApprovalError` (reject without a reason, missing name, person not in `config/users.yaml`, approver 1 not in `owner_team`, approver 2 not the shop owner/chief accountant/service accountant, same person twice, is the maker, proposal already finalised, the other alternative of a PARTIAL_PAYMENT case already approved); `RuntimeError` (proposal just changed) |
 | `edit_draft(action_id, editor, merchant_id, draft_text)` | new draft | `action`, `status` (back to `proposed`), `audit_event_id`; the editor becomes the maker. No screen in the MVP uses it yet | `ScopeError`; `ApprovalError` (already finalised, empty draft, unknown person) |

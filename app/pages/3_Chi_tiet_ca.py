@@ -23,6 +23,7 @@ from session import TEAMS, require_scope
 from ui_style import style_scrollbars
 
 from mra import api
+from mra.ai.guardrails import matching_approvals
 from mra.config import AS_OF, CHARGEBACK_RESPONSE_DAYS
 from mra.fmt import action_status, action_type, dmy, event_label, source_status, vnd, when
 from mra.followup import deadline_text
@@ -216,7 +217,14 @@ else:
         st.warning("AI đề nghị người duyệt xem lại.")
     else:
         st.success(f"AI đồng ý với hệ thống: {ai_name}")
-    st.text(result["owner_summary_vi"])
+    draft = result["proposed_action"]["draft_text_vi"]
+    steps = [step["text_vi"] for step in result["reasoning_steps"]]
+    questions = result["questions_for_human"]
+    said = [result["owner_summary_vi"], draft, *steps, *questions]
+    # Chỉ hiện câu nêu số người duyệt khi số đó đúng với đề xuất của hệ thống.
+    shown = {text: matching_approvals(text, case["actions"]) for text in said}
+    if summary := shown[result["owner_summary_vi"]]:
+        st.text(summary)
     if case["actions"]:
         st.caption(
             "Số người duyệt áp dụng, theo hệ thống: "
@@ -225,15 +233,16 @@ else:
                 for a in case["actions"]
             )
         )
+    if any(shown[text] != text for text in said):
+        st.caption("Đã ẩn câu AI nêu số người duyệt không khớp, hoặc không rõ cho việc nào.")
     with st.container(border=True):
         st.markdown("**AI đã đọc gì**")
         for number, step in enumerate(result["reasoning_steps"], start=1):
-            st.text(f"{number}. {step['text_vi']}")
+            st.text(f"{number}. {shown[step['text_vi']] or '(câu đã ẩn)'}")
             st.caption(" · ".join(step["evidence_ids"]))
-    draft = result["proposed_action"]["draft_text_vi"]
-    if draft:
+    if shown[draft]:
         with st.expander("Nháp gợi ý từ AI"):
-            st.text(draft)
+            st.text(shown[draft])
     request_labels = {
         "bank_candidates": "Sao kê ứng viên",
         "cod_waybill": "Vận đơn COD",
@@ -256,7 +265,7 @@ else:
         )
     elif asked:
         st.caption("Bằng chứng AI đề nghị người duyệt kiểm thêm: " + " · ".join(asked))
-    for question in result["questions_for_human"]:
+    for question in filter(None, map(shown.get, questions)):
         st.text(question)
 
 # ---------------------------------------------------------------------------

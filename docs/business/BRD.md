@@ -336,7 +336,6 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | Hãng vận chuyển giữ tiền COD hoặc mất khả năng trả | Trung bình | Cảnh báo khi quá ân hạn. Ví dụ năm 2018: một hãng giao nhận chiếm dụng 5,5 tỷ đ tiền COD [Thị trường L20, tin cậy thấp] |
 | Cạnh tranh: phần mềm bán hàng đã đối soát COD và sàn; Shop Thịnh Vượng Pro của chính VPBank đối soát tài khoản VPBank | Trung bình | Định vị là một phép kiểm cho từng đơn trên mọi nguồn, là phần bổ sung cho ứng dụng của ngân hàng [Thị trường L29–L32] [Giả định] |
 | Shop tải lên sao kê đã bị sửa, hoặc tạo đơn rồi tự trả tiền, để nâng doanh thu đã xác minh | Cao | Trong MVP, "đã xác minh" nghĩa là các bản ghi của shop khớp với nhau, không phải ngân hàng đã chứng thực. Khi dùng để xét tín dụng, chỉ tính tiền thấy trên tài khoản VPBank hoặc trên sao kê nhận trực tiếp từ ngân hàng khác hay nhà cung cấp khi có đồng ý; phần còn lại ghi là tự khai. Quy trình tín dụng của VPBank quyết định [Giả định] |
-| Ba chỗ ghi sai trong app: phần Báo cáo gắn nhãn "Cảnh báo AML" cho tiền chủ nạp, lời khuyên của Lộc (linh vật của app) ở trang Tổng quan cũng dùng cụm từ này, và thẻ ngân hàng nói ngân hàng sẽ thấy các tín hiệu này sau khi đồng ý | Cao | Hệ thống không nêu nghi ngờ và không gửi nghi ngờ nào; gói chia sẻ không bao giờ chứa các tín hiệu này. Phải sửa cả ba chỗ trước mọi thí điểm, vì ngân hàng không được để khách hàng biết về việc rà soát AML |
 | Chưa chốt vai trò và thời hạn lưu dữ liệu | Trung bình | Cần thống nhất với Pháp chế VPBank trước khi thí điểm: ai là bên kiểm soát, ai là bên xử lý dữ liệu (shop, VPBank, nhà cung cấp AI); lưu gói bằng chứng, dòng audit và dòng đồng ý trong bao lâu; khi nào một lần đồng ý hết hạn. MVP chưa có hết hạn hay xóa dữ liệu. Thu hồi đồng ý chặn các lần xem mới, nhưng file đã tải về vẫn nằm ở người đã tải |
 | Đối tác đổi biểu phí | Trung bình | Phí là dữ liệu có ngày hiệu lực; lộ trình: cảnh báo khi đổi |
 | Khóa API Claude lỗi ngày demo | Thấp | `AI_MODE=cache` |
@@ -351,7 +350,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | Màn hình dịch vụ cho RM | Khi chủ shop đồng ý thêm một lần riêng cho việc tư vấn dịch vụ, RM chỉ xem số tổng hợp: cơ cấu kênh, số ca COD trễ, tỷ lệ khớp và gợi ý kênh của app. Không có đơn hàng, không có tín hiệu về nguồn tiền | Chủ shop đồng ý riêng; Pháp chế VPBank rà soát |
 | Tài trợ vốn khi có đồng ý | Doanh thu đã xác minh làm căn cứ vay dòng tiền, ứng trước payout sàn, thấu chi [Đề tr.11] | Chủ shop đồng ý; quy trình tín dụng VPBank |
 | QR động / tài khoản ảo theo đơn | Tiền tự khớp khi về, giảm TRANSFER_UNMATCHED [Đề tr.10] | MerchantQR |
-| Cảnh báo đổi biểu phí; học từ lý do từ chối; xác thực thật cho API HTTP; thêm mã tham chiếu đơn của cổng và mã đơn phía kênh vào gói bằng chứng AI, rồi đánh giá với các ca có từ hai mã ứng viên; sửa các chỗ ghi sai trong app nêu ở §6.4 | — | Sau Vòng 2 |
+| Cảnh báo đổi biểu phí; học từ lý do từ chối; xác thực thật cho API HTTP; thêm mã tham chiếu đơn của cổng và mã đơn phía kênh vào gói bằng chứng AI, rồi đánh giá với các ca có từ hai mã ứng viên | — | Sau Vòng 2 |
 
 ---
 
@@ -368,10 +367,11 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | Tiền đã đòi thu hồi được | chưa biết | từ 50% trở lên (A03, Thấp) | ca đã theo dõi được đóng bằng một báo có ngân hàng |
 | Yêu cầu đòi tiền gửi cho tiền còn đang về | chưa biết | 0 | nhật ký audit đối chiếu ngày payout |
 | Chủ shop đồng ý chia sẻ doanh thu | chưa biết | đo, không đặt mục tiêu | nhật ký đồng ý |
-| Tỷ lệ thật của đơn có vấn đề | chưa biết (15% trong dữ liệu mô phỏng) | đo, không đặt mục tiêu | kết quả của engine |
+| Số ca ngoại lệ thật trên 100 đơn | chưa biết (14,96 trong dữ liệu mô phỏng) | đo, không đặt mục tiêu | kết quả của engine |
+| Tỷ lệ ca có người xem | chưa biết | đo, không đặt mục tiêu | số ca có quyết định của người trong nhật ký audit ÷ tổng số ca |
 | Giá trị cho VPBank: số shop bắt đầu dùng MerchantQR, số dư bình quân, số cuộc gọi "tiền của tôi đâu" | chưa biết | đo, không đặt mục tiêu | số liệu của VPBank, chỉ số tổng hợp |
 
-Dừng ngay nếu dữ liệu của một shop lọt sang shop khác hoặc một đề xuất được thực hiện khi chưa duyệt. Chỉ sang giai đoạn 2 khi đạt mục tiêu về thời gian và về tiền đang về, đồng thời tỷ lệ đơn có vấn đề và giá trị cho VPBank đo được vẫn ủng hộ bài toán kinh doanh ở §7.2 và §7.3. Chi phí AI của thí điểm: khoảng 21 triệu đ (50 shop, 8 tuần tính tròn 2 tháng, số ca như kịch bản Cơ sở, chi phí đo được).
+Dừng ngay nếu dữ liệu của một shop lọt sang shop khác hoặc một đề xuất được thực hiện khi chưa duyệt. Chỉ sang giai đoạn 2 khi đạt mục tiêu về thời gian và về tiền đang về, đồng thời tỷ lệ ngoại lệ và giá trị cho VPBank đo được vẫn ủng hộ bài toán kinh doanh ở §7.2 và §7.3. Chi phí AI của thí điểm: khoảng 21 triệu đ (50 shop, 8 tuần tính tròn 2 tháng, số ca như kịch bản Cơ sở, chi phí đo được).
 
 **Kiểm tra chất lượng đã đạt ở Vòng 2**
 
@@ -394,8 +394,8 @@ Câu trả lời AI được lưu cho 35 trong 579 ca đang mở (30 trong 359 n
 
 | Bước | Công thức | Thấp / Cơ sở / Cao | Nhãn |
 |---|---|---|---|
-| 1. Tỷ lệ đơn có vấn đề | 359 ca ngoại lệ ÷ 2.400 đơn | ≈ 15% | [Dataset] |
-| 2. Ca/merchant/tháng | đơn/tháng × bước 1 | Đơn/tháng 300 / 600 / 1.200 | [Giả định] A02 |
+| 1. Số ca ngoại lệ trên 100 đơn | 359 ca ngoại lệ ÷ 2.400 đơn × 100. Số này đo khối lượng việc; đơn liên quan là 367 trên 2.400, tức 15,29% | 14,96 | [Dataset] |
+| 2. Ca/merchant/tháng | đơn/tháng × bước 1 ÷ 100 | Đơn/tháng 300 / 600 / 1.200 | [Giả định] A02 |
 | 3. Phút tiết kiệm mỗi ca | phút làm tay − phút dùng app | Làm tay 30 / 45 / 60; dùng app 5 | [Chuyên gia VPBank 14/12] E01; [Giả định] A01 |
 | 4. Giờ tiết kiệm/merchant/năm | MIN(bước 2 × bước 3 ÷ 60 × 12; 312 × (1 − phút dùng app ÷ phút làm tay)) | 224 / 277 / 286 giờ (Cơ sở, Cao bị chặn trần) | [Đề] + công thức, `FTE` F06 |
 | 5. Tiền tiết kiệm | bước 4 × lương giờ kế toán | Lương tháng 7.001.293 / 12.173.819 / 17.346.345 đ → lương giờ ≈ 47.736 / 83.003 / 118.271 đ (× 12 ÷ 1.760) | [Thị trường] WageIndicator 2026 (W1, truy cập 16/12/2026) |
@@ -407,28 +407,30 @@ Câu trả lời AI được lưu cho 35 trong 579 ca đang mở (30 trong 359 n
 1. **Kỳ dữ liệu** D07 = 93 ngày ≈ 3,06 tháng (01/09–02/12/2026) [Đề tr.2 §4].
 2. **Trần 312 giờ.** Công thức gốc ra 718 giờ ở kịch bản cơ sở vì tỷ lệ ngoại lệ lấy từ dataset (đề ghi dataset cố ý nhiều ngoại lệ hơn thực tế). Áp trần: giờ tiết kiệm ≤ 312 × (1 − 5 ÷ phút làm tay), vì mỗi ca vẫn còn 5 phút người xem.
 3. **Adoption** theo năm 20 / 50 / 80% ở mọi kịch bản; ba kịch bản khác nhau ở đơn/tháng, phút làm tay, tỷ lệ thu hồi, lương và chi phí (§5.6).
-4. **Thời gian người xem.** Trần giờ giả định người chỉ xem trên app khoảng 416 ca mỗi năm ở kịch bản Cơ sở, trong khi chi phí AI tính cho cả 1.077 ca. Nếu người xem cả 1.077 ca, mỗi ca 5 phút, giờ tiết kiệm Cơ sở giảm từ 277 xuống 222 giờ/năm và ROI từ 461% xuống 367% (từ 376% xuống 296% theo chi phí AI đo được). Theo chi phí AI đo được, kịch bản Cao giảm còn 205%, Thấp giữ 119%. Trong phép thử về thời gian xem này, mọi kịch bản vẫn dương.
+4. **Thời gian người xem.** Trần giờ giả định người chỉ xem trên app khoảng 416 ca mỗi năm ở kịch bản Cơ sở, trong khi chi phí AI tính cho cả 1.077 ca. Nếu người xem cả 1.077 ca, mỗi ca 5 phút, giờ tiết kiệm Cơ sở giảm từ 277 xuống 222 giờ/năm và ROI từ 461% xuống 367% (từ 376% xuống 296% theo chi phí AI đo được). Theo chi phí AI đo được, kịch bản Cao giảm còn 205%, Thấp giữ 119%. Trong phép thử về thời gian xem này, mọi kịch bản vẫn dương; phép thử ít ngoại lệ hơn ở dưới là phép thử riêng, và ở đó kịch bản Thấp âm.
 5. **Số đơn.** 600 đơn mỗi tháng là giả định. Ở kịch bản Cơ sở, trần giờ đã chạm ở khoảng 232 đơn mỗi tháng, nên thêm đơn chỉ thêm chi phí AI mà không thêm lợi ích. Tiền được giữ lại dùng đúng số đơn của bộ dữ liệu, khoảng 20 đơn mỗi shop mỗi tháng, không nhân lên.
 
 | Chỉ số | Thấp | Cơ sở | Cao |
 |---|---|---|---|
 | CapEx (năm 0) | 4.600 triệu đ | 2.800 triệu đ | 1.700 triệu đ |
-| OpEx trung bình/năm (hạ tầng, chi phí Claude, vận hành) | 4.527 triệu đ | 3.938 triệu đ | 3.763 triệu đ |
+| OpEx trung bình/năm theo chi phí AI kế hoạch (hạ tầng, Claude, vận hành) | 4.527 triệu đ | 3.938 triệu đ | 3.763 triệu đ |
 | FTE tương đương tiết kiệm (năm 1 → năm 3) | 51,0 → 204,0 | 63,0 → 252,1 | 65,0 → 260,0 |
-| Lợi ích trung bình/năm | 13.780 triệu đ | 27.317 triệu đ | 39.351 triệu đ |
+| Lợi ích trung bình/năm của merchant | 13.780 triệu đ | 27.317 triệu đ | 39.351 triệu đ |
 | **Theo chi phí AI đo được:** NPV · ROI 3 năm | 15.742 triệu đ · 119% | 48.565 triệu đ · 376% | 73.765 triệu đ · 466% |
+| Chi phí AI đo được, phép thử 1: ROI nếu người xem hết mọi ca | 119% | 296% | 205% |
+| Chi phí AI đo được, phép thử 2: ROI khi có 5 ca ngoại lệ trên 100 đơn | −15% | 426% | 897% |
 | Theo chi phí AI kế hoạch: NPV (12%, 3 năm) · ROI 3 năm | 16.242 triệu đ · 127% | 50.566 triệu đ · 461% | 79.767 triệu đ · 809% |
-| Hoàn vốn sau go-live | 1,32 năm | 0,35 năm | 0,13 năm |
+| Hoàn vốn sau go-live, chi phí AI kế hoạch | 1,32 năm | 0,35 năm | 0,13 năm |
 
-Khi ra quyết định, hãy dùng bộ số theo chi phí AI đo được. Các dòng còn lại dùng chi phí AI theo kế hoạch, là bộ số workbook tính. Hoàn vốn theo chi phí AI đo được: 1,34 / 0,37 / 0,14 năm.
+Khi ra quyết định, hãy dùng bộ số theo chi phí AI đo được, và đọc ROI Cơ sở 376% cùng hai phép thử riêng ở ngay dưới. Trong `docs/business/financial_model.xlsx`, sheet `Results`, các dòng K02–K20 dùng chi phí AI kế hoạch, các dòng K21–K24 dùng chi phí đo được. Theo chi phí AI đo được, OpEx trung bình là 4.745 / 4.810 / 6.380 triệu đ mỗi năm và hoàn vốn là 1,34 / 0,37 / 0,14 năm.
 
 Nguồn: `financial_model.xlsx` sheet `Results`. CapEx và OpEx là [Giả định] của đội (Inputs A04–A14, có lý do từng dòng). Chi phí Claude theo kế hoạch ước theo token (AI_DESIGN §10): 0,072 / 0,057 / 0,042 USD mỗi ca, Thấp / Cơ sở / Cao. Chi phí đo được trên 35 ca đã lưu với Claude Opus 5.5 là khoảng 0,087 USD mỗi ca (`docs/ai_eval.md`), cao hơn kế hoạch; chi phí AI 3 năm tăng 654 / 2.617 / 7.851 triệu đ. Kết luận đầu tư không đổi. Kịch bản Thấp hòa vốn ở 904 merchant mục tiêu trên 2.000 theo chi phí AI đo được (888 theo chi phí kế hoạch).
 
 **Cách đọc ROI:**
 
 - **Ai hưởng, ai trả.** ROI so lợi ích của merchant với chi phí của dự án. Ở kịch bản Cơ sở, khoảng 84% lợi ích là thời gian của chủ shop tính theo lương kế toán; phần còn lại là tiền được giữ lại. Dự án chịu mọi chi phí. Thu nhập của VPBank (CASA, phí, cho vay) để bằng 0 vì chưa có nguồn. Ở kịch bản Cơ sở, merchant được lợi 62,6 tỷ đ theo giá trị hiện tại, còn dự án tốn 14,1 tỷ đ theo chi phí AI đo được. VPBank cần khoảng 6,1 triệu đ thu nhập mới trên mỗi merchant hoạt động mỗi năm để bù chi phí kịch bản Cơ sở (theo chi phí AI đo được); riêng phí khó bù đủ (§7.3).
-- **Đầu vào mô phỏng.** Tỷ lệ 15% đơn có vấn đề và 1,56 triệu đ lấy từ dữ liệu mô phỏng, dày lỗi hơn thực tế; không phải bằng chứng về merchant thật. Nếu không thu hồi được đồng nào, ROI 3 năm vẫn là 77% / 373% / 681% (71% / 301% / 387% theo chi phí AI đo được).
-- **Nếu shop thật có ít đơn có vấn đề hơn.** Đội tính bằng công thức của workbook, theo chi phí AI đo được, với tiền thu hồi giảm theo tỷ lệ đơn có vấn đề: ROI kịch bản Cơ sở là 376% khi tỷ lệ là 15%, 426% khi 5% (giờ tiết kiệm vẫn gần trần trong khi chi phí AI giảm), 244% khi 3% và 141% khi 2%. NPV kịch bản Cơ sở thì giảm dần: khoảng 48,6 tỷ đ khi 15%, 38,8 khi 5%, 19,9 khi 3% và 10,5 khi 2%. Kịch bản Thấp yếu hơn: 119% khi 15% và −15% khi 5%; NPV chuyển sang âm khi tỷ lệ dưới khoảng 6,8%. Thí điểm phải đo tỷ lệ thật trước tiên (§7.1).
+- **Đầu vào mô phỏng.** Tỷ lệ 14,96 ca ngoại lệ trên 100 đơn và 1,56 triệu đ lấy từ dữ liệu mô phỏng, dày lỗi hơn thực tế; không phải bằng chứng về merchant thật. Nếu không thu hồi được đồng nào, ROI 3 năm vẫn là 77% / 373% / 681% (71% / 301% / 387% theo chi phí AI đo được).
+- **Nếu shop thật có ít ngoại lệ hơn.** Đội tính bằng công thức của workbook, theo chi phí AI đo được, với tiền thu hồi giảm theo số ca ngoại lệ: ROI kịch bản Cơ sở là 376% khi có 14,96 ca ngoại lệ trên 100 đơn, 426% khi có 5 ca (giờ tiết kiệm vẫn gần trần trong khi chi phí AI giảm), 244% khi có 3 ca và 141% khi có 2 ca. Kịch bản Cao tăng lên 897% khi có 5 ca vì cùng lý do, hoặc 785% nếu người cũng xem hết mọi ca. NPV kịch bản Cơ sở thì giảm dần: khoảng 48,6 tỷ đ khi có 14,96 ca, 38,8 khi 5, 19,9 khi 3 và 10,5 khi 2. Kịch bản Thấp yếu hơn: 119% khi 14,96 và −15% khi 5; NPV chuyển sang âm khi dưới khoảng 6,8 ca. Thí điểm phải đo trước tiên tỷ lệ thật, số phút mỗi ca và tỷ lệ ca có người xem (§7.1).
 
 ### 7.3 Giá trị cho VPBank (phiếu B)
 
@@ -437,7 +439,7 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
 1. **VPBank cần thu được bao nhiêu.** Khoảng 6,1 triệu đ thu nhập mới của ngân hàng trên mỗi merchant hoạt động mỗi năm là đủ bù mọi chi phí kịch bản Cơ sở (chiết khấu 12%, theo chi phí AI đo được). Con số này tương đương khoảng 2,0 tỷ đ doanh số MerchantQR tăng thêm mỗi năm ở mức phí 0,3% [S1], chưa trừ chi phí xử lý của VPBank, hoặc dư nợ bình quân tăng thêm khoảng 123 triệu đ với biên 5% [Giả định]. Để so sánh: doanh số thanh toán trên mỗi merchant dùng giải pháp thanh toán VPBank năm 2025 tối đa khoảng 3 tỷ đ [V1]. Riêng phí khó bù đủ chi phí. Đây là phép tính hòa vốn, không phải dự báo. Một ví dụ về cách gộp các nguồn thu để đạt 6,1 triệu đ [Giả định: doanh số và biên là ví dụ của đội, không phải số của VPBank; cần kiểm chứng khi thí điểm]: 1,0 tỷ đ doanh số MerchantQR mới ở mức phí 0,3% = 3,0 triệu đ; số dư bình quân tăng thêm 60 triệu đ với biên 3% = 1,8 triệu đ; cứ 5 shop có 1 shop vay 130 triệu đ với biên 5% = 1,3 triệu đ. Các số này chưa trừ chi phí xử lý, chi phí vốn và tổn thất tín dụng của VPBank; bảng ROI vẫn để thu nhập của VPBank bằng 0.
 2. **Tiền gửi (CASA).** Tiền bán hàng về tài khoản VPBank nhanh và đủ. Cả MerchantQR, POS/SmartPOS, SoftPOS, EcomPay đều đưa tiền về tài khoản VPBank (`vpbank_services.md`). Mức CASA tăng thêm chưa lượng hóa, để 0 trong mô hình.
 3. **Cho vay.** Doanh thu đã đối soát, có đồng ý, là căn cứ xét hạn mức. MVP chỉ mô phỏng; thuộc lộ trình.
-4. **Bán chéo.** Gợi ý MerchantQR / POS / SoftPOS khi giúp tiền về nhanh hơn hoặc rẻ hơn. Ví dụ VietQR Pay 0,3% (phí niêm yết, chưa tính khuyến mại và VAT; biểu phí VPBank hiệu lực 01/08/2026), tiền về "gần như theo thời gian thực" (báo 04/09/2026) (S1, S3 ở Phụ lục A). Với kênh sàn (Shopee, TikTok Shop) ứng dụng nêu phí và khoản phạt rồi khuyên giữ kênh; không có lựa chọn VPBank, vì sàn tự thu tiền.
+4. **Bán chéo.** Gợi ý MerchantQR / POS / SoftPOS khi giúp tiền về nhanh hơn hoặc rẻ hơn. Ví dụ VietQR Pay 0,3% (phí niêm yết, chưa tính khuyến mại và VAT; biểu phí VPBank hiệu lực 01/08/2026), tiền về "gần như theo thời gian thực" (báo 04/09/2026) (S1, S3 ở Phụ lục A). Với kênh sàn (Shopee, TikTok Shop) ứng dụng nêu phí và khoản phạt rồi khuyên giữ kênh, vì sàn tự thu tiền. App chỉ so với MerchantQR cho khách quen đặt ngoài sàn.
 5. **Giảm chi phí phục vụ.** Ít cuộc gọi hỏi "tiền của tôi đâu" hơn, vì ứng dụng nói rõ khi nào chỉ cần chờ [Giả định, chưa đo].
 
 ---
@@ -509,9 +511,9 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
 - When mở Kênh thanh toán. Then:
   - mỗi kênh có số đơn, tỷ trọng, phí hiệu dụng, tốc độ về tiền, tỷ lệ lỗi;
   - mỗi gợi ý có hành động, lý do từ KPI, thứ hạng; bỏ kênh do chủ shop tự quyết, luật hiện tại không bao giờ đề xuất;
-  - mọi gợi ý, trừ gợi ý giữ kênh sàn → có thẻ VPBank gần nhất, so sánh, điều kiện để VPBank tốt hơn, nguồn phí có ngày hoặc [Giả định]; không dùng phí sandbox;
+  - mọi gợi ý → có thẻ VPBank gần nhất, so sánh, điều kiện để VPBank tốt hơn, nguồn phí có ngày hoặc [Giả định]; không dùng phí sandbox;
   - API lỗi → hiện trạng thái lỗi, **không** thay bằng ví dụ.
-- Ví dụ thật: với MCH-018, khi chủ shop mở Kênh thanh toán, kênh WEB có ba gợi ý (thêm QR trả trước: 10 trong 32 đơn là COD, 2 đơn hãng chưa nộp; giữ cổng thanh toán: 1 ca báo thành công giả, phí hiệu dụng 2,56%; thêm QR theo từng đơn: 2 đơn chuyển khoản tay), gợi ý nào cũng có phương án VPBank, còn POS không có gợi ý (27 đơn, 0 ngoại lệ). Với kênh sàn (Shopee, TikTok Shop) ứng dụng nêu phí và khoản phạt rồi khuyên giữ kênh; không có lựa chọn VPBank, vì sàn tự thu tiền. Ví dụ MCH-011: Shopee (phí hiệu dụng 9,97%) và TikTok Shop (11,99%), đều giữ. Dịch vụ VPBank gần nhất (Đề §6.3) là MerchantQR cho đơn đặt trên website riêng của shop: phí niêm yết 0,3% chưa gồm VAT [S1], tiền về gần như theo thời gian thực [S3]. Hai bên không so ngang được, vì phí sàn còn trả cho lượng truy cập và người mua. MerchantQR chỉ tốt hơn với khách quen đặt trên website riêng của shop và trả trước. Phần so sánh này, và phần so sánh cho POS của MCH-018, nằm ở README §7.3, không nằm trên thẻ của app. MCH-005: 5 đơn POS trả chuyển khoản tay → thêm QR theo từng đơn (MerchantQR); kênh sàn SFOOD → giữ.
+- Ví dụ thật: với MCH-018, khi chủ shop mở Kênh thanh toán, có bốn gợi ý: ba cho kênh WEB (thêm QR trả trước: 10 trong 32 đơn là COD, 2 đơn hãng chưa nộp; giữ cổng thanh toán: 1 ca báo thành công giả, phí qua cổng 1,73%; thêm QR theo từng đơn: 2 đơn chuyển khoản tay), và một cho POS (giữ: 27 đơn, 0 ngoại lệ, phí hiệu dụng 0,77%), gợi ý nào cũng có so sánh với VPBank. Với kênh sàn (Shopee, TikTok Shop) ứng dụng nêu phí và khoản phạt rồi khuyên giữ kênh, vì sàn tự thu tiền. Ví dụ MCH-011: Shopee (phí hiệu dụng 9,97%) và TikTok Shop (11,99%), đều giữ. Dịch vụ VPBank gần nhất (Đề §6.3) là MerchantQR cho đơn đặt trên website riêng của shop: phí niêm yết 0,3% chưa gồm VAT [S1], tiền về gần như theo thời gian thực [S3]. Hai bên không so ngang được, vì phí sàn còn trả cho lượng truy cập và người mua. MerchantQR chỉ tốt hơn với khách quen đặt trên website riêng của shop và trả trước. Thẻ trong app hiện phần so sánh này cùng điều kiện; README §7.3 có đủ số liệu, gồm cả POS của MCH-018. MCH-005: 5 đơn POS trả chuyển khoản tay → thêm QR theo từng đơn (MerchantQR); kênh sàn SFOOD → giữ, cũng so với MerchantQR.
 
 **UC-09 · Chủ shop đồng ý chia sẻ doanh thu đã xác minh**
 - *Là chủ shop, tôi muốn tự quyết khi nào ngân hàng xem được doanh thu đã xác minh, để xin hạn mức mà vẫn rút lại được.*

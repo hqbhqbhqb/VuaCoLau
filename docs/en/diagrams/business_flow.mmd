@@ -22,7 +22,7 @@ flowchart TB
       E6["Queue: customer money first (P1)<br/>owner, age"]
       E7["Proposal: claim, refund, journal entry<br/>amount + number of approvers set by code"]
       OK["NONE: verified revenue"]
-      CH["Channel advice per shop (rules)<br/>keep, change or add a channel<br/>+ closest VPBank service<br/>(no VPBank option for marketplaces)"]
+      CH["Channel advice per shop (rules)<br/>keep, change or add a channel<br/>+ comparison with the closest<br/>VPBank service"]
     end
     subgraph T_AI["Lane: AI (Claude, read-only)"]
       AI1["PII-masked evidence pack<br/>for this merchant only<br/>(MVP: AI answers saved for 35 cases;<br/>others go on with the engine result)"]
