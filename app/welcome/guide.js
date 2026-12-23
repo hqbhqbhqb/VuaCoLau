@@ -27,6 +27,18 @@ const friendlyNames = {
   WITHHOLDING_NOT_ACCRUED:"Sổ chưa ghi khoản khấu trừ",
   IN_TRANSIT:"Đang chờ tiền về",
 };
+
+// Keep a short, complete title on phones rather than truncating the cause.
+export const shortTitles = {
+  COD_NOT_REMITTED:"Đã thu COD, chưa chuyển về",
+  CANCEL_NOT_REFUNDED:"Đơn hủy chưa hoàn tiền",
+  FALSE_PAYMENT_SUCCESS:"POS báo nhận, tiền chưa về",
+  PAYOUT_NETTING:"Giao đúng hạn vẫn bị phạt",
+  REFUND_NOT_SYNCED:"Hoàn tiền chưa đảo sổ",
+  TRANSFER_UNMATCHED:"Báo có chưa gắn đơn",
+  STALE_FEE_SCHEDULE:"Đang dùng biểu phí cũ",
+  COMMISSION_NOT_ACCRUED:"Chưa ghi hoa hồng sàn",
+};
 export const reason = row => friendlyNames[row.primary_code] ?? row.primary_name;
 
 function firstTask(row) {

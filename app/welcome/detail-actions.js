@@ -80,6 +80,10 @@ export function bindDecisions(view,ticket) {
   const cancel=document.getElementById("cancelCase");
   cancel.onclick=()=>dialog.close();
   dialog.oncancel=e=>{if(submit.disabled) e.preventDefault()};
+  // Opening one proposal closes the one above it, which can push the new one off the screen.
+  for (const el of document.querySelectorAll(".proposal")) el.ontoggle=()=>{
+    if (el.open && el.getBoundingClientRect().top<60) el.scrollIntoView({block:"start"});
+  };
   for (const form of document.querySelectorAll(".decision")) {
     const item=view.actions[form.closest(".proposal").dataset.index];
     const note=form.querySelector("textarea");

@@ -171,17 +171,14 @@
   #caseBar{margin-bottom:-6px}
   .detail #hero{padding:13px}
   .detail #headline{font-size:17px;text-wrap:pretty}
-  .detail .questions{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .detail .questions button{padding:6px 4px;min-height:44px;font-size:14px}
+  .detail .questions{gap:5px;grid-template-columns:repeat(4,auto)}
+  .detail .questions button{padding:6px 0;min-height:44px;font-size:clamp(11.5px,3.3vw,14px);letter-spacing:-.01em}
   #lookup input{width:0;flex:1}
   #caseMeta{margin:0;gap:5px 9px}
   .block h2{font-size:17px;margin-bottom:10px}
   .detail .block small{font-size:13px}
-  .detail .proposal:not([open])>summary{grid-template-columns:minmax(0,1fr) 16px}
-  .proposal:not([open]) .actionAmount{grid-row:2;grid-column:1}
-  .proposal:not([open])>summary>i{grid-column:2}
   .proposal[open] .actionAmount{font-size:24px}
-  .payout{display:grid;gap:8px}
+  .payout{display:grid;gap:8px;justify-content:stretch}
   .payout span{display:flex;justify-content:space-between}
   .detail .prose{font-size:15px}
   .refs code{font-size:12px}

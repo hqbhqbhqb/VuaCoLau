@@ -1,5 +1,11 @@
 <div id="reader" tabindex="0" role="region" aria-label="Không gian làm việc">
-<aside>
+<div class="topbar">
+  <button id="menu" aria-label="Mở menu" aria-expanded="false" aria-controls="drawer"><i data-icon="menu"></i></button>
+  <div class="brand"><span class="paw" aria-hidden="true"></span>MRA</div>
+  <code id="shopTop"></code>
+</div>
+<aside id="drawer">
+  <button id="menuClose" aria-label="Đóng menu"><i data-icon="x"></i></button>
   <div class="brand"><span class="paw" aria-hidden="true"><i></i><i></i><i></i><i></i></span>MRA</div>
   <small>Đối soát doanh thu</small>
   <nav aria-label="Điều hướng">
@@ -16,6 +22,7 @@
     <button id="exit"><i data-icon="log-out"></i>Đổi phiên</button>
   </div>
 </aside>
+<div id="shade"></div>
 <main>
   <header>
     <h1 id="pageTitle" tabindex="-1">Tổng quan</h1>
@@ -25,7 +32,7 @@
     <div class="model" role="img" aria-label="Lộc, trợ lý của MRA"></div>
     <div class="guide">
       <strong class="hello"><i data-icon="sparkles"></i>Chào bạn, Lộc đây!</strong>
-      <div aria-live="polite"><h2 id="headline"></h2><p id="advice"></p><small id="author"></small></div>
+      <div aria-live="polite"><h2 id="headline"></h2><p id="advice"></p><button id="unfold" hidden>Đọc hết</button><small id="author"></small></div>
       <div class="questions">
         <button id="ai" hidden><i data-icon="sparkles"></i>AI tóm tắt</button>
         <button id="today"><i data-icon="list-checks"></i>Việc hôm nay</button>

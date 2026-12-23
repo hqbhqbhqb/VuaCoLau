@@ -1,4 +1,4 @@
-import {$, esc, go, icon, icons, nav, setup} from "./workspace.js";
+import {$, esc, go, icon, icons, nav, setup, titled, unbroken} from "./workspace.js";
 import {amount,reason} from "./guide.js";
 import {ages,deadline,filters,groups,late,locAdvice,orderFor,overdue,rowMoney,selectCases,suggestedCase,transit} from "./queue-model.js";
 
@@ -41,7 +41,7 @@ function renderRow(r,index,teams) {
     r.action_count ? `${r.action_count} đề xuất` : ""].filter(Boolean).join(" · ");
   return `<button class="line item" data-index="${index}" title="Xem chi tiết ${esc(orders)}">
     <span class="badge ${esc(r.priority)}" aria-label="${esc(r.priority+" · "+groups[r.priority])}">${esc(r.priority)}</span>
-    <span class="issue">${esc(reason(r))}<small>${esc(meta)}</small></span>
+    <span class="issue">${titled(r)}<small>${esc(meta)}</small></span>
     <span class="money">${rowMoney(r)}</span>
     <span class="due ${late(r)?"late":transit(r)?"ontime":""}">${esc(deadline(r))}</span>
     <span class="owner">${esc(team)}</span>
@@ -84,7 +84,7 @@ export function init(data) {
     const first = suggestedCase(rows);
     const [title,advice] = locAdvice(rows,state,summary);
     $("headline").textContent = title;
-    $("advice").textContent = advice;
+    $("advice").innerHTML = unbroken(advice);
     const edited = Object.values(state).some(Boolean);
     const quick = $("startCase");
     quick.innerHTML = first ? icon("arrow-up-right")+"Xem "+esc(orderFor(first,state.search)) :

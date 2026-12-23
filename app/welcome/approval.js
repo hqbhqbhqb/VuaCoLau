@@ -1,18 +1,6 @@
-import {$,esc,go,icon,icons,nav,setup} from "./workspace.js";
-import {date,reason} from "./guide.js";
+import {$,esc,go,icon,icons,nav,setup,titled} from "./workspace.js";
+import {date} from "./guide.js";
 import {advice,counts,due,filters,selectCases,steps,tabs} from "./approval-model.js";
-
-// Keep a short, complete title on phones rather than truncating the cause.
-const shortTitles = {
-  COD_NOT_REMITTED:"Đã thu COD, chưa chuyển về",
-  CANCEL_NOT_REFUNDED:"Đơn hủy chưa hoàn tiền",
-  FALSE_PAYMENT_SUCCESS:"POS báo nhận, tiền chưa về",
-  PAYOUT_NETTING:"Giao đúng hạn vẫn bị phạt",
-  REFUND_NOT_SYNCED:"Hoàn tiền chưa đảo sổ",
-  TRANSFER_UNMATCHED:"Báo có chưa gắn đơn",
-  STALE_FEE_SCHEDULE:"Đang dùng biểu phí cũ",
-  COMMISSION_NOT_ACCRUED:"Chưa ghi hoa hồng sàn",
-};
 
 function proposal(a) {
   const label = a.eligible ? "Xem và duyệt" : "Xem đề xuất";
@@ -49,8 +37,6 @@ function follow(row,asOf) {
 
 function group(row,open,asOf) {
   const pending = row.state === "pending";
-  const title = esc(reason(row));
-  const short = shortTitles[row.primary_code];
   const mine = row.actions.some(a => a.eligible);
   const second = row.actions.some(a => a.done);
   const state = pending ? (mine ? "Đến lượt bạn" : second ? "Chờ người thứ hai" : "Chờ bước đầu")
@@ -58,7 +44,7 @@ function group(row,open,asOf) {
   return `<details data-order="${esc(row.order_id)}" ${open ? "open" : ""}>
     <summary>
       <span class="badge ${esc(row.priority)}">${esc(row.priority)}</span>
-      <strong>${short ? `<span class="full">${title}</span><span class="brief">${short}</span>` : title}</strong>
+      <strong>${titled(row)}</strong>
       <span class="order"><code>${esc(row.order_id)}</code>${pending ? ` · ${row.actions.length} đề xuất` : ""}</span>
       <span class="stage ${mine ? "ready" : due(row,asOf) ? "due" : ""}">${state}</span>
       ${icon("chevron-down")}
