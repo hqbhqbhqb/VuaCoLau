@@ -503,9 +503,9 @@ và ghi "Lộc soạn theo mẫu" (Lộc là chú mèo linh vật của app) ch�
 - **Người duyệt mô phỏng** trong `config/users.yaml`; không có đăng nhập thật.
 - **Theo dõi sau duyệt:** ca chỉ "Đã đóng" khi engine chạy lại không còn thấy lệch, duyệt
   xong chưa phải là làm xong. Ca đã duyệt hiện "Đã đóng" khi lần nhập dữ liệu sau đã khớp; đã kiểm bằng hai lần nhập với
-  một ca quyết toán trễ. Ca thu trùng vẫn ở danh sách theo dõi sau khi hoàn tiền. Có hai loại ca không hiện
-  "Đã đóng" sau khi sổ đã sửa. Cặp đơn gắn nhầm thanh toán (`ORDER_MAPPING_ERROR`) khi đó được xét như hai đơn riêng và
-  rời danh sách theo dõi. Đơn có khoản hoàn bị trừ trên quyết toán thì chuyển cho người xem ở dạng
+  một ca quyết toán trễ. Ca thu trùng, tranh chấp thẻ (`CHARGEBACK`) và thiếu quỹ tiền mặt
+  (`CASH_DRAWER_SHORT`) vẫn ở danh sách theo dõi dù đã hoàn tiền hay ghi sổ. Một số ca khác rời danh sách mà không hiện
+  "Đã đóng". Cặp đơn gắn nhầm thanh toán (`ORDER_MAPPING_ERROR`) được xét như hai đơn riêng khi sổ đã sửa. Đơn có khoản hoàn bị trừ trên quyết toán thì chuyển cho người xem ở dạng
   UNCLASSIFIED. App không hiện ngày đóng.
   Ngày kiểm lại = ngày engine hẹn, không có thì ngày chốt + 7 ngày làm việc
   (đòi tiền, hoàn tiền) hoặc 1 ngày (sửa sổ, điều tra) — giả định `FOLLOW_UP_BUSINESS_DAYS`. Đề xuất bị từ

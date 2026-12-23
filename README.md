@@ -511,9 +511,10 @@ and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's
 - **Simulated approvers** in `config/users.yaml`; there is no real sign-in.
 - **Follow-up after approval:** a case is only "Đã đóng" (Closed) when the engine re-runs and no longer sees a difference; approval
   is not the same as done. An approved case shows as closed when a later data load matches it; this was tested with two loads
-  on a late settlement. Duplicate-payment cases stay in follow-up after a refund. Two kinds of case do not show as closed
-  after the books are corrected. Order pairs linked to the wrong payment (`ORDER_MAPPING_ERROR`) are then checked as two
-  separate orders and leave the follow-up list. An order whose refund was deducted on a settlement goes to a person as
+  on a late settlement. Duplicate-payment, card-dispute (`CHARGEBACK`) and cash-shortage
+  (`CASH_DRAWER_SHORT`) cases stay in follow-up even after the refund or the books entry. Some other cases leave the list
+  without showing as closed. Order pairs linked to the wrong payment (`ORDER_MAPPING_ERROR`) are checked as two
+  separate orders once the books are corrected. An order whose refund was deducted on a settlement goes to a person as
   UNCLASSIFIED. No closing date is shown.
   Re-check date = the date the engine schedules, or if none, cut-off date + 7 business days
   (claims, refunds) or 1 day (fixing the books, investigation) — assumption `FOLLOW_UP_BUSINESS_DAYS`. Rejected

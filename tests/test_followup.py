@@ -12,10 +12,11 @@ from datetime import date, timedelta
 from typing import get_args
 
 import pytest
+from fastapi.testclient import TestClient
 from session import Scope
 from streamlit.testing.v1 import AppTest
 
-from mra import api, config, loader, pipeline
+from mra import api, config, loader, pipeline, server
 from mra.followup import CLOSED, FOLLOWING, deadline_status, deadline_text, follow_up
 from mra.types import ActionType, CaseResult, ProposedAction
 
@@ -242,6 +243,32 @@ def test_approved_case_closes_after_a_later_load_matches(
     page = _run("5_Phe_duyet.py", "MCH-003")
     assert not page.exception
     assert any(m.value.startswith("**Đã đóng**") for m in page.markdown)
+
+
+@pytest.mark.data
+@pytest.mark.parametrize("page", ["pending_actions", "follow_up_cases", "http"])
+def test_old_approval_is_dropped_when_only_a_list_page_saw_the_new_data(
+    rapi, db_path, tmp_path, monkeypatch, page
+):
+    db = tmp_path / "work.sqlite"
+    shutil.copyfile(db_path, db)
+    monkeypatch.setattr(api.config, "DB_PATH", db)
+    _approve_all(rapi, "ORD-00207", "MCH-003")
+    _money_arrives(db)
+    rapi.reset()
+    if page == "http":  # client duyệt thẳng, chưa mở trang nào
+        reply = TestClient(server.app).post(
+            "/actions/CASE-ORD-00207-A1/approve",
+            headers={"X-Merchant-Id": "MCH-003"},
+            json={"approver": "Ops thanh toán 1"},
+        )
+        assert reply.status_code == 403
+    else:
+        getattr(rapi, page)("MCH-003")
+    shutil.copyfile(db_path, db)  # nạp lại dữ liệu đầu
+    rapi.reset()
+    actions = rapi.case("ORD-00207", "MCH-003")["actions"]
+    assert actions and all((a["status"], a["approvals"]) == ("proposed", []) for a in actions)
 
 
 @pytest.mark.data

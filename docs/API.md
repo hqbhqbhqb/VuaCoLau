@@ -37,7 +37,7 @@ bảng `cases`/`actions` trong `data/work/results.sqlite`.
 | Hàm | Đầu vào | Đầu ra chính | Lỗi |
 |---|---|---|---|
 | `forecast(order_id, merchant_id)` | đơn | `contractual_net_vnd`, `expected_payout_date`, `grace_end_date`, `rail`, `rail_unresolved`, `reference_net_vnd`, `reference_payout_date`; chưa thu thành công thì net hợp đồng và ngày payout là null, riêng khoản bị giữ hoặc thu một phần vẫn có thể có hai trường tham chiếu | `ScopeError` |
-| `case(order_id, merchant_id)` | đơn | `case_id`, `primary_code`/`primary_name`, `secondary_codes`, `is_exception`, `loss_stage`, `exposure_vnd` (+ `case_exposure_vnd`), `owner_team`, `priority`, `days_overdue`, `next_check_date`, `evidence_ids`, `needs_review`, `missing_evidence`, `actions[]` (loại, người nhận, số tiền, bút toán, số người duyệt, nháp, trạng thái, phiếu duyệt), `follow_up` (`dang_theo_doi` = đang theo dõi, kèm `recheck_date`; `da_dong` = đã đóng; hoặc `None` khi còn đề xuất chờ duyệt, mọi đề xuất đều bị từ chối, hoặc ca không có đề xuất; riêng ca nay đã khớp (NONE) mà trước đó có ít nhất một đề xuất đã đủ người duyệt thì trả `da_dong`; có hai loại ca không trả, xem "Khi nào ca hiện đã đóng" bên dưới), `chargeback_deadline` (`deadline`, `days_left`, `level`; chỉ ca có CHARGEBACK) | `ScopeError` |
+| `case(order_id, merchant_id)` | đơn | `case_id`, `primary_code`/`primary_name`, `secondary_codes`, `is_exception`, `loss_stage`, `exposure_vnd` (+ `case_exposure_vnd`), `owner_team`, `priority`, `days_overdue`, `next_check_date`, `evidence_ids`, `needs_review`, `missing_evidence`, `actions[]` (loại, người nhận, số tiền, bút toán, số người duyệt, nháp, trạng thái, phiếu duyệt), `follow_up` (`dang_theo_doi` = đang theo dõi, kèm `recheck_date`; `da_dong` = đã đóng; hoặc `None` khi còn đề xuất chờ duyệt, mọi đề xuất đều bị từ chối, hoặc ca không có đề xuất; riêng ca nay đã khớp (NONE) mà trước đó có ít nhất một đề xuất đã đủ người duyệt thì trả `da_dong`; một số ca không trả, xem "Khi nào ca hiện đã đóng" bên dưới), `chargeback_deadline` (`deadline`, `days_left`, `level`; chỉ ca có CHARGEBACK) | `ScopeError` |
 | `money_path(order_id, merchant_id)` | đơn | Đơn → payment → vận đơn COD → dòng settlement → sao kê → sổ; `bank_candidates` cho chuyển khoản chưa gắn (cờ `shared` khi một báo có là ứng viên của nhiều đơn) | `ScopeError` |
 | `ai_analysis(order_id, merchant_id)` | đơn | `source` (`off`, `cache`, `live`, `fallback`), `result` (`InvestigationResult` đã qua guardrail, hoặc `None`), `violations` (G1–G9), `round` (1; chỉ là 2 khi AI xin thêm bằng chứng, app tìm được bản ghi mới và đã lưu câu trả lời thứ hai), `requested` (lớp bằng chứng AI xin), `added` (mã bản ghi thêm vào lượt 2) | `ScopeError` |
 | `case_tickets(order_id, merchant_id)` | đơn | Ticket vận hành của mọi đơn trong ca, đã che PII, sắp theo ngày mở; chỉ đọc, không tạo ticket | `ScopeError` |
@@ -55,9 +55,9 @@ Nợ 3331 của đơn chưa đạt số đã hoàn (tối đa bằng phải thu 
 UNCLASSIFIED kèm lý do và không hiện là đã đóng.
 
 **Khi nào ca hiện đã đóng:** ca đã duyệt trả `da_dong` khi lần nhập dữ liệu sau đã khớp. Đã kiểm bằng hai lần nhập với một ca
-quyết toán trễ. Có hai loại ca không trả `da_dong` sau khi sổ đã sửa. Cặp `ORDER_MAPPING_ERROR` khi đó được xét như hai đơn
+quyết toán trễ. Một số ca không trả `da_dong` sau khi sổ đã sửa. Cặp `ORDER_MAPPING_ERROR` khi đó được xét như hai đơn
 riêng với `case_id` mới và rời `follow_up_cases`. Đơn có khoản hoàn bị trừ trên quyết toán thì chuyển cho người xem ở dạng
-UNCLASSIFIED. Ca thu trùng vẫn là `dang_theo_doi` sau khi hoàn tiền.
+UNCLASSIFIED. Ca thu trùng, `CHARGEBACK` và `CASH_DRAWER_SHORT` vẫn là `dang_theo_doi` sau khi hoàn tiền hoặc ghi sổ.
 
 ## 3. Duyệt đề xuất
 

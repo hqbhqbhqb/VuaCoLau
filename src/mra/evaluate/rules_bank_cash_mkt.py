@@ -249,7 +249,8 @@ def _payout_date(ctx: EvalContext, payment: Mapping[str, Any]) -> date | None:
         return min(dates)
     order_id = ctx.links.payment_order.get(payment["payment_id"])
     if order_id is None:  # chưa biết đơn nào: lấy ngày thu để vẫn là một ứng viên
-        return calendar.local_time(payment_time(payment)).date()
+        paid = payment["completed_at"] or payment["initiated_at"]
+        return calendar.local_time(paid).date() if paid else date.min
     fc = ctx.forecast(order_id)
     return fc.expected_payout_date if fc.payment_id == payment["payment_id"] else None
 
@@ -643,6 +644,14 @@ def cash_drawer_short(ctx: EvalContext) -> list[Signal]:
             "customer_payable_vnd": ctx.order(order_id)["customer_payable_vnd"],
             **_ar_facts(ctx, order_id),
         }
+        unlinked = [
+            p["payment_id"] for p in day.payments if p["payment_id"] not in ctx.links.payment_order
+        ]
+        if unlinked:  # đơn chưa nối được có thể mới là đơn lớn nhất ngày
+            facts["needs_review"] = True
+            facts["missing_evidence"] = (
+                f"{', '.join(unlinked)} chưa nối được đơn; kiểm lại khoản thiếu thuộc đơn nào",
+            )
         out.append(
             _signal(
                 ctx,

@@ -37,7 +37,7 @@ the `cases`/`actions` tables in `data/work/results.sqlite`.
 | Function | Input | Main output | Errors |
 |---|---|---|---|
 | `forecast(order_id, merchant_id)` | order | `contractual_net_vnd`, `expected_payout_date`, `grace_end_date`, `rail`, `rail_unresolved`, `reference_net_vnd`, `reference_payout_date`; without a successful capture the contractual net and payout date are null, but held or partial payments may still have the two reference fields | `ScopeError` |
-| `case(order_id, merchant_id)` | order | `case_id`, `primary_code`/`primary_name`, `secondary_codes`, `is_exception`, `loss_stage`, `exposure_vnd` (+ `case_exposure_vnd`), `owner_team`, `priority`, `days_overdue`, `next_check_date`, `evidence_ids`, `needs_review`, `missing_evidence`, `actions[]` (type, recipient, amount, journal entry, number of approvers, draft, status, approval slips), `follow_up` (`dang_theo_doi` = being tracked, with `recheck_date`; `da_dong` = closed; or `None` while a proposal still awaits approval, when every proposal was rejected, or when the case has no proposal; the exception is a case that now matches (NONE) and had at least one fully approved proposal earlier, which returns `da_dong`; two kinds of case do not, see "When a case shows as closed" below), `chargeback_deadline` (`deadline`, `days_left`, `level`; only cases with CHARGEBACK) | `ScopeError` |
+| `case(order_id, merchant_id)` | order | `case_id`, `primary_code`/`primary_name`, `secondary_codes`, `is_exception`, `loss_stage`, `exposure_vnd` (+ `case_exposure_vnd`), `owner_team`, `priority`, `days_overdue`, `next_check_date`, `evidence_ids`, `needs_review`, `missing_evidence`, `actions[]` (type, recipient, amount, journal entry, number of approvers, draft, status, approval slips), `follow_up` (`dang_theo_doi` = being tracked, with `recheck_date`; `da_dong` = closed; or `None` while a proposal still awaits approval, when every proposal was rejected, or when the case has no proposal; the exception is a case that now matches (NONE) and had at least one fully approved proposal earlier, which returns `da_dong`; some cases do not, see "When a case shows as closed" below), `chargeback_deadline` (`deadline`, `days_left`, `level`; only cases with CHARGEBACK) | `ScopeError` |
 | `money_path(order_id, merchant_id)` | order | Order → payment → COD waybill → settlement line → bank statement → books; `bank_candidates` for unattached transfers (`shared` flag when one credit is a candidate for several orders) | `ScopeError` |
 | `ai_analysis(order_id, merchant_id)` | order | `source` (`off`, `cache`, `live`, `fallback`), `result` (`InvestigationResult` after guardrails, or `None`), `violations` (G1–G9), `round` (1; 2 only when the AI asked for more evidence, the app found new records and a second answer is saved), `requested` (evidence layers the AI asked for), `added` (record IDs added in round 2) | `ScopeError` |
 | `case_tickets(order_id, merchant_id)` | order | Operations tickets for every order in the case, PII masked, sorted by open date; read-only, does not create tickets | `ScopeError` |
@@ -55,10 +55,10 @@ debits to accounts 511 and 3331 together reach the refunded amount (at most the 
 catches it, the order is UNCLASSIFIED with the reason and is not shown as closed.
 
 **When a case shows as closed:** an approved case returns `da_dong` when a later data load matches it. This was tested with two
-loads on a late settlement. Two kinds of case do not return `da_dong` after the books are corrected. An
+loads on a late settlement. Some cases do not return `da_dong` after the books are corrected. An
 `ORDER_MAPPING_ERROR` pair is then checked as two separate orders with new `case_id`s and leaves `follow_up_cases`. An order
-whose refund was deducted on a settlement goes to a person as UNCLASSIFIED. Duplicate-payment cases stay `dang_theo_doi`
-after a refund.
+whose refund was deducted on a settlement goes to a person as UNCLASSIFIED. Duplicate-payment, `CHARGEBACK` and
+`CASH_DRAWER_SHORT` cases stay `dang_theo_doi` after a refund or a books entry.
 
 ## 3. Approve proposals
 

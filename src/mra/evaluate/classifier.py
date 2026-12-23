@@ -188,6 +188,8 @@ def needs_human_reason(ctx: EvalContext, order_id: str) -> str | None:
         refunded = sum(r["amount_vnd"] for r in refunds)
         ar = ctx.ar_by_order.get(order_id)
         needed = min(refunded, ar["invoice_ar_vnd"]) if ar else refunded
+        # shortcut: chỉ cộng bên Nợ, bút toán đảo bị ghi ngược lại vẫn được tính; cần chặt hơn thì
+        # tách bút toán bán hàng gốc rồi trừ bên Có.
         reversed_vnd = sum(
             line["debit_vnd"]
             for line in ctx.journals_by_order.get(order_id, ())

@@ -9,8 +9,8 @@ File riêng nằm trong ``data/work/`` (bị ignore). SQLite gốc của BTC ch�
   về ``proposed`` và ghi một audit_event: phiếu duyệt cũ không còn áp dụng cho số mới.
 - Mỗi lần đổi trạng thái ghi đúng một ``audit_event``.
 - ``make pipeline`` ghi mọi ca trong một giao dịch (``sync_cases``) rồi xóa ca/đề xuất không còn;
-  mở một ca cũng rút đề xuất không còn của ca đó. Đề xuất đã có phiếu duyệt mà bị rút thì ghi
-  ``action_withdrawn`` trước khi xóa.
+  mở ca, trang Duyệt hay trang Theo dõi cũng rút đề xuất không còn của shop đó. Đề xuất đã có
+  phiếu duyệt mà bị rút thì ghi ``action_withdrawn`` trước khi xóa.
 - Nháp người sửa nằm ở ``draft_override``, người sửa ở ``makers`` (DEV-13). Engine soạn lại y hệt
   thì giữ nguyên; engine đổi nội dung thì bỏ nháp đã sửa và quay về ``proposed``.
 - ``consents``: đồng ý của merchant (ai, lúc nào, mục đích, thu hồi lúc nào).
@@ -237,23 +237,48 @@ class Store:
             conn.executescript(SCHEMA)
             self._migrate(conn)
 
-    @staticmethod
-    def _migrate(conn: sqlite3.Connection) -> None:
+    def _migrate(self, conn: sqlite3.Connection) -> None:
+        # Khóa ghi trước khi xem cột: nhiều phiên cùng mở file cũ hay dừng giữa chừng vẫn an toàn.
+        conn.execute("BEGIN IMMEDIATE")
         have = {row["name"] for row in conn.execute("PRAGMA table_info(actions)")}
         for column, ddl in ACTION_COLUMNS_V2.items():
             if column not in have:
                 conn.execute(f"ALTER TABLE actions ADD COLUMN {column} {ddl}")
         if "votes_after" not in have:
-            # Bản cũ có thể đã làm phiếu cũ sống lại: đề xuất chờ duyệt thì không phiếu nào còn
-            # hiệu lực; phiếu đầu của bộ phận khác (đã đổi bộ phận duyệt) thì phải duyệt lại.
-            conn.execute(
-                """UPDATE actions SET status = 'proposed', votes_after = (
-                    SELECT COALESCE(MAX(approval_id), 0) FROM approvals v
-                    WHERE v.action_id = actions.action_id)
-                   WHERE status = 'proposed' OR (status <> 'rejected' AND owner_team <> (
-                    SELECT role FROM approvals v WHERE v.action_id = actions.action_id
-                    AND v.content_hash = actions.content_hash ORDER BY approval_id LIMIT 1))"""
-            )
+            # Bản cũ có thể đã làm phiếu cũ sống lại. Đề xuất chờ duyệt thì không phiếu nào còn hiệu
+            # lực; phiếu đầu của bộ phận khác, hoặc nháp bị sửa hay đề xuất bị rút sau phiếu đầu,
+            # thì phải duyệt lại.
+            first = """SELECT {} FROM approvals v WHERE v.action_id = a.action_id
+                AND v.content_hash = a.content_hash ORDER BY approval_id LIMIT 1"""
+            for row in conn.execute(
+                f"""SELECT * FROM actions a WHERE status = 'proposed' OR (status <> 'rejected' AND (
+                    owner_team <> ({first.format("role")}) OR EXISTS (
+                        SELECT 1 FROM audit_events e WHERE e.action_id = a.action_id
+                        AND e.event IN ('draft_edited', 'action_reset', 'action_withdrawn')
+                        AND e.ts >= ({first.format("created_at")}))))"""
+            ).fetchall():
+                conn.execute(
+                    "UPDATE actions SET status = 'proposed', votes_after = ? WHERE action_id = ?",
+                    (_last_vote(conn, row["action_id"]), row["action_id"]),
+                )
+                if row["status"] != "proposed":
+                    case = conn.execute(
+                        "SELECT evidence_ids FROM cases WHERE case_id = ?", (row["case_id"],)
+                    ).fetchone()
+                    self._audit(
+                        conn,
+                        merchant_id=row["merchant_id"],
+                        actor=SYSTEM_ACTOR,
+                        role="engine",
+                        event="action_reset",
+                        case_id=row["case_id"],
+                        action_id=row["action_id"],
+                        source_ids=json.loads(case["evidence_ids"]) if case else [],
+                        before={"status": row["status"]},
+                        after={"status": "proposed"},
+                        comment="Nâng cấp kho kết quả: phiếu duyệt cũ không chắc còn đúng, cần "
+                        "duyệt lại.",
+                    )
         # Trước DEV-13 content_hash chính là băm nội dung engine.
         conn.execute("UPDATE actions SET engine_hash = content_hash WHERE engine_hash IS NULL")
 
@@ -279,7 +304,8 @@ class Store:
             self._write_case(conn, case, ts)
             for action in case.actions:
                 self._sync_action(conn, case, action, ts)
-            self._prune_actions(conn, {a.action_id for a in case.actions}, ts, {case.case_id})
+            keep = {a.action_id for a in case.actions}
+            self._prune_actions(conn, keep, ts, "case_id", {case.case_id})
             rows = conn.execute(
                 "SELECT * FROM actions WHERE case_id = ? ORDER BY action_id", (case.case_id,)
             ).fetchall()
@@ -303,7 +329,9 @@ class Store:
                 for action in case.actions:
                     self._sync_action(conn, case, action, ts)
                     action_ids.add(action.action_id)
-            removed_actions = self._prune_actions(conn, action_ids, ts, None if prune else case_ids)
+            removed_actions = self._prune_actions(
+                conn, action_ids, ts, "case_id", None if prune else case_ids
+            )
             if prune:
                 stale = [
                     row["case_id"]
@@ -319,14 +347,32 @@ class Store:
             "removed_actions": removed_actions,
         }
 
+    def withdraw_missing(self, merchant_id: str, cases: Iterable[CaseResult]) -> int:
+        """Rút đề xuất của merchant mà ``cases`` (mọi ca hiện tại của merchant) không còn đưa ra."""
+        keep = {action.action_id for case in cases for action in case.actions}
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT action_id FROM actions WHERE merchant_id = ?", (merchant_id,)
+            )
+            if {row["action_id"] for row in rows} <= keep:
+                return 0
+            conn.execute("BEGIN IMMEDIATE")  # giữ khóa rồi đọc lại: hai trang không cùng rút
+            return self._prune_actions(conn, keep, now_iso(), "merchant_id", {merchant_id})
+
     def _prune_actions(
-        self, conn: sqlite3.Connection, keep: set[str], ts: str, case_ids: set[str] | None
+        self,
+        conn: sqlite3.Connection,
+        keep: set[str],
+        ts: str,
+        column: str,
+        scope: set[str] | None,
     ) -> int:
-        """Rút đề xuất không còn trong ``keep``; ``case_ids``: chỉ xét ca này (None = mọi ca)."""
+        """Rút đề xuất không còn trong ``keep``, chỉ xét dòng có ``column`` thuộc ``scope``
+        (None = mọi dòng)."""
         stale = [
             row
             for row in conn.execute("SELECT * FROM actions ORDER BY action_id").fetchall()
-            if row["action_id"] not in keep and (case_ids is None or row["case_id"] in case_ids)
+            if row["action_id"] not in keep and (scope is None or row[column] in scope)
         ]
         for row in stale:
             if row["status"] != "proposed":

@@ -127,7 +127,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     synced = None
     if not args.no_store:
         # chỉ dọn ca cũ khi chạy toàn bộ đơn; chạy một merchant không đụng ca của merchant khác
-        synced = Store(args.results_db).sync_cases(result.cases, prune=result.merchant_id is None)
+        kb = Store(args.results_db)
+        synced = kb.sync_cases(result.cases, prune=result.merchant_id is None)
+        if result.merchant_id is not None:
+            synced["removed_actions"] += kb.withdraw_missing(result.merchant_id, result.cases)
     stored = time.perf_counter()
     csv_path = pipeline.write_order_csv(result.orders, args.csv)
     finished = time.perf_counter()

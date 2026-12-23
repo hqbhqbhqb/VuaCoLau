@@ -337,7 +337,8 @@ def test_second_debit_does_not_hide_the_first_deadline(ds):
 
 
 @pytest.mark.data
-def test_card_payment_without_an_order_still_makes_a_chargeback_ambiguous(ds):
+@pytest.mark.parametrize("dated", [True, False])
+def test_card_payment_without_an_order_still_makes_a_chargeback_ambiguous(ds, dated):
     """Payment thẻ hỏng mã đơn vẫn là ứng viên: không được kết luận chắc cho đơn còn lại."""
     line, (paid,) = next(
         item for item in chargeback_candidates(build_context(ds)).items() if len(item[1]) == 1
@@ -353,6 +354,8 @@ def test_card_payment_without_an_order_still_makes_a_chargeback_ambiguous(ds):
     rows.loc[broken, "order_id"] = "ORD-MISSING"
     rows.loc[broken, "provider_order_ref"] = None
     rows.loc[broken, "amount_vnd"] = paid["amount_vnd"]
+    if not dated:
+        rows.loc[broken, ["completed_at", "initiated_at"]] = None
     ctx = build_context(ds.replace(payments=rows))
     order = ctx.links.order_of_payment(paid["payment_id"])
     assert {p["payment_id"] for p in chargeback_candidates(ctx)[line]} == {
@@ -512,6 +515,18 @@ def test_other_cash_orders_are_matched_against_the_drawer(ctx, by_code):
     for order_id in set(cash_orders) - shorts:
         case = by_code["NONE"][order_id]
         assert any(e.startswith("cash_drawer_daily:") for e in case.evidence_ids), order_id
+
+
+@pytest.mark.data
+def test_drawer_shortage_needs_a_person_when_a_payment_has_no_order(ds):
+    rows = ds.table("payments").copy()
+    broken = rows["payment_id"] == "PAY-000922"
+    rows.loc[broken, "order_id"] = "ORD-MISSING"
+    rows.loc[broken, "provider_order_ref"] = None
+    case = classifier.case_for_order(build_context(ds.replace(payments=rows)), "ORD-00914")
+    assert (case.primary_code, case.exposure_vnd, case.needs_review) == (
+        "CASH_DRAWER_SHORT", 80000, True)
+    assert "PAY-000922" in case.missing_evidence[0]
 
 
 @pytest.mark.data

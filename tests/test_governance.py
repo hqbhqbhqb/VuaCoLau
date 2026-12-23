@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
@@ -298,6 +299,45 @@ def test_votes_revived_by_the_old_version_are_dropped_on_upgrade(tmp_path, statu
     store = Store(path)
     row = store.action("CASE-ORD-9-A1")
     assert (row["status"], len(store.approvals("CASE-ORD-9-A1"))) == expected
+
+
+def test_upgrade_resets_an_approval_whose_draft_was_edited_after_the_first_vote(tmp_path):
+    path = tmp_path / "r.sqlite"
+    store = Store(path)
+    store.sync_case(_case())
+    _cast(store)
+    row = store.action("CASE-ORD-9-A1")
+    _edit(store, "nháp khác")
+    with sqlite3.connect(path) as conn:  # bản cũ: nháp quay về như cũ thì phiếu đầu sống lại
+        conn.execute(
+            "UPDATE actions SET status = 'ready_manual', content_hash = ?, draft_override = NULL",
+            (row["content_hash"],),
+        )
+        conn.execute("ALTER TABLE actions DROP COLUMN votes_after")
+    conn.close()
+    with ThreadPoolExecutor(8) as pool:  # nhiều phiên cùng mở file cũ
+        stores = list(pool.map(lambda _: Store(path), range(8)))
+    assert stores[0].action("CASE-ORD-9-A1")["status"] == "proposed"
+    assert stores[0].approvals("CASE-ORD-9-A1") == []
+    last = stores[0].audit_events("MCH-011")
+    assert last[-1]["source_ids"]
+    assert [e["event"] for e in last] == ["approve", "draft_edited", "action_reset"]
+
+
+def test_withdraw_missing_only_touches_the_given_merchant(tmp_path):
+    store = Store(tmp_path / "r.sqlite")
+    store.sync_case(_case())
+    _cast(store)
+    assert store.withdraw_missing("MCH-012", []) == 0
+    assert store.withdraw_missing("MCH-011", [_case()]) == 0
+    with ThreadPoolExecutor(4) as pool:  # ca đã tách hoặc không còn phân loại được; bốn trang mở
+        gone = list(pool.map(lambda _: store.withdraw_missing("MCH-011", []), range(4)))
+    assert sum(gone) == 1
+    events = [e["event"] for e in store.audit_events("MCH-011")]
+    assert events == ["approve", "action_withdrawn"]
+    store.sync_case(_case())
+    assert store.action("CASE-ORD-9-A1")["status"] == "proposed"
+    assert store.approvals("CASE-ORD-9-A1") == []
 
 
 def test_a_stale_draft_cannot_reopen_a_decided_action(tmp_path):
