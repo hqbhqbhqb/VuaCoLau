@@ -23,6 +23,7 @@ from mra.types import CaseResult, ScopeError
 
 Metric = dict[str, Any]
 _FEES = ("payment_fee", "commission")
+GATEWAY_METHODS = frozenset({"CARD", "QR_GATEWAY", "EWALLET"})
 _DEDUCTIONS = (*_FEES, "shipping_fee", "withholding", "penalty")
 
 
@@ -126,6 +127,7 @@ def _elapsed(start: date, end: date) -> int:
 
 def _settlement_metrics(ctx: EvalContext, orders: list[str], paid: set[str]) -> dict:
     totals: Counter[str] = Counter()
+    gateway: Counter[str] = Counter()
     penalty_count = 0
     times = []
     seen = set()
@@ -146,12 +148,14 @@ def _settlement_metrics(ctx: EvalContext, orders: list[str], paid: set[str]) -> 
             if kind == "penalty":
                 penalty_count += 1
             totals[kind] += line["amount_vnd"]
-            if kind != "sale":
-                continue
-            bank = ctx.links.bank_line_for_settlement(line["settlement_id"])
             payment = payments.get(
                 (line["provider_code"], linking.clean_key(line["provider_txn_id"]))
             )
+            if payment and payment["method_code"] in GATEWAY_METHODS:
+                gateway[kind] += line["amount_vnd"]
+            if kind != "sale":
+                continue
+            bank = ctx.links.bank_line_for_settlement(line["settlement_id"])
             if (
                 not bank
                 or bank["merchant_id"] != merchant
@@ -181,6 +185,12 @@ def _settlement_metrics(ctx: EvalContext, orders: list[str], paid: set[str]) -> 
         ),
         "effective_fee_pct": _percent(
             fees, sales, "100 × (phí thanh toán + hoa hồng) / doanh số quyết toán", missing
+        ),
+        "gateway_fee_pct": _percent(
+            -sum(gateway[k] for k in _FEES),
+            gateway["sale"],
+            "100 × phí / doanh số quyết toán, chỉ tính thẻ, ví và QR qua cổng",
+            "" if gateway["sale"] else "chưa có giao dịch qua cổng đã quyết toán",
         ),
         "deductions_vnd": _metric(
             deductions,
@@ -222,7 +232,7 @@ def _bank_metrics(ctx: EvalContext, merchant: str) -> dict:
         "owner_capital_vnd": _metric(
             amounts[linking.OWNER_CAPITAL], "đ", "Tổng tiền góp vốn chính chủ", missing=missing
         ),
-        "aml_flags": _metric(flags, "dòng", "Số dòng sao kê có cờ AML", missing=missing),
+        "aml_flags": _metric(flags, "dòng", "Số dòng sao kê góp vốn chính chủ", missing=missing),
         "interest_vnd": _metric(
             amounts[linking.INTEREST], "đ", "Tổng lãi tiền gửi", missing=missing
         ),
@@ -406,7 +416,7 @@ def bank_signals(ds: Dataset, cases: Iterable[CaseResult], merchant_id: str) -> 
                 len(mismatched),
             ),
             "owner_topups": _signal(
-                _metric(sum(owner), "đ", "Tổng báo có từ chính chủ (cờ AML)", missing=missing),
+                _metric(sum(owner), "đ", "Tổng báo có từ chính chủ", missing=missing),
                 "bank_statement loại owner_capital",
                 len(owner),
             ),

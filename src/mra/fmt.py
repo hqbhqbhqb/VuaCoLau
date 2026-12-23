@@ -33,6 +33,21 @@ EVENT_VI = {
 }
 
 
+# Trạng thái đơn và lần thu tiền trong dữ liệu nguồn.
+SOURCE_STATUS_VI = {
+    "cancelled": "đã hủy",
+    "delivered": "đã giao",
+    "in_transit": "đang giao",
+    "returned": "đã trả hàng",
+    "collected_by_carrier": "hãng vận chuyển đã thu",
+    "failed": "thất bại",
+    "held": "đang bị giữ",
+    "partial": "thu một phần",
+    "pending": "đang chờ",
+    "success": "thành công",
+}
+
+
 def vnd(amount: int | None, signed: bool = False, unit: str = " đ") -> str:
     """``418460`` → ``"418.460 đ"``; ``signed=True`` thêm dấu ``+`` cho số dương."""
     if amount is None:
@@ -56,6 +71,11 @@ def action_type(code: str) -> str:
 def action_status(code: str) -> str:
     """``"proposed"`` → ``"Chờ duyệt"``; mã lạ giữ nguyên."""
     return ACTION_STATUS_VI.get(code, code)
+
+
+def source_status(code: str) -> str:
+    """``"delivered"`` → ``"đã giao"``; mã lạ giữ nguyên."""
+    return SOURCE_STATUS_VI.get(code, code)
 
 
 def event_label(code: str) -> str:

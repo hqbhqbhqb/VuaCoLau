@@ -17,7 +17,7 @@ const labels = {
   open_exposure_negative_vnd:"Chênh lệch âm", penalty_count:"Số dòng phạt", penalties_vnd:"Phạt trong khấu trừ",
   adjustment_count:"Điều chỉnh không gắn đơn", period_adjustments_vnd:"Giá trị điều chỉnh theo kỳ",
   sales_credits_vnd:"Báo có khớp quyết toán",owner_capital_vnd:"Vốn góp",interest_vnd:"Lãi tiền gửi",
-  account_fees_vnd:"Phí tài khoản",unapplied_credit_vnd:"Báo có chưa gắn đơn",aml_flags:"Cảnh báo AML",
+  account_fees_vnd:"Phí tài khoản",unapplied_credit_vnd:"Báo có chưa gắn đơn",aml_flags:"Số dòng vốn góp",
 };
 function metric(m){
   if (!m) return "<small>Thiếu dữ liệu</small>";

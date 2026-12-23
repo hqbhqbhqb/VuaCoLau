@@ -45,7 +45,7 @@ function firstTask(row) {
 }
 const available = m => m?.value != null && m.status !== "missing_data";
 const warning = bank => bank.aml_flags.value ?
-  ` Bạn nhớ xem thêm ${value(bank.aml_flags)} sao kê có cảnh báo AML nhé.` : "";
+  ` Có ${value(bank.aml_flags)} sao kê là tiền chủ shop tự nạp, Lộc không tính vào doanh thu nhé.` : "";
 
 export function guidance({summary:s,kpis:k,queue},topic) {
   const first = s.top_actions[0];
@@ -119,7 +119,7 @@ export function bankCard({signals,consent_active}) {
       source:`Từ ${m.records} ${noun}`,review:reviewed.includes(key) && m.records>0};
   });
   const consent = consent_active ?
-    "Bạn đã đồng ý chia sẻ. Đây là những số ngân hàng sẽ thấy, bạn có thể thu hồi ở trang Quyền chia sẻ." :
-    "Ngân hàng chưa nhận các số này. Ngân hàng chỉ thấy khi bạn đồng ý ở trang Quyền chia sẻ.";
+    "Bạn đã đồng ý chia sẻ doanh thu đã xác minh. Các số dưới đây không nằm trong gói đó." :
+    "Ngân hàng chưa nhận các số này. Khi bạn đồng ý ở trang Quyền chia sẻ, ngân hàng chỉ thấy doanh thu đã xác minh.";
   return {lines,consent};
 }

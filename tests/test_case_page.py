@@ -227,9 +227,13 @@ def test_case_page_says_the_system_approver_count_applies(rapi, monkeypatch):
     })
     at = _case_page("MCH-011", "ORD-00373")
     assert not at.exception
-    assert "Số người duyệt của từng việc xem ở mục Đề xuất. Số của hệ thống là số áp dụng." in [
-        c.value for c in at.caption
-    ]
+    assert (
+        "Số người duyệt áp dụng, theo hệ thống: Hoàn tiền cho khách 1 người · "
+        "Điều chỉnh sổ 2 người · Đòi tiền 1 người"
+    ) in [c.value for c in at.caption]
+    assert any("AI đồng ý với hệ thống: Bị trừ tiền hai lần" in s.value for s in at.success)
+    assert at.subheader[0].value == "Bị trừ tiền hai lần"
+    assert not any("DUPLICATE_CAPTURE" in m.value for m in at.metric)
 
 
 @pytest.mark.data

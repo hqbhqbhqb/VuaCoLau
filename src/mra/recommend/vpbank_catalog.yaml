@@ -23,14 +23,25 @@ services:
       Chỉ hơn cách đang làm nếu VPBank cấp được QR động theo đơn hoặc tài khoản định danh cho shop.
       Nếu chưa có, cách tạm là in mã đơn vào nội dung chuyển khoản.
     fee_source: *s1
+  merchantqr_repeat:
+    service: MerchantQR cho khách mua lại ngoài sàn
+    comparison: >-
+      Phí VietQR Pay 0,3% (chưa VAT), tiền về tài khoản gần như ngay. So với phí sàn thì chưa cùng
+      điều kiện, vì phí sàn trả cả cho lượt xem và khách mới. MerchantQR không thu được đơn đặt
+      trong sàn.
+    condition: >-
+      Phù hợp hơn khi khách quen đặt lại trên website của shop và chịu trả trước. Đơn trong sàn thì
+      vẫn giữ cách thu của sàn.
+    fee_source: *s1
   ecompay:
     service: EcomPay (cổng thanh toán thẻ trực tuyến)
     comparison: >-
       Cổng thẻ của VPBank cho website: thẻ ghi nợ nội địa 0,7%, thẻ quốc tế 1,4%–2,2% (thẻ phát hành
-      trong nước), cộng phí xử lý cổng nội địa 1.500 đ/giao dịch (chưa VAT).
+      trong nước). Phí xử lý mỗi giao dịch: cổng nội địa 1.500 đ, cổng quốc tế 2.500–3.000 đ. Nhận
+      thẻ quốc tế còn thêm phí duy trì 700.000 đ/tháng (chưa VAT).
     condition: >-
-      Chỉ nên đổi khi lỗi của cổng hiện tại lặp lại và tổng phí EcomPay không cao hơn mức phí hiệu
-      dụng shop đang trả. Một lỗi đơn lẻ thì nên đòi/hoàn tiền trước, chưa cần đổi cổng.
+      Chỉ nên đổi khi lỗi của cổng hiện tại lặp lại và tổng phí EcomPay, gồm cả phí duy trì, không
+      cao hơn mức phí qua cổng shop đang trả. Một lỗi đơn lẻ thì nên đòi/hoàn tiền trước, chưa cần đổi cổng.
     fee_source: *s1
   softpos:
     service: SoftPOS (Tap2Phone – nhận thẻ chạm trên điện thoại)
@@ -41,4 +52,13 @@ services:
     condition: >-
       Chỉ nên đổi khi lỗi của máy/đơn vị chấp nhận thẻ hiện tại lặp lại và tổng phí SoftPOS không cao
       hơn mức phí hiệu dụng shop đang trả. Một lỗi đơn lẻ thì nên đòi tiền trước, chưa cần đổi.
+    fee_source: *s1
+  softpos_compare:
+    service: SoftPOS (Tap2Phone – nhận thẻ chạm trên điện thoại)
+    comparison: >-
+      Thẻ ghi nợ nội địa 0,7%, thẻ quốc tế 1,2%–2,2% (thẻ phát hành trong nước); phí duy trì
+      50.000 đ/tháng, miễn khi doanh số qua SoftPOS từ 100 triệu đ/tháng (chưa VAT).
+    condition: >-
+      Chỉ đáng đổi khi doanh số thẻ đạt mức miễn phí duy trì, hoặc khi bên đang dùng bắt đầu trả
+      tiền trễ hay phát sinh lỗi. Kênh đang ổn thì chưa cần đổi.
     fee_source: *s1

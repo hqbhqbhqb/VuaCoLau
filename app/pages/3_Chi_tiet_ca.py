@@ -24,7 +24,7 @@ from ui_style import style_scrollbars
 
 from mra import api
 from mra.config import AS_OF, CHARGEBACK_RESPONSE_DAYS
-from mra.fmt import action_status, action_type, dmy, event_label, vnd, when
+from mra.fmt import action_status, action_type, dmy, event_label, source_status, vnd, when
 from mra.followup import deadline_text
 from mra.governance.approvals import team_label
 
@@ -71,7 +71,8 @@ except NotImplementedError as exc:
 if case is None:
     st.info(f"Chưa phân loại — {pending_reason or 'chưa có luật cho đơn này'}.")
 else:
-    st.subheader(f"{case['primary_code']} — {case['primary_name']}")
+    st.subheader(case["primary_name"])
+    st.caption(f"Mã lỗi: {case['primary_code']}")
     if tip := case_tip(case):
         st.info(f"**Lộc gợi ý** · {tip}")
     cols = st.columns([1.4, 0.7, 1.4, 1, 1])
@@ -118,7 +119,7 @@ with stages[0].container(border=True):
     st.markdown("**1. Đơn**")
     st.write(f"{order['order_id']} · {order['channel_code']}")
     st.write(f"Khách phải trả: {vnd(order['customer_payable_vnd'])}")
-    st.caption(f"Đặt {_d(order['order_time'])} · {order['fulfillment_status']}")
+    st.caption(f"Đặt {_d(order['order_time'])} · {source_status(order['fulfillment_status'])}")
 
 with stages[1].container(border=True):
     st.markdown("**2. Thu tiền / COD**")
@@ -131,7 +132,7 @@ with stages[1].container(border=True):
             st.caption(f"Vận đơn {s['tracking_no']} · giao {_d(s['delivered_at'])} · {remitted}")
     elif path["payments"]:
         for p in path["payments"]:
-            st.write(f"{p['provider']}: {vnd(p['amount_vnd'])} ({p['status']})")
+            st.write(f"{p['provider']}: {vnd(p['amount_vnd'])} ({source_status(p['status'])})")
             st.caption(f"{p['payment_id']} · phí {vnd(p['fee_vnd'])} · {_d(p['time'])}")
     else:
         st.warning("Không có giao dịch thu tiền")
@@ -204,21 +205,35 @@ result = analysis["result"]
 if result is None:
     st.info("Chưa có phân tích AI. Xem bằng chứng và đề xuất của hệ thống bên dưới.")
 else:
-    summary = st.columns(2)
-    summary[0].metric("Kết luận hệ thống", case["primary_code"])
-    summary[1].metric("Kết luận AI", result["primary_root_cause"])
+    st.caption("Câu trả lời của Claude đã lưu và qua kiểm tra. Mở trang này không gọi AI.")
+    ai_name = api.code_name(result["primary_root_cause"])
     if "G7" in analysis["violations"]:
-        st.warning("AI và hệ thống chưa đồng thuận. Kết luận hệ thống là mặc định.")
+        st.warning(
+            f"AI và hệ thống chưa đồng thuận. AI nghĩ là: {ai_name}. "
+            f"Kết luận hệ thống là mặc định: {case['primary_name']}."
+        )
     elif result["status"] == "human_review":
         st.warning("AI đề nghị người duyệt xem lại.")
+    else:
+        st.success(f"AI đồng ý với hệ thống: {ai_name}")
     st.text(result["owner_summary_vi"])
-    for step in result["reasoning_steps"]:
-        st.text(step["text_vi"])
-        st.caption(" · ".join(step["evidence_ids"]))
+    if case["actions"]:
+        st.caption(
+            "Số người duyệt áp dụng, theo hệ thống: "
+            + " · ".join(
+                f"{action_type(a['type'])} {a['required_approvals']} người"
+                for a in case["actions"]
+            )
+        )
+    with st.container(border=True):
+        st.markdown("**AI đã đọc gì**")
+        for number, step in enumerate(result["reasoning_steps"], start=1):
+            st.text(f"{number}. {step['text_vi']}")
+            st.caption(" · ".join(step["evidence_ids"]))
     draft = result["proposed_action"]["draft_text_vi"]
     if draft:
-        st.text("Nháp gợi ý từ AI")
-        st.text(draft)
+        with st.expander("Nháp gợi ý từ AI"):
+            st.text(draft)
     request_labels = {
         "bank_candidates": "Sao kê ứng viên",
         "cod_waybill": "Vận đơn COD",
@@ -236,16 +251,13 @@ else:
         st.caption("Bản ghi lấy thêm: " + " · ".join(analysis["added"]))
     elif asked and not analysis["added"]:
         st.caption(
-            f"AI đã xin xem thêm: {' · '.join(asked)}. Cửa hàng không có bản ghi nào khác "
+            f"AI đã xin xem thêm: {' · '.join(asked)}. Đơn này không có bản ghi nào khác "
             "thuộc nhóm này, nên giữ kết luận lượt 1."
         )
     elif asked:
         st.caption("Bằng chứng AI đề nghị người duyệt kiểm thêm: " + " · ".join(asked))
     for question in result["questions_for_human"]:
         st.text(question)
-    st.caption(
-        "Số người duyệt của từng việc xem ở mục Đề xuất. Số của hệ thống là số áp dụng."
-    )
 
 # ---------------------------------------------------------------------------
 # Yêu cầu hỗ trợ (ops_tickets) của các đơn trong ca

@@ -41,6 +41,7 @@ __all__ = [
     "ConsentError",
     "ScopeError",
     "ai_analysis",
+    "code_name",
     "approve",
     "audit_log",
     "bank_lines",
@@ -227,6 +228,11 @@ def case_tickets(order_id: str, merchant_id: str) -> list[dict[str, Any]]:
                 out[key] = "(đã ẩn vì có thông tin cá nhân)"
         rows.append(out)
     return sorted(rows, key=lambda r: (r["opened_at"] or "", r["ticket_id"]))
+
+
+def code_name(code: str) -> str:
+    """Tên tiếng Việt của mã lỗi; mã lạ giữ nguyên."""
+    return context_for(dataset()).root_causes.get(code, {}).get("name_vi", code)
 
 
 def ai_analysis(order_id: str, merchant_id: str) -> dict[str, Any]:
