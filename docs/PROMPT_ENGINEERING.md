@@ -2,7 +2,7 @@
 
 > Văn bản prompt, SHA256, tham số, schema và regex được sinh từ code bằng `tools/export_prompt_doc.py`; bản tiếng Anh `docs/en/PROMPT_ENGINEERING.md` là bản dịch tay. Cả hai file còn có ghi chú viết tay (chủ yếu ở mục 1, 2, 5, 7, 8 và 9). Khi prompt đổi: chạy công cụ với `--out` ra một file mới rồi chép các khối đã đổi, để giữ các ghi chú này.
 
-- Bản nộp: tag `v1.0.0-round2`; hash commit đầy đủ ghi trong file nộp `Vua Cỏ Lau_Source Code.txt`. Video quay ở commit 1045c13. Sau đó trang Chi tiết ca và trang Phê duyệt có bố cục mới, trang Kênh thanh toán so sánh mọi kênh với VPBank, app có thêm menu trên điện thoại và các lỗi tìm thấy khi rà soát đã được sửa; bốn tình huống, số tiền và các bước duyệt của chúng không đổi. Xem các thay đổi bằng lệnh `git diff --stat 1045c13 v1.0.0-round2`. Ảnh chụp trong Wireframe là giao diện của bản nộp. Đối chiếu file prompt bằng SHA256 ở mục 3.
+- Bản nộp: tag `v1.0.0-round2`; hash commit đầy đủ ghi trong file nộp `Vua Cỏ Lau_Source Code.txt`. Video quay ở commit fa40307; các commit sau chỉ sửa bố cục trên điện thoại, vài lỗi nhỏ và tài liệu. Ảnh chụp trong Wireframe là giao diện của bản nộp. Đối chiếu file prompt bằng SHA256 ở mục 3.
 - Điều tra ca: prompt version `v1`, schema version `v1`
 - Tóm tắt cho chủ shop: prompt version `owner-v3`, schema version `v1`
 
