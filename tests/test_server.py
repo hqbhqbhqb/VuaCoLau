@@ -48,6 +48,8 @@ def test_errors_map_to_http_status(monkeypatch):
 
     monkeypatch.setattr(api, "case", case)
     monkeypatch.setattr(api, "approve", approve)
+    synced = []
+    monkeypatch.setattr(api, "pending_actions", synced.append)
 
     assert client.get("/orders/ORD-1/case", headers=_as("SHOP-1")).json() == {"order_id": "ORD-1"}
     assert client.get("/orders/ORD-1/case", headers=_as("SHOP-2")).status_code == 403
@@ -59,6 +61,7 @@ def test_errors_map_to_http_status(monkeypatch):
                                                        "comment": "Sai số"})
     assert ok.json() == {"status": "approved_1"}
     assert calls == [("ACT-1", "A", "SHOP-1", "reject", "Sai số")]
+    assert synced == ["SHOP-1"]  # đồng bộ đề xuất trước khi ghi phiếu
     bad = client.post(url, headers=_as("SHOP-1"), json={"approver": "trùng"})
     assert (bad.status_code, bad.json()) == (422, {"detail": "Người duyệt 2 phải là người khác"})
     assert client.post(url, headers=_as("SHOP-1"), json={"approver": "cũ"}).status_code == 409
