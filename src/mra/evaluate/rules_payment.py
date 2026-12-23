@@ -204,6 +204,7 @@ def duplicate_capture(ctx: EvalContext) -> list[Signal]:
             "kept_completed_at": first["completed_at"],
             "surplus": tuple(surplus),
             "capture_count": len(captures),
+            "captures": _captures(captures),
             "customer_payable_vnd": payable,
             "contractual_net_vnd": fc.contractual_net_vnd,
             "received_vnd": ctx.links.received_for_order(order_id, ctx.as_of),
@@ -212,7 +213,6 @@ def duplicate_capture(ctx: EvalContext) -> list[Signal]:
         if unallocated:
             facts |= {
                 "surplus_unallocated": True,
-                "captures": _captures(captures),
                 "excess_vnd": excess,
                 "needs_review": True,
                 "missing_evidence": (

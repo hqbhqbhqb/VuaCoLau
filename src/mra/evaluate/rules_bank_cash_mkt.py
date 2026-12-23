@@ -315,8 +315,9 @@ def chargeback(ctx: EvalContext) -> list[Signal]:
         ]
         payments = list({p["payment_id"]: p for _, p in pairs}.values())
         lines = [line for p in payments for line in txn_lines(ctx, p)]
-        last_debit = max(d["booking_date"] for d in debits)
-        next_check = last_debit + timedelta(days=config.CHARGEBACK_RESPONSE_DAYS)
+        # Nhiều lần ghi nợ: hạn sớm nhất quyết định, không để lần sau che hạn đã qua.
+        first_debit = min(d["booking_date"] for d in debits)
+        next_check = first_debit + timedelta(days=config.CHARGEBACK_RESPONSE_DAYS)
         fc = ctx.forecast(order_id)
         facts = {
             "debits": tuple(debits),
@@ -560,6 +561,8 @@ def drawer_days(ctx: EvalContext) -> dict[tuple[str, date], DrawerDay]:
         cash: dict[tuple[str, date], list[Record]] = defaultdict(list)
         for payment_id in sorted(ctx.links.payments):
             payment = ctx.links.payments[payment_id]
+            if payment_id not in ctx.links.payment_order:
+                continue
             if payment["method_code"] == CASH_METHOD and payment["status"] == "success":
                 cash[(payment["merchant_id"], _cash_day(payment))].append(payment)
         out: dict[tuple[str, date], DrawerDay] = {}

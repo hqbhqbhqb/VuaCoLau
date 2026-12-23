@@ -215,6 +215,56 @@ def test_edited_draft_survives_recompute_until_the_engine_changes(tmp_path):
     assert all(audit.problems(e) == [] for e in store.audit_events("MCH-011"))
 
 
+def _cast(store, approver="Ops thanh toán 1", new_status="approved_1"):
+    store.record_decision(
+        action=store.action("CASE-ORD-9-A1"), approver=approver, role="payment_ops",
+        decision="approve", comment="", new_status=new_status, source_ids=["PAY-9"],
+    )
+
+
+def _edit(store, text, row=None):
+    store.edit_draft(
+        action=row or store.action("CASE-ORD-9-A1"), editor="Kế toán trưởng MCH-011",
+        role="ke_toan_truong", draft_text=text, source_ids=["PAY-9"],
+    )
+
+
+def test_old_votes_never_come_back(tmp_path):
+    """Phiếu cũ hết hiệu lực hẳn, kể cả khi nội dung quay về như lúc được duyệt."""
+    store = Store(tmp_path / "r.sqlite")
+    votes = lambda: len(store.approvals("CASE-ORD-9-A1"))  # noqa: E731
+    store.sync_case(_case())
+    _cast(store)
+    store.sync_case(_case())  # tính lại y hệt → giữ phiếu
+    assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (1, "approved_1")
+    _edit(store, "nháp khác")  # A → B → A
+    _edit(store, "nháp engine")
+    assert votes() == 0
+    _cast(store)
+    assert votes() == 1  # phiếu mới sau lần sửa vẫn tính
+    moved = _case()
+    moved.actions = [replace(moved.actions[0], owner_team="carrier_ops")]
+    store.sync_case(moved)  # đổi bộ phận duyệt
+    assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (0, "proposed")
+    _cast(store)
+    store.sync_cases([replace(moved, primary_code="NONE", actions=[])], prune=True)
+    store.sync_case(moved)  # đề xuất bị rút rồi xuất hiện lại y hệt
+    assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (0, "proposed")
+    assert len(store.approvals("CASE-ORD-9-A1", current_only=False)) == 3  # còn để tra
+
+
+def test_a_stale_draft_cannot_reopen_a_decided_action(tmp_path):
+    store = Store(tmp_path / "r.sqlite")
+    store.sync_case(_case())
+    _cast(store)
+    seen = store.action("CASE-ORD-9-A1")  # phiên khác đọc lúc còn 1/2 người
+    _cast(store, "Kế toán dịch vụ 1", "ready_manual")
+    with pytest.raises(RuntimeError, match="vừa thay đổi"):
+        _edit(store, "nháp cũ", row=seen)
+    assert store.action("CASE-ORD-9-A1")["status"] == "ready_manual"
+    assert [e["event"] for e in store.audit_events("MCH-011")] == ["approve", "approve"]
+
+
 @pytest.fixture()
 def seeded(tmp_path, monkeypatch):
     """``api`` trên kho tạm có một ca tổng hợp; không cần dataset."""

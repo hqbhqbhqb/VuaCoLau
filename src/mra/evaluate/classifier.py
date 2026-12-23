@@ -184,11 +184,21 @@ def needs_human_reason(ctx: EvalContext, order_id: str) -> str | None:
     chọn, người phải xem.
     """
     refunds = [r for r in ctx.refunds_by_order.get(order_id, ()) if r["status"] == "completed"]
-    if refunds and not rules_fees_books.revenue_reversed(ctx, order_id):
-        return (
-            f"đã hoàn tiền {', '.join(r['refund_id'] for r in refunds)} nhưng sổ chưa đảo doanh "
-            "thu (không có dòng Nợ 511 của đơn)"
+    if refunds:
+        refunded = sum(r["amount_vnd"] for r in refunds)
+        ar = ctx.ar_by_order.get(order_id)
+        needed = min(refunded, ar["invoice_ar_vnd"]) if ar else refunded
+        reversed_vnd = sum(
+            line["debit_vnd"]
+            for line in ctx.journals_by_order.get(order_id, ())
+            if line["account_code"] in (rules_fees_books.REVENUE_ACCOUNT, "3331")
         )
+        if reversed_vnd < needed or not rules_fees_books.revenue_reversed(ctx, order_id):
+            return (
+                f"đã hoàn tiền {', '.join(r['refund_id'] for r in refunds)} nhưng sổ chưa đảo "
+                f"doanh thu và thuế GTGT đủ (Nợ 511 + Nợ 3331 của đơn mới có {vnd(reversed_vnd)}, "
+                f"cần {vnd(needed)})"
+            )
     cash = rules_bank_cash_mkt.cash_issue(ctx, order_id)
     if cash:
         return cash

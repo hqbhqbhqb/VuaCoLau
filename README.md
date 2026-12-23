@@ -229,11 +229,13 @@ Code changes since `v1.0.0-rc1`:
 - **AI guardrails:** G2 also checks record codes written in the text, not only the cited IDs. G3 also checks the amounts in
   the explanation, not only in the draft, accepts only real money fields (not approver counts, days or rates), and blocks
   shortened amounts such as "5 triệu" (5 million). G4 catches more "already done" wording, such as "vừa hoàn" (just
-  refunded) and "Hoàn tiền thành công" (refund successful). G9 also blocks wording that claims or refunds money while it is
+  refunded) and "Hoàn tiền thành công" (refund successful); it can also wrongly block a correct
+  description of a refund that is in the records. G9 also blocks wording that claims or refunds money while it is
   still in transit, such as "Hãy đòi tiền ngay" (claim the money now). These checks look for word patterns and do not catch
   every wording; the known limits are in [`docs/en/PROMPT_ENGINEERING.md`](docs/en/PROMPT_ENGINEERING.md) section 7.
 - **AI summary for the shop owner:** prompt version 3 keeps two figures apart: the refund proposed to customers, and the
-  customer money the shop holds after fees, which is smaller when fees apply. S1 also blocks shortened amounts, and the new check S6
+  customer money the shop holds after fees, which is smaller when fees apply. S1 also blocks shortened amounts and an order count
+  written as money, and the new check S6
   blocks any stated number of approvers. The 3 cached summaries were built again.
 - **Approvals:** a rejected side proposal no longer takes the case out of follow-up; buyer names, phone numbers and
   emails in approval comments are masked before they are stored; the two alternatives of a partial payment case cannot
@@ -484,9 +486,9 @@ every relevant record of each exception case. In 3 of the 35 saved cases Claude 
 new record, so no second call ran; round 2 is covered by tests only.
 
 **AI summary for the shop owner:** a dedicated prompt `owner_summary_v3.md` (version `owner-v3`); the input is only the already
-computed aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount must
-appear in the input and be written in full, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
-lost, S5 order IDs must belong to the shop's task list, S6 no number of approvers stated (each proposal has its own
+computed aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount and order count must
+appear in the input, checked separately, with amounts written in full, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
+lost, S5 order IDs and record codes must be in the input, S6 no number of approvers stated (each proposal has its own
 number, shown by the app on each proposal). If it fails, it is not saved; the UI uses a pre-written template
 and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's cat mascot) rather than calling it AI.
 
@@ -509,7 +511,10 @@ and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's
 - **Simulated approvers** in `config/users.yaml`; there is no real sign-in.
 - **Follow-up after approval:** a case is only "Đã đóng" (Closed) when the engine re-runs and no longer sees a difference; approval
   is not the same as done. An approved case shows as closed when a later data load matches it; this was tested with two loads
-  on a late settlement. Duplicate-payment cases stay in follow-up after a refund. No closing date is shown.
+  on a late settlement. Duplicate-payment cases stay in follow-up after a refund. Two kinds of case do not show as closed
+  after the books are corrected. Order pairs linked to the wrong payment (`ORDER_MAPPING_ERROR`) are then checked as two
+  separate orders and leave the follow-up list. An order whose refund was deducted on a settlement goes to a person as
+  UNCLASSIFIED. No closing date is shown.
   Re-check date = the date the engine schedules, or if none, cut-off date + 7 business days
   (claims, refunds) or 1 day (fixing the books, investigation) — assumption `FOLLOW_UP_BUSINESS_DAYS`. Rejected
   proposals are left out; if every proposal is rejected, the case is not followed up. A
@@ -519,7 +524,8 @@ and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's
 - **Orders paid in parts:** not fully supported. The contract fee is computed from the first payment only, so an order
   settled in two or more parts can stay UNCLASSIFIED. If the first payment is less than the amount due and the payments
   together exceed it, the case goes to a person for a manual check, with no refund proposal. If the first payment already
-  covers the amount due, every later payment is treated as surplus. Check such orders by hand.
+  covers the amount due, every later payment is treated as surplus. A cancelled order paid in several
+  parts also goes to a person, for the full amount paid. Check such orders by hand.
   The supplied dataset has no order paid in several successful parts.
 - **Signals for the bank:** computed from the classified bank statement and the engine's cases. The card is for the
   shop's side only (shop owner or accountant); the bank RM screen does not show it. Owner top-ups are a source-of-funds signal; this is not an AML alert or a suspicion. Money of unknown source is

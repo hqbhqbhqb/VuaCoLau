@@ -83,4 +83,8 @@ test("Ca tranh chấp thẻ hiện hạn khiếu nại tính từ ngày chốt, 
   assert.ok(late(cb(0,"soon")) && late(cb(-1,"passed")) && !late(cb(9,"ok")));
   assert.equal(deadline(queue[4]),"Chưa có hạn");
   assert.ok(late(queue[1]) && !late(queue[5]));
+  // Bộ lọc "Đã quá hạn" gồm cả ca đã qua hạn khiếu nại; sắp hết hạn thì chưa.
+  const {rows,counts} = selectCases([cb(-1,"passed"),cb(0,"soon"),cb(9,"ok")],filters({age:"overdue"}));
+  assert.deepEqual(rows.map(r=>r.chargeback_deadline.days_left),[-1]);
+  assert.equal(counts[""],1);
 });

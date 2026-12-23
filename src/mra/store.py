@@ -68,7 +68,8 @@ CREATE TABLE IF NOT EXISTS actions (
     updated_at TEXT NOT NULL,
     draft_override TEXT,
     makers TEXT NOT NULL DEFAULT '[]',
-    engine_hash TEXT
+    engine_hash TEXT,
+    votes_after INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS approvals (
     approval_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -137,11 +138,13 @@ CREATE INDEX IF NOT EXISTS idx_approvals_action ON approvals(action_id);
 CREATE INDEX IF NOT EXISTS idx_audit_merchant ON audit_events(merchant_id, case_id);
 """
 
-# Cột thêm từ DEV-13 (nháp đã sửa + maker): file results.sqlite cũ được bổ sung khi mở.
+# Cột thêm sau bản đầu: file results.sqlite cũ được bổ sung khi mở. ``votes_after`` = mã phiếu cuối
+# lúc nội dung đổi; chỉ phiếu sau mốc này còn hiệu lực, kể cả khi nội dung quay về y như cũ.
 ACTION_COLUMNS_V2 = {
     "draft_override": "TEXT",
     "makers": "TEXT NOT NULL DEFAULT '[]'",
     "engine_hash": "TEXT",
+    "votes_after": "INTEGER NOT NULL DEFAULT 0",
 }
 
 SYSTEM_ACTOR = "hệ thống"
@@ -211,6 +214,17 @@ def effective_draft(row: Mapping[str, Any]) -> str:
     """Nháp đang có hiệu lực: bản người sửa nếu có, không thì bản engine soạn."""
     override = row["draft_override"]
     return row["draft_text"] if override is None else override
+
+
+def _last_vote(conn: sqlite3.Connection, action_id: str) -> int:
+    return conn.execute(
+        "SELECT COALESCE(MAX(approval_id), 0) FROM approvals WHERE action_id = ?", (action_id,)
+    ).fetchone()[0]
+
+
+def _changed(current: Mapping[str, Any], seen: Mapping[str, Any]) -> bool:
+    """Đề xuất đã đổi nội dung, trạng thái hoặc lượt duyệt từ lúc người dùng đọc nó."""
+    return any(current[k] != seen[k] for k in ("content_hash", "status", "votes_after"))
 
 
 class Store:
@@ -361,12 +375,16 @@ class Store:
     ) -> None:
         engine_digest = content_hash(action)
         old = conn.execute(
-            """SELECT content_hash, engine_hash, status, draft_override, makers
-               FROM actions WHERE action_id = ?""",
+            """SELECT content_hash, engine_hash, status, draft_override, makers, owner_team,
+                votes_after FROM actions WHERE action_id = ?""",
             (action.action_id,),
         ).fetchone()
-        # Engine soạn lại y hệt → giữ trạng thái duyệt, nháp đã sửa và maker.
-        keep = old is not None and old["engine_hash"] == engine_digest
+        # Engine soạn lại y hệt, cùng bộ phận duyệt → giữ trạng thái duyệt, nháp đã sửa và maker.
+        keep = (
+            old is not None
+            and old["engine_hash"] == engine_digest
+            and old["owner_team"] == action.owner_team
+        )
         values = {
             "action_id": action.action_id,
             "case_id": case.case_id,
@@ -385,14 +403,16 @@ class Store:
             "draft_override": old["draft_override"] if keep else None,
             "makers": old["makers"] if keep else "[]",
             "engine_hash": engine_digest,
+            "votes_after": old["votes_after"] if keep else _last_vote(conn, action.action_id),
         }
         conn.execute(
             """INSERT INTO actions (action_id, case_id, merchant_id, type, owner_team, recipient,
                 amount_vnd, changes_books, required_approvals, journal_lines, draft_text,
-                content_hash, status, updated_at, draft_override, makers, engine_hash)
+                content_hash, status, updated_at, draft_override, makers, engine_hash, votes_after)
                VALUES (:action_id, :case_id, :merchant_id, :type, :owner_team, :recipient,
                 :amount_vnd, :changes_books, :required_approvals, :journal_lines, :draft_text,
-                :content_hash, :status, :updated_at, :draft_override, :makers, :engine_hash)
+                :content_hash, :status, :updated_at, :draft_override, :makers, :engine_hash,
+                :votes_after)
                ON CONFLICT(action_id) DO UPDATE SET
                 case_id=excluded.case_id, merchant_id=excluded.merchant_id, type=excluded.type,
                 owner_team=excluded.owner_team, recipient=excluded.recipient,
@@ -401,7 +421,8 @@ class Store:
                 journal_lines=excluded.journal_lines, draft_text=excluded.draft_text,
                 content_hash=excluded.content_hash, status=excluded.status,
                 updated_at=excluded.updated_at, draft_override=excluded.draft_override,
-                makers=excluded.makers, engine_hash=excluded.engine_hash""",
+                makers=excluded.makers, engine_hash=excluded.engine_hash,
+                votes_after=excluded.votes_after""",
             values,
         )
         touched = old is not None and (
@@ -432,25 +453,30 @@ class Store:
         draft_text: str,
         source_ids: Sequence[str],
     ) -> dict[str, Any]:
-        """Lưu nháp người sửa: người sửa thành maker, phiếu duyệt cũ hết hiệu lực (→ proposed)."""
+        """Lưu nháp người sửa: người sửa thành maker, phiếu duyệt cũ hết hiệu lực (→ proposed).
+
+        ``RuntimeError`` nếu đề xuất đã đổi nội dung hoặc trạng thái từ lúc ``action`` được đọc.
+        """
         ts = now_iso()
         with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")  # khóa ghi trước khi đọc, như ``record_decision``
             current = conn.execute(
                 "SELECT * FROM actions WHERE action_id = ?", (action["action_id"],)
             ).fetchone()
-            if current is None or current["content_hash"] != action["content_hash"]:
+            if current is None or _changed(current, action):
                 raise RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi sửa nháp")
             makers = json.loads(current["makers"])
             if not any(m.casefold() == editor.casefold() for m in makers):
                 makers.append(editor)
             conn.execute(
                 """UPDATE actions SET draft_override = ?, makers = ?, content_hash = ?,
-                    status = 'proposed', updated_at = ? WHERE action_id = ?""",
+                    status = 'proposed', updated_at = ?, votes_after = ? WHERE action_id = ?""",
                 (
                     draft_text,
                     _json(makers),
                     row_content_hash(current, draft_text),
                     ts,
+                    _last_vote(conn, current["action_id"]),
                     current["action_id"],
                 ),
             )
@@ -487,8 +513,11 @@ class Store:
         sql = "SELECT * FROM approvals WHERE action_id = ?"
         params: list[Any] = [action_id]
         if current_only:
-            sql += " AND content_hash = (SELECT content_hash FROM actions WHERE action_id = ?)"
-            params.append(action_id)
+            sql += (
+                " AND content_hash = (SELECT content_hash FROM actions WHERE action_id = ?)"
+                " AND approval_id > (SELECT votes_after FROM actions WHERE action_id = ?)"
+            )
+            params += [action_id, action_id]
         with self.connect() as conn:
             rows = conn.execute(sql + " ORDER BY approval_id", params).fetchall()
         return [dict(r) for r in rows]
@@ -514,14 +543,10 @@ class Store:
             # Khóa ghi trước khi đọc: hai quyết định cùng lúc thì chỉ một được nhận.
             conn.execute("BEGIN IMMEDIATE")
             current = conn.execute(
-                "SELECT status, content_hash FROM actions WHERE action_id = ?",
+                "SELECT status, content_hash, votes_after FROM actions WHERE action_id = ?",
                 (action["action_id"],),
             ).fetchone()
-            if (
-                current is None
-                or current["content_hash"] != action["content_hash"]
-                or current["status"] != action["status"]
-            ):
+            if current is None or _changed(current, action):
                 raise RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi duyệt")
             if decision == "approve" and conn.execute(
                 "SELECT 1 FROM actions JOIN cases USING (case_id) WHERE case_id = ? "

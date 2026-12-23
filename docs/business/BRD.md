@@ -368,7 +368,7 @@ Chưa đổi giá trị mặc định nào của Phụ lục B.
 | Yêu cầu đòi tiền gửi cho tiền còn đang về | chưa biết | 0 | nhật ký audit đối chiếu ngày payout |
 | Chủ shop đồng ý chia sẻ doanh thu | chưa biết | đo, không đặt mục tiêu | nhật ký đồng ý |
 | Số ca ngoại lệ thật trên 100 đơn | chưa biết (14,96 trong dữ liệu mô phỏng) | đo, không đặt mục tiêu | kết quả của engine |
-| Tỷ lệ ca có người xem | chưa biết | đo, không đặt mục tiêu | số ca có quyết định của người trong nhật ký audit ÷ tổng số ca |
+| Tỷ lệ ca ngoại lệ có người xem | chưa biết | đo, không đặt mục tiêu | số ca ngoại lệ có quyết định của người trong nhật ký audit ÷ tổng số ca ngoại lệ |
 | Giá trị cho VPBank: số shop bắt đầu dùng MerchantQR, số dư bình quân, số cuộc gọi "tiền của tôi đâu" | chưa biết | đo, không đặt mục tiêu | số liệu của VPBank, chỉ số tổng hợp |
 
 Dừng ngay nếu dữ liệu của một shop lọt sang shop khác hoặc một đề xuất được thực hiện khi chưa duyệt. Chỉ sang giai đoạn 2 khi đạt mục tiêu về thời gian và về tiền đang về, đồng thời tỷ lệ ngoại lệ và giá trị cho VPBank đo được vẫn ủng hộ bài toán kinh doanh ở §7.2 và §7.3. Chi phí AI của thí điểm: khoảng 21 triệu đ (50 shop, 8 tuần tính tròn 2 tháng, số ca như kịch bản Cơ sở, chi phí đo được).

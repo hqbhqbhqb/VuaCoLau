@@ -28,6 +28,10 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
   - Guardrail: G2 kiểm cả mã viết trong câu chữ, G3 chỉ nhận trường tiền, G4 và G9 bắt thêm cách nói "hoàn tiền thành công",
     "hãy đòi tiền ngay". 38 câu trả lời đã lưu cho kết quả như cũ.
   - Luật: đơn trả nhiều lần mà lần đầu chưa đủ thì chuyển người kiểm, không đề xuất hoàn. Kết quả 2.400 đơn không đổi.
+  - Duyệt: sửa nháp, đổi bộ phận duyệt hay rút rồi lập lại đề xuất thì phiếu cũ mất hiệu lực hẳn, kể cả khi nội dung quay
+    về như cũ; nháp mở từ trước không ghi đè được đề xuất vừa đủ người duyệt.
+  - Nối dữ liệu: thanh toán ghi mã đơn của shop khác thì không nối và báo cần kiểm tra.
+  - Tranh chấp thẻ: nhiều lần ghi nợ thì theo hạn sớm nhất; bộ lọc "Đã quá hạn" gồm cả ca quá hạn khiếu nại.
   - Theo dõi: ca đã duyệt mà lần nạp dữ liệu sau đã khớp thì hiện "Đã đóng".
   - Câu chữ: bỏ nhãn "Cảnh báo AML", sửa câu về những gì ngân hàng thấy.
 

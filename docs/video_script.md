@@ -1,6 +1,6 @@
 # Kịch bản video demo · Vòng 2
 
-> **Bản kế hoạch tiếng Việt (19/12/2026).** Video nộp có lời thoại và phụ đề tiếng Anh, theo kịch bản cuối ở [docs/en/video_script.md](en/video_script.md).
+> **Bản kế hoạch tiếng Việt (19/12/2026).** Video nộp có lời thoại và phụ đề tiếng Anh, theo kịch bản cuối ở [docs/en/video_script.md](en/video_script.md). Bản quay ngày 23/12 khác bản kế hoạch dưới đây ở lời thoại, thứ tự cảnh và cách chuyển vai trò; khi hai bản khác nhau thì theo bản tiếng Anh.
 >
 > Ứng dụng trong video và trong ảnh chụp màn hình được ghi ở commit 1045c13. Các commit sau chỉ sửa tài liệu; lệnh `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` không in ra gì.
 >

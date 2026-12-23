@@ -341,6 +341,28 @@ def test_cancelled_order_paid_in_parts_asks_a_person_about_all_the_money(
 
 
 @pytest.mark.data
+@pytest.mark.parametrize("unsettled", [("TXN-000362", "TXN-000363"), ("TXN-000362",)])
+@pytest.mark.parametrize("refunded", [0, 931_000])
+def test_cancelled_order_paid_twice_never_keeps_the_first_payment(ds, unsettled, refunded):
+    """Đơn hủy thu 931.000 x 2, lần đầu chưa quyết toán: mã chính là DUPLICATE_CAPTURE."""
+    lines = ds.table("settlement_lines")
+    late = ds.replace(settlement_lines=lines[~lines["provider_txn_id"].isin(unsettled)])
+    changed = _paid_twice(
+        late, 931_000, 931_000, customer_payable_vnd=931_000, fulfillment_status="cancelled"
+    )
+    if refunded:
+        changed = _with_refund(changed, "ORD-00373", refunded, "completed", "PAY-000369")
+    case = _case_of(changed, "ORD-00373")
+    assert case.primary_code == "DUPLICATE_CAPTURE"
+    (check,) = case.actions
+    assert (check.type, check.amount_vnd, check.changes_books) == ("investigate", 1_862_000, False)
+    for part in ("TXN-000362 931.000 đ", "TXN-000363 931.000 đ", "Đơn đã hủy", "1.862.000 đ"):
+        assert part in check.draft_text
+    assert "Giữ lần" not in check.draft_text
+    assert ("RFD-TEST 931.000 đ" in check.draft_text) is bool(refunded)
+
+
+@pytest.mark.data
 def test_completed_refund_without_revenue_reversal_is_never_a_match(ctx):
     """ORD-00700 đã hoàn đủ, sổ còn nguyên doanh thu: để người xem, không kết luận đã khớp."""
     done = _with_refund(ctx, "ORD-00700", 923_000, "completed", None)

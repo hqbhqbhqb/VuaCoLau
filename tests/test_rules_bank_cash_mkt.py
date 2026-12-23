@@ -33,7 +33,7 @@ import pytest
 from mra import api, config, linking, loader
 from mra.evaluate import classifier, rules_bank_cash_mkt
 from mra.evaluate.context import build_context
-from mra.evaluate.rules_bank_cash_mkt import DrawerDay, on_time
+from mra.evaluate.rules_bank_cash_mkt import DrawerDay, chargeback, on_time
 
 AS_OF = date(2026, 12, 2)
 HOLIDAYS = {date(2026, 9, 2)}  # lịch sandbox của đề: T2–T6, trừ 02/09/2026
@@ -315,6 +315,19 @@ def test_debit_before_payout_is_not_a_chargeback(ds):
     bank.loc[bank["statement_line_id"] == "BNK-000047", "booking_date"] = date(2026, 10, 18)
     other = build_context(ds.replace(bank_statement=bank))
     assert classifier.case_for_order(other, "ORD-01219").primary_code != "CHARGEBACK"
+
+
+@pytest.mark.data
+def test_second_debit_does_not_hide_the_first_deadline(ds):
+    bank = ds.table("bank_statement")
+    again = bank[bank["statement_line_id"] == "BNK-000047"].assign(
+        statement_line_id="BNK-999999", bank_ref="TEST-999999",
+        booking_date=date(2026, 11, 28))
+    other = build_context(ds.replace(bank_statement=pd.concat([bank, again], ignore_index=True)))
+    facts = next(s for s in chargeback(other) if s.order_id == "ORD-01219").facts
+    assert len(facts["debits"]) == 2
+    first = date(2026, 11, 13) + timedelta(days=config.CHARGEBACK_RESPONSE_DAYS)
+    assert (facts["next_check_date"], facts["deadline_passed"]) == (first, True)
 
 
 # ORDER_MAPPING_ERROR (D-07) -------------------------------------------------------------

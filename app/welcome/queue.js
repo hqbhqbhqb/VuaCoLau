@@ -1,6 +1,6 @@
 import {$, esc, go, icon, icons, nav, setup} from "./workspace.js";
 import {amount,reason} from "./guide.js";
-import {ages,deadline,filters,groups,late,locAdvice,orderFor,rowMoney,selectCases,suggestedCase,transit} from "./queue-model.js";
+import {ages,deadline,filters,groups,late,locAdvice,orderFor,overdue,rowMoney,selectCases,suggestedCase,transit} from "./queue-model.js";
 
 const controls = `
   <button id="filterButton" aria-controls="groups choices" aria-expanded="false">${icon("list-filter")}Bộ lọc <b></b></button>
@@ -73,7 +73,7 @@ export function init(data) {
   options("code","Mọi loại",[...codes].map(([code,label])=>[code,label+" · "+code]));
   options("team","Mọi bộ phận",[...teamKeys].map(team=>[team,teams[team]||team]));
   options("age","Mọi tuổi nợ",Object.entries(ages));
-  const lateCount = queue.filter(r=>r.is_exception && r.days_overdue>0).length;
+  const lateCount = queue.filter(r=>r.is_exception && overdue(r)).length;
 
   function openCase(row) {
     go("case",{order:orderFor(row,state.search),filters:state});

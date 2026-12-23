@@ -52,8 +52,9 @@ _EXECUTED = re.compile(
     # ngày trong hồ sơ ("khoản hoàn tiền hoàn tất ngày 27/11") không phải lời báo xong.
     # shortcut: không so ngày đó với bản ghi hoàn tiền; cần chặt hơn thì so với gói bằng chứng.
     r"|(?<!chưa\s)(?<!không\s)(?<!khi\s)(?<!nếu\s)(?<!cần\s)(?<!nên\s)(?<!để\s)(?<!chờ\s)"
-    r"(?!(?:(?<=lệnh\s)|(?<=khoản\s)|(?<=giao\sdịch\s)|(?<=khách\s)|(?<=khách\sđược\s))"
-    r"[^.;\n]{0,60}(?:thành\s+công|hoàn\s+tất)\s+(?:ngày|lúc)\s+\d)"
+    r"(?!(?:(?<=lệnh\s)|(?<=khoản\s)|(?<=giao\sdịch\s)|(?<=khách\s)|(?<=khách\sđược\s)|"
+    r"(?=(?:hạch\s+toán|ghi\s+sổ)\s+khoản\s))"
+    r"[^.;\n]{0,60}(?:thành\s+công|hoàn\s+tất)\s+(?:(?:vào|từ)\s+)?(?:ngày|lúc)\s+\d)"
     r"\b(?:hoàn\s+(?:(?:lại|trả)\s+)?(?:tiền|cho|khách|\d)|được\s+hoàn\b|trả\s+lại\s+tiền|"
     r"đòi|khiếu\s+nại|thu\s+hồi|hạch\s+toán|(?:ghi|sửa|điều\s+chỉnh)\s+sổ|"
     r"gửi\s+(?:yêu\s+cầu|hồ\s+sơ)|"
@@ -65,8 +66,11 @@ _EXECUTED = re.compile(
 # Lời đòi hoặc hoàn tiền trong ca còn chờ tiền về (G9), kể cả khi không có chữ "đề nghị".
 _CLAIM = re.compile(
     r"\b(?:đòi(?!\s+hỏi)|khiếu\s+nại|truy\s+thu|(?:đề\s+nghị|hãy|cần|nên|phải)\s+hoàn"
+    r"|đề\s+nghị\s+(?:(?!(?:chờ|kiểm|khoản|lệnh)\b)\w+\s+){1,2}?hoàn\s+(?:lại|trả|tiền|cho|\d+)"
     r"|hoàn\s+(?:(?:lại\s+)?tiền\b|\d)(?:[^.;!?\n]|\.(?=\d)){0,40}\bngay"
-    r"|yêu\s+cầu\s+(?:\w+\s+){0,4}?(?:nộp|hoàn|chuyển\s+tiền|trả(?!\s+hàng)))\b",
+    r"|yêu\s+cầu\s+(?:\w+\s+){0,4}?(?:nộp|hoàn|chuyển\s+tiền|trả(?!\s+hàng)|"
+    # "yêu cầu thanh toán" là tên một bản ghi, không phải lời đòi.
+    r"(?<!cầu\s)thanh\s+toán))\b",
     re.IGNORECASE,
 )
 # Lời khuyên chưa đòi là đúng nên bỏ ra trước khi tìm _CLAIM: "chưa cần đối soát hay đòi tiền".
@@ -74,12 +78,15 @@ _NO_CLAIM = re.compile(
     r"\b(?:không|chưa|đừng|tránh)\s+"
     # "nên" chỉ đi liền sau chữ phủ định: "tiền chưa đến nên đòi ngay" vẫn là lời đòi.
     r"(?:(?:cần|nên|phải|được|(?:có\s+)?thể|vội)\s+)*"
-    r"(?:(?:có|để|hay|hoặc|quá\s+hạn|đến\s+mức|(?:(?:tới|đến)\s+)?lúc|"
-    r"(?:đủ\s+)?(?:căn\s+cứ|lý\s+do)|(?:gì|khoản\s+nào)(?:\s+(?:cần|phải))?|"
+    r"(?:(?:có|để|hay|hoặc|quá\s+hạn|(?:đến|tới)\s+(?:hạn|ngày)|đến\s+mức|(?:(?:tới|đến)\s+)?lúc|"
+    r"(?:đủ\s+)?(?:căn\s+cứ|cơ\s+sở|lý\s+do)|(?:gì|khoản(?:\s+nào)?)(?:\s+(?:cần|phải))?|"
     r"(?:đề\s+nghị|đề\s+xuất|thực\s+hiện|phát\s+sinh|gửi|lập|hồ\s+sơ|yêu\s+cầu|liên\s+hệ|"
     r"tranh\s+chấp|đối\s+soát|tra\s+soát|đòi|khiếu\s+nại|truy\s+thu|hoàn)"
-    # Dấu phẩy chỉ nối danh sách có "hay/hoặc": "không cần tra soát, đòi hãng ngay" là lời đòi.
-    r"(?:\s+(?:tiền|khách|hãng|sàn))?(?:,(?=[^.;!?\n]{0,60}\s(?:hay|hoặc)\s))?)\s+)*"
+    # Dấu phẩy chỉ nối danh sách có "hay/hoặc", hoặc đúng "khiếu nại, đòi tiền" ở cuối câu:
+    # "không cần tra soát, đòi hãng ngay" là lời đòi.
+    r"(?:\s+(?:tiền|khách|shop|hãng(?:\s+vận\s+chuyển)?|sàn))?"
+    r"(?:,(?=[^.;!?\n]{0,60}\s(?:hay|hoặc)\s"
+    r"|(?<=khiếu\snại,)\s+đòi\s+tiền\s*(?:[.;!?\n]|$)))?)\s+)*"
     r"(?:đòi|khiếu\s+nại|truy\s+thu|hoàn|yêu\s+cầu)\b",
     re.IGNORECASE,
 )
@@ -97,11 +104,15 @@ _ACCOUNT = re.compile(
 )
 # Số người duyệt nêu trong câu chữ; "không cần ai duyệt" là 0 người.
 _APPROVERS = re.compile(
-    r"\bkhông\s+cần(?:\s+(?!thứ\b)[^\W\d]+){0,3}?\s+duyệt\b"
+    r"\bkhông\s+cần(?:\s+(?!thứ\b)[^\W\d]+){0,3}?\s+duyệt\b(?!\s+thứ\b)"
+    r"|(?<!không\scần\s)\bngười\s+duyệt\s+thứ\s+(?P<nth>\d+|hai|ba|bốn)\b"
     r"|\b(?P<before>\d+|một|hai|ba|bốn)\s+"
-    r"(?:(?:người|cấp|bước)(?:\s+(?!(?:người|chờ|rồi|thì|để)\b)[^\W\d]+){0,4}?|lượt|lần|phê)"
+    r"(?:(?:người|cấp|bước|chữ\s+ký)"
+    # "một người kiểm tra và duyệt" nói về người kiểm tra, không phải số người duyệt.
+    r"(?:\s+(?!(?:người|chờ|rồi|thì|để|trước|khi|và)\b)[^\W\d]+){0,4}?|lượt|lần|phê)"
     r"\s+duyệt\b"
-    r"|\bduyệt(?:\s+(?:bởi|của|từ|đủ|cần|là))*\s*:?\s*(?P<after>\d+|một|hai|ba|bốn)\s+người\b",
+    r"|\bduyệt(?:\s+(?:bởi|của|từ|đủ|cần|là))*\s*:?\s*(?P<after>\d+|một|hai|ba|bốn)\s+"
+    r"(?:người|cấp|bước|lượt|lần|chữ\s+ký)\b",
     re.IGNORECASE,
 )
 _COUNT = {"một": 1, "hai": 2, "ba": 3, "bốn": 4}
@@ -173,7 +184,7 @@ def matching_approvals(text: str, actions: Iterable[Mapping[str, Any]]) -> str:
             after = other.split(sentence[match.end() : stop])[0]
             tail = after if re.match(r"\s+(?:trước\s+khi|để|khi)\s", after) else ""
             head = other.split(sentence[start : match.start()])[-1]
-            count = (match["before"] or match["after"] or "0").lower()
+            count = (match["before"] or match["after"] or match["nth"] or "0").lower()
             system = needed(tail) or needed(head) or every
             if system != {_COUNT.get(count) or int(count)}:
                 return False

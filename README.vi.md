@@ -224,11 +224,12 @@ Code đổi từ `v1.0.0-rc1`:
   100.000 đ, cần đối chiếu với sàn).
 - **Guardrail AI:** G2 kiểm cả mã bản ghi viết trong câu chữ, không chỉ ID trích dẫn. G3 kiểm cả số tiền trong phần giải
   thích, không chỉ trong nháp, chỉ nhận các trường đúng là tiền (không nhận số người duyệt, số ngày hay tỷ lệ), và chặn
-  số viết tắt như "5 triệu". G4 bắt thêm cách nói như đã làm xong, ví dụ "vừa hoàn" và "Hoàn tiền thành công". G9 chặn
+  số viết tắt như "5 triệu". G4 bắt thêm cách nói như đã làm xong, ví dụ "vừa hoàn" và "Hoàn tiền thành công";
+  G4 cũng có thể chặn nhầm câu mô tả đúng một khoản hoàn tiền có trong hồ sơ. G9 chặn
   thêm lời đòi hoặc hoàn tiền khi tiền còn đang về, ví dụ "Hãy đòi tiền ngay". Các kiểm này tìm theo mẫu chữ nên không bắt
   được mọi cách nói; giới hạn đã biết nằm ở [`docs/PROMPT_ENGINEERING.md`](docs/PROMPT_ENGINEERING.md) mục 7.
 - **AI tóm tắt cho chủ shop:** prompt phiên bản 3 tách hai số: số tiền đề xuất hoàn cho khách, và tiền của khách
-  shop đang giữ sau phí (nhỏ hơn khi có phí). S1 chặn thêm số viết tắt; kiểm S6 mới không cho nêu số người duyệt. Đã tạo
+  shop đang giữ sau phí (nhỏ hơn khi có phí). S1 chặn thêm số viết tắt và số đơn bị viết thành số tiền; kiểm S6 mới không cho nêu số người duyệt. Đã tạo
   lại 3 bản tóm tắt trong cache.
 - **Duyệt:** từ chối một đề xuất phụ không còn làm ca rời khỏi danh sách theo dõi; tên người mua, số điện thoại và
   email trong ghi chú duyệt được che trước khi lưu; hai phương án của ca thanh toán một phần không thể cùng được
@@ -477,9 +478,9 @@ của mọi ca ngoại lệ. Trong 35 ca đã lưu có 3 ca Claude xin thêm b�
 gọi lần hai; lượt 2 mới chỉ được kiểm bằng test, chưa chạy trên ca thật.
 
 **AI tóm tắt cho chủ shop:** prompt riêng `owner_summary_v3.md` (phiên bản `owner-v3`), đầu vào chỉ là số tổng hợp đã
-tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền phải
-có trong đầu vào và viết đầy đủ, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
-về là mất, S5 mã đơn phải thuộc danh sách việc của shop, S6 không nêu số người duyệt (mỗi đề xuất có số
+tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền và số đơn phải
+có trong đầu vào (so riêng hai loại), tiền viết đầy đủ, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
+về là mất, S5 mã đơn và mã bản ghi phải có trong đầu vào, S6 không nêu số người duyệt (mỗi đề xuất có số
 riêng, app hiện ở từng đề xuất). Không qua thì không lưu; UI dùng mẫu soạn sẵn
 và ghi "Lộc soạn theo mẫu" (Lộc là chú mèo linh vật của app) chứ không gọi là AI.
 
@@ -502,7 +503,10 @@ và ghi "Lộc soạn theo mẫu" (Lộc là chú mèo linh vật của app) ch�
 - **Người duyệt mô phỏng** trong `config/users.yaml`; không có đăng nhập thật.
 - **Theo dõi sau duyệt:** ca chỉ "Đã đóng" khi engine chạy lại không còn thấy lệch, duyệt
   xong chưa phải là làm xong. Ca đã duyệt hiện "Đã đóng" khi lần nhập dữ liệu sau đã khớp; đã kiểm bằng hai lần nhập với
-  một ca quyết toán trễ. Ca thu trùng vẫn ở danh sách theo dõi sau khi hoàn tiền. App không hiện ngày đóng.
+  một ca quyết toán trễ. Ca thu trùng vẫn ở danh sách theo dõi sau khi hoàn tiền. Có hai loại ca không hiện
+  "Đã đóng" sau khi sổ đã sửa. Cặp đơn gắn nhầm thanh toán (`ORDER_MAPPING_ERROR`) khi đó được xét như hai đơn riêng và
+  rời danh sách theo dõi. Đơn có khoản hoàn bị trừ trên quyết toán thì chuyển cho người xem ở dạng
+  UNCLASSIFIED. App không hiện ngày đóng.
   Ngày kiểm lại = ngày engine hẹn, không có thì ngày chốt + 7 ngày làm việc
   (đòi tiền, hoàn tiền) hoặc 1 ngày (sửa sổ, điều tra) — giả định `FOLLOW_UP_BUSINESS_DAYS`. Đề xuất bị từ
   chối thì không tính; mọi đề xuất đều bị từ chối thì ca không vào danh sách theo dõi. Cảnh báo
@@ -512,7 +516,8 @@ và ghi "Lộc soạn theo mẫu" (Lộc là chú mèo linh vật của app) ch�
 - **Đơn trả làm nhiều lần:** chưa hỗ trợ đầy đủ. Phí hợp đồng chỉ tính theo lần trả đầu, nên đơn được quyết toán làm
   hai phần trở lên có thể vẫn ở UNCLASSIFIED. Khi lần trả đầu ít hơn số phải trả mà tổng các lần vượt số
   phải trả thì ca được chuyển cho người kiểm tay, không có đề xuất hoàn tiền. Khi lần đầu đã đủ số phải trả thì mọi lần
-  sau đều bị coi là thu thừa. Gặp đơn như vậy cần kiểm tay.
+  sau đều bị coi là thu thừa. Đơn đã hủy mà khách trả làm nhiều lần cũng được chuyển cho người kiểm tay, với toàn bộ số
+  tiền khách đã trả. Gặp đơn như vậy cần kiểm tay.
   Bộ dữ liệu được cấp không có đơn nào trả thành công làm nhiều phần.
 - **Tín hiệu cho ngân hàng:** tính từ sao kê đã phân loại và ca của engine. Thẻ này chỉ dành cho phía shop (chủ shop hoặc kế toán);
   màn hình của RM ngân hàng không hiện thẻ. Tiền chủ nạp là

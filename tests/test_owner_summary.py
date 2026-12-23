@@ -1,6 +1,7 @@
 """EXT-06: tóm tắt AI cho chủ shop chỉ hiện khi số tiền, mã đơn và từ ngữ qua kiểm tra."""
 
 import json
+import unicodedata
 from unittest.mock import Mock
 
 import pytest
@@ -63,6 +64,19 @@ GOOD = {
         ({"first_step_vi": "Bạn mở đơn ORD-09999 trước nhé."}, "S5"),
         ({"first_step_vi": "Mỗi đề xuất cần 2 người có thẩm quyền duyệt."}, "S6"),
         ({"first_step_vi": "Việc sửa sổ cần hai người duyệt."}, "S6"),
+        ({"first_step_vi": "Hoàn tiền thành công."}, "S2"),
+        ({"title_vi": "Việc hôm nay cần", "summary_vi": "Hoàn tiền thành công."}, "S2"),
+        ({"first_step_vi": unicodedata.normalize("NFD", "Hoàn tiền thành công.")}, "S2"),
+        ({"first_step_vi": "Cần hai chữ ký duyệt."}, "S6"),
+        ({"first_step_vi": "Đề xuất cần duyệt hai cấp."}, "S6"),
+        # 2 là số đơn (at_risk_count), không phải số tiền.
+        ({"summary_vi": "Cần hoàn 2 đ."}, "S1"),
+        ({"summary_vi": "Có 2 đơn rủi ro trong 60 đơn."}, None),
+        ({"summary_vi": "Có 260.000 đơn rủi ro."}, "S1"),
+        ({"summary_vi": "Có 7 đơn rủi ro."}, "S1"),
+        ({"first_step_vi": "Bạn mở đơn ord-09999 trước nhé."}, "S5"),
+        ({"first_step_vi": "Bạn mở đơn ORD\u201109999 trước nhé."}, "S5"),
+        ({"first_step_vi": "Bạn mở đơn ord-00373 trước nhé."}, None),
     ],
 )
 def test_check_blocks_each_kind_of_bad_text(change, code):

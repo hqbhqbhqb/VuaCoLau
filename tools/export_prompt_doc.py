@@ -59,13 +59,14 @@ GUARDRAILS = (
 
 # Kiểm của tóm tắt cho chủ shop; mã S phải có trong owner_summary.py.
 SUMMARY_CHECKS = (
-    ("S1", "Mọi số tiền trong ba trường đều có trong đầu vào (so giá trị tuyệt đối), không viết "
-     "tắt hay làm tròn (regex `_SHORT_MONEY`, mục 7)"),
+    ("S1", "Mọi số tiền trong ba trường đều có trong các trường `*_vnd` của đầu vào (so giá trị "
+     "tuyệt đối), không viết tắt hay làm tròn (regex `_SHORT_MONEY`, mục 7); số đơn so riêng với "
+     "các trường `*_count` và số ca trong `top_actions`"),
     ("S2", "Không có ngôn từ đã thực thi (regex `_EXECUTED`, mục 7)"),
     ("S3", "Không có PII theo danh bạ cục bộ (`find_leaks`)"),
     ("S4", "Không có chữ \"mất\"/\"thất thoát\" (regex `_LOSS`, mục 7)"),
-    ("S5", "Mã đơn được nhắc phải nằm trong `top_actions`"),
-    ("S6", "Không nêu số người duyệt (regex `_PEOPLE`, không phân biệt hoa thường)"),
+    ("S5", "Mã đơn và mã bản ghi được nhắc (regex `_CODE`, mục 7) phải có trong đầu vào"),
+    ("S6", "Không nêu số người duyệt (regex `_PEOPLE`, và `_APPROVERS` ở mục 7)"),
 )
 
 # Mã lỗi của luồng AI; mỗi mã phải có trong client.py hoặc investigator.py.
@@ -313,10 +314,16 @@ def render() -> str:
         "",
         "**Giới hạn đã biết của regex.** Guardrail tìm theo mẫu chữ nên không bắt được mọi cách "
         "nói. Vẫn lọt: \"Bút toán đã được ghi\", \"Hoàn tất hoàn tiền\", \"Nhắc hãng trả tiền "
-        "ngay\", chữ không dấu, mã viết không có gạch nối, số tiền có thật trong ca nhưng gắn sai "
-        "việc, và câu nói khoản hoàn tiền đã hoàn tất kèm một ngày (ngày đó không được so với bản "
-        "ghi hoàn tiền). Bị chặn nhầm ở ca chờ tiền: \"Nếu quá hạn thì mới khiếu nại\", \"Không "
-        "khiếu nại, đòi tiền\"; khi đó trang không hiện phân tích AI, kết quả engine giữ nguyên. "
+        "ngay\", \"Không cần tra soát, đòi hãng hôm nay hoặc ngày mai\", \"Tiền chưa có đề nghị "
+        "đòi ngay\", số người duyệt viết kiểu \"cần hai người kiểm tra và duyệt\" hoặc \"cần "
+        "người thứ hai duyệt\", chữ không dấu, mã viết không có gạch nối, số tiền có thật "
+        "trong ca nhưng gắn sai việc, và câu nói khoản hoàn tiền đã hoàn tất kèm một ngày "
+        "(ngày đó không được so với bản ghi hoàn tiền). Bị chặn nhầm ở ca chờ tiền (G9): "
+        "\"Nếu quá hạn thì mới khiếu nại\". G4 "
+        "cũng có thể chặn nhầm câu mô tả đúng một khoản hoàn tiền đã có trong hồ sơ: \"Cổng báo "
+        "hoàn tiền thành công nhưng sổ chưa ghi\", \"Hoàn tiền cho khách hoàn tất ngày 27/11 "
+        "nhưng sổ chưa ghi\". Khi bị chặn, trang không hiện phân tích AI, kết quả engine giữ "
+        "nguyên. Tóm tắt cho chủ shop (mục 10) dùng chung các regex này nên có cùng giới hạn. "
         "Mọi đề xuất vẫn chờ người duyệt.",
         "",
         "## 8. Chế độ chạy và ca biên",

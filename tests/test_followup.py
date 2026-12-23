@@ -250,7 +250,7 @@ def test_approved_case_closes_after_a_later_load_matches(
 def test_refunded_case_is_not_closed_until_revenue_is_reversed(
     rapi, db_path, tmp_path, monkeypatch, approved, rerun_pipeline
 ):
-    """ORD-00700 đơn hủy: hoàn xong ở lần 2 nhưng chưa đảo doanh thu; lần 3 mới có Nợ 511."""
+    """ORD-00700 đơn hủy: hoàn xong ở lần 2; Nợ 511 ở lần 3 chưa đủ, phải thêm Nợ 3331."""
     order, merchant = "ORD-00700", "MCH-011"
     db = tmp_path / "work.sqlite"
     shutil.copyfile(db_path, db)
@@ -275,15 +275,20 @@ def test_refunded_case_is_not_closed_until_revenue_is_reversed(
         "completed_at, completed_at, 'completed', '923000' FROM payments "
         "WHERE order_id = 'ORD-00700' AND status = 'success'"
     )
-    with pytest.raises(NotImplementedError, match="sổ chưa đảo doanh thu"):
-        rapi.case(order, merchant)
-    assert order not in {row["order_id"] for row in rapi.follow_up_cases(merchant)}
 
-    load(
+    def assert_not_closed() -> None:
+        with pytest.raises(NotImplementedError, match="sổ chưa đảo doanh thu"):
+            rapi.case(order, merchant)
+        assert order not in {row["order_id"] for row in rapi.follow_up_cases(merchant)}
+
+    assert_not_closed()
+    debit = (
         "INSERT INTO gl_journal (journal_id, line_no, order_id, merchant_id, account_code, "
-        "debit_vnd, credit_vnd) VALUES ('JNL-TEST', '1', 'ORD-00700', 'MCH-011', '511', "
-        "'839091', '0')"
+        "debit_vnd, credit_vnd) VALUES ('JNL-TEST', '{}', 'ORD-00700', 'MCH-011', '{}', '{}', '0')"
     )
+    load(debit.format(1, 511, 839_091))
+    assert_not_closed()  # còn thiếu 83.909 thuế GTGT
+    load(debit.format(2, 3331, 83_909))
     case = rapi.case(order, merchant)
     assert (case["primary_code"], case["follow_up"]["state"]) == ("NONE", CLOSED)
 

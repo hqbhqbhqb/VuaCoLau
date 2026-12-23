@@ -193,7 +193,8 @@ def _check_captures(ctx: EvalContext, case_id: str, owner: str, primary: Signal)
 def _duplicate(ctx: EvalContext, case_id: str, owner: str, primary: Signal) -> list[ProposedAction]:
     f = primary.facts
     order_id, merchant = primary.order_id, primary.merchant_id
-    if f.get("surplus_unallocated"):
+    # Đơn đã hủy thì không giữ lần thu nào: người phải xem toàn bộ số tiền.
+    if f.get("surplus_unallocated") or ctx.order(order_id)["fulfillment_status"] == "cancelled":
         return [_check_captures(ctx, case_id, owner, primary)]
     actions: list[ProposedAction] = []
     for s in f["surplus"]:

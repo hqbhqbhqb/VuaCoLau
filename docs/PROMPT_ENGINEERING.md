@@ -790,20 +790,20 @@ Mẫu soạn sẵn:
 Regex dùng trong guardrail:
 
 ````
-_EXECUTED = \b(?:đã|vừa)\s+(?:được\s+)?(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh|đòi(?!\s+hỏi)|đảo\s+bút\s+toán|trả\s+lại\s+(?:(?:số\s+)?tiền|(?:cho\s+)?khách|\d[\d.]*\s*đ))\b|(?<!chưa\s)(?<!không\s)(?<!khi\s)(?<!nếu\s)(?<!cần\s)(?<!nên\s)(?<!để\s)(?<!chờ\s)(?!(?:(?<=lệnh\s)|(?<=khoản\s)|(?<=giao\sdịch\s)|(?<=khách\s)|(?<=khách\sđược\s))[^.;\n]{0,60}(?:thành\s+công|hoàn\s+tất)\s+(?:ngày|lúc)\s+\d)\b(?:hoàn\s+(?:(?:lại|trả)\s+)?(?:tiền|cho|khách|\d)|được\s+hoàn\b|trả\s+lại\s+tiền|đòi|khiếu\s+nại|thu\s+hồi|hạch\s+toán|(?:ghi|sửa|điều\s+chỉnh)\s+sổ|gửi\s+(?:yêu\s+cầu|hồ\s+sơ)|chuyển\s+(?:(?:tiền|trả|lại|\d[\d.]*\s*đ)\s+)*cho\s+khách)(?:(?!\b(?:giao|thanh|thu|báo|xác|khi|nếu|sau|trước|để|và|chưa|không|trạng\s+thái)\b)(?:[^.,;:!?\n]|[.,](?=\d))){0,60}?\s(?:thành\s+công|hoàn\s+tất|xong)\b
+_EXECUTED = \b(?:đã|vừa)\s+(?:được\s+)?(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh|đòi(?!\s+hỏi)|đảo\s+bút\s+toán|trả\s+lại\s+(?:(?:số\s+)?tiền|(?:cho\s+)?khách|\d[\d.]*\s*đ))\b|(?<!chưa\s)(?<!không\s)(?<!khi\s)(?<!nếu\s)(?<!cần\s)(?<!nên\s)(?<!để\s)(?<!chờ\s)(?!(?:(?<=lệnh\s)|(?<=khoản\s)|(?<=giao\sdịch\s)|(?<=khách\s)|(?<=khách\sđược\s)|(?=(?:hạch\s+toán|ghi\s+sổ)\s+khoản\s))[^.;\n]{0,60}(?:thành\s+công|hoàn\s+tất)\s+(?:(?:vào|từ)\s+)?(?:ngày|lúc)\s+\d)\b(?:hoàn\s+(?:(?:lại|trả)\s+)?(?:tiền|cho|khách|\d)|được\s+hoàn\b|trả\s+lại\s+tiền|đòi|khiếu\s+nại|thu\s+hồi|hạch\s+toán|(?:ghi|sửa|điều\s+chỉnh)\s+sổ|gửi\s+(?:yêu\s+cầu|hồ\s+sơ)|chuyển\s+(?:(?:tiền|trả|lại|\d[\d.]*\s*đ)\s+)*cho\s+khách)(?:(?!\b(?:giao|thanh|thu|báo|xác|khi|nếu|sau|trước|để|và|chưa|không|trạng\s+thái)\b)(?:[^.,;:!?\n]|[.,](?=\d))){0,60}?\s(?:thành\s+công|hoàn\s+tất|xong)\b
 _LOSS = \b(?:mất|thất\s+thoát)\b
-_CLAIM = \b(?:đòi(?!\s+hỏi)|khiếu\s+nại|truy\s+thu|(?:đề\s+nghị|hãy|cần|nên|phải)\s+hoàn|hoàn\s+(?:(?:lại\s+)?tiền\b|\d)(?:[^.;!?\n]|\.(?=\d)){0,40}\bngay|yêu\s+cầu\s+(?:\w+\s+){0,4}?(?:nộp|hoàn|chuyển\s+tiền|trả(?!\s+hàng)))\b
-_NO_CLAIM = \b(?:không|chưa|đừng|tránh)\s+(?:(?:cần|nên|phải|được|(?:có\s+)?thể|vội)\s+)*(?:(?:có|để|hay|hoặc|quá\s+hạn|đến\s+mức|(?:(?:tới|đến)\s+)?lúc|(?:đủ\s+)?(?:căn\s+cứ|lý\s+do)|(?:gì|khoản\s+nào)(?:\s+(?:cần|phải))?|(?:đề\s+nghị|đề\s+xuất|thực\s+hiện|phát\s+sinh|gửi|lập|hồ\s+sơ|yêu\s+cầu|liên\s+hệ|tranh\s+chấp|đối\s+soát|tra\s+soát|đòi|khiếu\s+nại|truy\s+thu|hoàn)(?:\s+(?:tiền|khách|hãng|sàn))?(?:,(?=[^.;!?\n]{0,60}\s(?:hay|hoặc)\s))?)\s+)*(?:đòi|khiếu\s+nại|truy\s+thu|hoàn|yêu\s+cầu)\b
+_CLAIM = \b(?:đòi(?!\s+hỏi)|khiếu\s+nại|truy\s+thu|(?:đề\s+nghị|hãy|cần|nên|phải)\s+hoàn|đề\s+nghị\s+(?:(?!(?:chờ|kiểm|khoản|lệnh)\b)\w+\s+){1,2}?hoàn\s+(?:lại|trả|tiền|cho|\d+)|hoàn\s+(?:(?:lại\s+)?tiền\b|\d)(?:[^.;!?\n]|\.(?=\d)){0,40}\bngay|yêu\s+cầu\s+(?:\w+\s+){0,4}?(?:nộp|hoàn|chuyển\s+tiền|trả(?!\s+hàng)|(?<!cầu\s)thanh\s+toán))\b
+_NO_CLAIM = \b(?:không|chưa|đừng|tránh)\s+(?:(?:cần|nên|phải|được|(?:có\s+)?thể|vội)\s+)*(?:(?:có|để|hay|hoặc|quá\s+hạn|(?:đến|tới)\s+(?:hạn|ngày)|đến\s+mức|(?:(?:tới|đến)\s+)?lúc|(?:đủ\s+)?(?:căn\s+cứ|cơ\s+sở|lý\s+do)|(?:gì|khoản(?:\s+nào)?)(?:\s+(?:cần|phải))?|(?:đề\s+nghị|đề\s+xuất|thực\s+hiện|phát\s+sinh|gửi|lập|hồ\s+sơ|yêu\s+cầu|liên\s+hệ|tranh\s+chấp|đối\s+soát|tra\s+soát|đòi|khiếu\s+nại|truy\s+thu|hoàn)(?:\s+(?:tiền|khách|shop|hãng(?:\s+vận\s+chuyển)?|sàn))?(?:,(?=[^.;!?\n]{0,60}\s(?:hay|hoặc)\s|(?<=khiếu\snại,)\s+đòi\s+tiền\s*(?:[.;!?\n]|$)))?)\s+)*(?:đòi|khiếu\s+nại|truy\s+thu|hoàn|yêu\s+cầu)\b
 _CODE = \b(?:ORD|PAY|TXN|STL|BNK|CTR|JNL|MCH|SHP|RFD|TKT)[-\u2010-\u2015]\d+(?:[-\u2010-\u2015]\d+)*
 _ACCOUNT = \b(?:số\s+tài\s+khoản|tài\s+khoản|account(?:\s+number)?|stk)\s*(?:là\s+)?[:#]?\s*(?:\d[ .-]?){7,}\d\b
 _MONEY = (?<!\w)(?<!hợp\s)(?:VND|VNĐ|đồng|[₫đ])\s*(?P<prefix>-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))(?![\w.,]\d|\d)|(?<![\w.,])(?P<suffix>-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+))\s*(?:VND|VNĐ|đồng|[₫đ])(?!\w)
 _SHORT_MONEY = (?<!\w)(?<![^\W\d]-)\d[\d.,]*\s*(?:k|tr|triệu|nghìn|ngàn|tỷ|tỉ)(?![^\W\d])|\b(?:triệu|nghìn|ngàn|tỷ|tỉ)\s+đồng\b
-_APPROVERS = \bkhông\s+cần(?:\s+(?!thứ\b)[^\W\d]+){0,3}?\s+duyệt\b|\b(?P<before>\d+|một|hai|ba|bốn)\s+(?:(?:người|cấp|bước)(?:\s+(?!(?:người|chờ|rồi|thì|để)\b)[^\W\d]+){0,4}?|lượt|lần|phê)\s+duyệt\b|\bduyệt(?:\s+(?:bởi|của|từ|đủ|cần|là))*\s*:?\s*(?P<after>\d+|một|hai|ba|bốn)\s+người\b
+_APPROVERS = \bkhông\s+cần(?:\s+(?!thứ\b)[^\W\d]+){0,3}?\s+duyệt\b(?!\s+thứ\b)|(?<!không\scần\s)\bngười\s+duyệt\s+thứ\s+(?P<nth>\d+|hai|ba|bốn)\b|\b(?P<before>\d+|một|hai|ba|bốn)\s+(?:(?:người|cấp|bước|chữ\s+ký)(?:\s+(?!(?:người|chờ|rồi|thì|để|trước|khi|và)\b)[^\W\d]+){0,4}?|lượt|lần|phê)\s+duyệt\b|\bduyệt(?:\s+(?:bởi|của|từ|đủ|cần|là))*\s*:?\s*(?P<after>\d+|một|hai|ba|bốn)\s+(?:người|cấp|bước|lượt|lần|chữ\s+ký)\b
 ````
 
 **Số người duyệt trong câu chữ của AI.** Số áp dụng luôn là số engine tính và hiện ngay cạnh câu chữ của AI. Trang Chi tiết ca ẩn câu của AI nêu số người duyệt không khớp với hệ thống, hoặc không nói rõ cho việc nào (regex `_APPROVERS`, hàm `matching_approvals`), và báo là đã ẩn. Trong 35 ca đã lưu có 5 ca bị ẩn một phần câu chữ: ORD-00010, ORD-00373, ORD-01342, ORD-02050, ORD-02160. Không phải câu nào bị ẩn cũng sai. File trong `ai_cache/` giữ nguyên, và API trả nguyên văn câu chữ đã lưu, không ẩn câu nào.
 
-**Giới hạn đã biết của regex.** Guardrail tìm theo mẫu chữ nên không bắt được mọi cách nói. Vẫn lọt: "Bút toán đã được ghi", "Hoàn tất hoàn tiền", "Nhắc hãng trả tiền ngay", chữ không dấu, mã viết không có gạch nối, số tiền có thật trong ca nhưng gắn sai việc, và câu nói khoản hoàn tiền đã hoàn tất kèm một ngày (ngày đó không được so với bản ghi hoàn tiền). Bị chặn nhầm ở ca chờ tiền: "Nếu quá hạn thì mới khiếu nại", "Không khiếu nại, đòi tiền"; khi đó trang không hiện phân tích AI, kết quả engine giữ nguyên. Mọi đề xuất vẫn chờ người duyệt.
+**Giới hạn đã biết của regex.** Guardrail tìm theo mẫu chữ nên không bắt được mọi cách nói. Vẫn lọt: "Bút toán đã được ghi", "Hoàn tất hoàn tiền", "Nhắc hãng trả tiền ngay", "Không cần tra soát, đòi hãng hôm nay hoặc ngày mai", "Tiền chưa có đề nghị đòi ngay", số người duyệt viết kiểu "cần hai người kiểm tra và duyệt" hoặc "cần người thứ hai duyệt", chữ không dấu, mã viết không có gạch nối, số tiền có thật trong ca nhưng gắn sai việc, và câu nói khoản hoàn tiền đã hoàn tất kèm một ngày (ngày đó không được so với bản ghi hoàn tiền). Bị chặn nhầm ở ca chờ tiền (G9): "Nếu quá hạn thì mới khiếu nại". G4 cũng có thể chặn nhầm câu mô tả đúng một khoản hoàn tiền đã có trong hồ sơ: "Cổng báo hoàn tiền thành công nhưng sổ chưa ghi", "Hoàn tiền cho khách hoàn tất ngày 27/11 nhưng sổ chưa ghi". Khi bị chặn, trang không hiện phân tích AI, kết quả engine giữ nguyên. Tóm tắt cho chủ shop (mục 10) dùng chung các regex này nên có cùng giới hạn. Mọi đề xuất vẫn chờ người duyệt.
 
 ## 8. Chế độ chạy và ca biên
 
@@ -923,15 +923,15 @@ Claude viết vài câu cho trang Tổng quan từ số liệu engine đã tính
 
 | Mã | Kiểm |
 |---|---|
-| S1 | Mọi số tiền trong ba trường đều có trong đầu vào (so giá trị tuyệt đối), không viết tắt hay làm tròn (regex `_SHORT_MONEY`, mục 7) |
+| S1 | Mọi số tiền trong ba trường đều có trong các trường `*_vnd` của đầu vào (so giá trị tuyệt đối), không viết tắt hay làm tròn (regex `_SHORT_MONEY`, mục 7); số đơn so riêng với các trường `*_count` và số ca trong `top_actions` |
 | S2 | Không có ngôn từ đã thực thi (regex `_EXECUTED`, mục 7) |
 | S3 | Không có PII theo danh bạ cục bộ (`find_leaks`) |
 | S4 | Không có chữ "mất"/"thất thoát" (regex `_LOSS`, mục 7) |
-| S5 | Mã đơn được nhắc phải nằm trong `top_actions` |
-| S6 | Không nêu số người duyệt (regex `_PEOPLE`, không phân biệt hoa thường) |
+| S5 | Mã đơn và mã bản ghi được nhắc (regex `_CODE`, mục 7) phải có trong đầu vào |
+| S6 | Không nêu số người duyệt (regex `_PEOPLE`, và `_APPROVERS` ở mục 7) |
 
 ````
-_PEOPLE = \b(?:\d+|một|hai|ba)\s*người\b
+_PEOPLE = \b(?:\d+|một|hai|ba|bốn)\s*(?:người|chữ\s+ký)\b
 ````
 
 Đầu vào còn PII thì không gửi model (`unsafe_input`). Vi phạm bất kỳ mã S nào, model từ chối, hết `max_tokens`, timeout, sai schema hoặc lỗi API thì không lưu cache; lỗi và chi phí ghi vào `ai_runs`.

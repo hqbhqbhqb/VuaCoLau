@@ -368,7 +368,7 @@ No Appendix B default has been changed.
 | Claims sent for money still in transit | not known | 0 | audit log against payout dates |
 | Owners who consent to share revenue | not known | measured, no target | consent log |
 | Real exception cases per 100 orders | not known (14.96 in the simulated data) | measured, no target | engine results |
-| Share of cases a person reviews | not known | measured, no target | cases with a person's decision in the audit log ÷ all cases |
+| Share of exception cases a person reviews | not known | measured, no target | exception cases with a person's decision in the audit log ÷ all exception cases |
 | Value for VPBank: shops that start MerchantQR, average balance, "where is my money" calls | not known | measured, no target | VPBank records, totals only |
 
 Stop at once if one shop's data reaches another or a proposal is carried out without approval. Go on to phase 2 only if the time and in-transit targets are met and the measured exception rate and VPBank value support the business case in §7.2 and §7.3. AI cost of the pilot: about VND 21 million (50 shops, 8 weeks counted as 2 months, Base volume, measured cost).

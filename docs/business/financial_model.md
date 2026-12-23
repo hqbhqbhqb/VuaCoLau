@@ -53,9 +53,9 @@ Lợi ích của merchant gồm tiền công đối soát tiết kiệm được
 ## Đúng 5 số deck/BRD trích (kịch bản cơ sở)
 
 1. **CapEx 2,8 tỷ đ**: `Results!E5`
-2. **OpEx 3,9 tỷ đ/năm** (trung bình 3 năm, chi phí AI kế hoạch): `Results!E9`
+2. **OpEx 3,9 tỷ đ/năm** (trung bình 3 năm, chi phí AI kế hoạch): `Results!E9`. Slide 9 dùng số theo chi phí AI đo được: 4,8 tỷ đ/năm (4.810 triệu đ)
 3. **252 FTE tương đương** tiết kiệm ở năm 3: `Results!E13`
-4. **NPV 50,6 tỷ đ** (12%, 3 năm, chi phí AI kế hoạch): `Results!E20`. Theo chi phí AI đo được: 48,6 tỷ đ
+4. **NPV 50,6 tỷ đ** (12%, 3 năm, chi phí AI kế hoạch): `Results!E20`. Slide 9 dùng số theo chi phí AI đo được: 48,6 tỷ đ (`Results!E25`)
 5. **ROI 3 năm 461%** theo chi phí AI kế hoạch: `Results!E21`. Tiêu đề slide 9 dùng 376% theo chi phí AI đo được, đi kèm 296% khi người xem hết mọi ca (BRD §7.2)
 
 Kiểm tra: đã tính lại công thức bằng thư viện `formulas` (Python) và ghi giá trị vào file. Kết quả khớp với một phép tính Python độc lập. Riêng 14 công thức thêm ngày 23/12/2026 (`Results` K21–K24, `Inputs` G52–G53) lấy giá trị từ phép tính Python độc lập, rồi đối chiếu bằng một bộ tính công thức khác. Không có lỗi `#REF!`, `#DIV/0!`, `#VALUE!` hay `#NAME?` trong 423 công thức. File bật `fullCalcOnLoad`, nên Excel tính lại khi mở.
