@@ -246,11 +246,58 @@ def test_old_votes_never_come_back(tmp_path):
     moved.actions = [replace(moved.actions[0], owner_team="carrier_ops")]
     store.sync_case(moved)  # đổi bộ phận duyệt
     assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (0, "proposed")
+    matched = replace(moved, primary_code="NONE", actions=[])
+    for withdraw in (  # đề xuất bị rút rồi xuất hiện lại y hệt: cả ba đường ghi
+        lambda: store.sync_cases([matched], prune=True),
+        lambda: store.sync_cases([matched]),
+        lambda: store.sync_case(matched),
+    ):
+        _cast(store, new_status="ready_manual")
+        withdraw()
+        assert store.action("CASE-ORD-9-A1") is None
+        store.sync_case(moved)
+        assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (0, "proposed")
+        event = store.audit_events("MCH-011")[-1]  # follow-up đọc trạng thái cuối từ đây
+        assert (event["event"], event["after"]) == ("action_reset", {"status": "proposed"})
+        assert audit.problems(event) == []
+    assert len(store.approvals("CASE-ORD-9-A1", current_only=False)) == 5  # còn để tra
+
+
+@pytest.mark.parametrize("change", ["team", "maker"])
+def test_a_vote_on_an_old_page_is_refused(tmp_path, change):
+    store = Store(tmp_path / "r.sqlite")
+    store.sync_case(_case())
+    seen = store.action("CASE-ORD-9-A1")
+    if change == "team":
+        moved = _case()
+        moved.actions = [replace(moved.actions[0], owner_team="carrier_ops")]
+        store.sync_case(moved)
+    else:  # lưu nháp không đổi chữ: người lưu thành maker
+        _edit(store, "nháp engine")
+    with pytest.raises(RuntimeError):
+        store.record_decision(
+            action=seen, approver="Ops thanh toán 1", role="payment_ops", decision="approve",
+            comment="", new_status="approved_1", source_ids=["PAY-9"],
+        )
+
+
+@pytest.mark.parametrize(
+    ("status", "team", "expected"),
+    [("proposed", "payment_ops", ("proposed", 0)), ("approved_1", "carrier_ops", ("proposed", 0)),
+     ("approved_1", "payment_ops", ("approved_1", 1))],
+)
+def test_votes_revived_by_the_old_version_are_dropped_on_upgrade(tmp_path, status, team, expected):
+    path = tmp_path / "r.sqlite"
+    store = Store(path)
+    store.sync_case(_case())
     _cast(store)
-    store.sync_cases([replace(moved, primary_code="NONE", actions=[])], prune=True)
-    store.sync_case(moved)  # đề xuất bị rút rồi xuất hiện lại y hệt
-    assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (0, "proposed")
-    assert len(store.approvals("CASE-ORD-9-A1", current_only=False)) == 3  # còn để tra
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE actions SET status = ?, owner_team = ?", (status, team))
+        conn.execute("ALTER TABLE actions DROP COLUMN votes_after")
+    conn.close()
+    store = Store(path)
+    row = store.action("CASE-ORD-9-A1")
+    assert (row["status"], len(store.approvals("CASE-ORD-9-A1"))) == expected
 
 
 def test_a_stale_draft_cannot_reopen_a_decided_action(tmp_path):

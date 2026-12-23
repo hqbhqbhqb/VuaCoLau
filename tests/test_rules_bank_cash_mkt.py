@@ -33,7 +33,13 @@ import pytest
 from mra import api, config, linking, loader
 from mra.evaluate import classifier, rules_bank_cash_mkt
 from mra.evaluate.context import build_context
-from mra.evaluate.rules_bank_cash_mkt import DrawerDay, chargeback, on_time
+from mra.evaluate.rules_bank_cash_mkt import (
+    DrawerDay,
+    ambiguous_chargebacks,
+    chargeback,
+    chargeback_candidates,
+    on_time,
+)
 
 AS_OF = date(2026, 12, 2)
 HOLIDAYS = {date(2026, 9, 2)}  # lịch sandbox của đề: T2–T6, trừ 02/09/2026
@@ -328,6 +334,31 @@ def test_second_debit_does_not_hide_the_first_deadline(ds):
     assert len(facts["debits"]) == 2
     first = date(2026, 11, 13) + timedelta(days=config.CHARGEBACK_RESPONSE_DAYS)
     assert (facts["next_check_date"], facts["deadline_passed"]) == (first, True)
+
+
+@pytest.mark.data
+def test_card_payment_without_an_order_still_makes_a_chargeback_ambiguous(ds):
+    """Payment thẻ hỏng mã đơn vẫn là ứng viên: không được kết luận chắc cho đơn còn lại."""
+    line, (paid,) = next(
+        item for item in chargeback_candidates(build_context(ds)).items() if len(item[1]) == 1
+    )
+    rows = ds.table("payments").copy()
+    other = min(
+        p["payment_id"] for p in ds.records("payments")
+        if p["merchant_id"] == paid["merchant_id"] and p["method_code"] == "CARD"
+        and p["status"] == "success" and p["payment_id"] != paid["payment_id"]
+        and p["completed_at"] < paid["completed_at"]
+    )
+    broken = rows["payment_id"] == other
+    rows.loc[broken, "order_id"] = "ORD-MISSING"
+    rows.loc[broken, "provider_order_ref"] = None
+    rows.loc[broken, "amount_vnd"] = paid["amount_vnd"]
+    ctx = build_context(ds.replace(payments=rows))
+    order = ctx.links.order_of_payment(paid["payment_id"])
+    assert {p["payment_id"] for p in chargeback_candidates(ctx)[line]} == {
+        paid["payment_id"], other}
+    assert ambiguous_chargebacks(ctx)[order] == (line,)
+    assert order not in {s.order_id for s in chargeback(ctx)}
 
 
 # ORDER_MAPPING_ERROR (D-07) -------------------------------------------------------------

@@ -323,7 +323,9 @@ def render() -> str:
         "cũng có thể chặn nhầm câu mô tả đúng một khoản hoàn tiền đã có trong hồ sơ: \"Cổng báo "
         "hoàn tiền thành công nhưng sổ chưa ghi\", \"Hoàn tiền cho khách hoàn tất ngày 27/11 "
         "nhưng sổ chưa ghi\". Khi bị chặn, trang không hiện phân tích AI, kết quả engine giữ "
-        "nguyên. Tóm tắt cho chủ shop (mục 10) dùng chung các regex này nên có cùng giới hạn. "
+        "nguyên. Tóm tắt cho chủ shop (mục 10) dùng chung các regex này nên có cùng giới hạn; "
+        "kiểm số đơn chỉ đọc chữ số đứng ngay trước \"đơn\", không đọc số viết bằng chữ hay số "
+        "đứng trước \"ca\", \"việc\", \"giao dịch\". "
         "Mọi đề xuất vẫn chờ người duyệt.",
         "",
         "## 8. Chế độ chạy và ca biên",

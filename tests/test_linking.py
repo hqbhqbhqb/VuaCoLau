@@ -139,7 +139,9 @@ def test_payment_pointing_at_another_shop_is_isolated(ds, links, caplog):
     assert other.payments_by_order.get(foreign) == links.payments_by_order.get(foreign)
     assert other.mapping_conflicts == links.mapping_conflicts
     assert keyed in caplog.text and cash in caplog.text
-    assert drawer_days(build_context(broken))  # két tiền mặt vẫn tính được
+    # Két tiền mặt vẫn đủ tổng của ngày, dù chưa biết khoản đó thuộc đơn nào.
+    before, after = drawer_days(build_context(ds)), drawer_days(build_context(broken))
+    assert {k: d.paid_vnd for k, d in after.items()} == {k: d.paid_vnd for k, d in before.items()}
 
 
 def test_shuffled_rows_give_identical_links(ds, links):

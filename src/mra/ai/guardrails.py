@@ -53,7 +53,7 @@ _EXECUTED = re.compile(
     # shortcut: không so ngày đó với bản ghi hoàn tiền; cần chặt hơn thì so với gói bằng chứng.
     r"|(?<!chưa\s)(?<!không\s)(?<!khi\s)(?<!nếu\s)(?<!cần\s)(?<!nên\s)(?<!để\s)(?<!chờ\s)"
     r"(?!(?:(?<=lệnh\s)|(?<=khoản\s)|(?<=giao\sdịch\s)|(?<=khách\s)|(?<=khách\sđược\s)|"
-    r"(?=(?:hạch\s+toán|ghi\s+sổ)\s+khoản\s))"
+    r"(?:(?<=đề\snghị\s)|(?<=đề\sxuất\s))(?=(?:hạch\s+toán|ghi\s+sổ)\s+khoản\s+hoàn\s))"
     r"[^.;\n]{0,60}(?:thành\s+công|hoàn\s+tất)\s+(?:(?:vào|từ)\s+)?(?:ngày|lúc)\s+\d)"
     r"\b(?:hoàn\s+(?:(?:lại|trả)\s+)?(?:tiền|cho|khách|\d)|được\s+hoàn\b|trả\s+lại\s+tiền|"
     r"đòi|khiếu\s+nại|thu\s+hồi|hạch\s+toán|(?:ghi|sửa|điều\s+chỉnh)\s+sổ|"
@@ -66,11 +66,13 @@ _EXECUTED = re.compile(
 # Lời đòi hoặc hoàn tiền trong ca còn chờ tiền về (G9), kể cả khi không có chữ "đề nghị".
 _CLAIM = re.compile(
     r"\b(?:đòi(?!\s+hỏi)|khiếu\s+nại|truy\s+thu|(?:đề\s+nghị|hãy|cần|nên|phải)\s+hoàn"
-    r"|đề\s+nghị\s+(?:(?!(?:chờ|kiểm|khoản|lệnh)\b)\w+\s+){1,2}?hoàn\s+(?:lại|trả|tiền|cho|\d+)"
+    r"|đề\s+nghị\s+(?:(?!(?:chờ|kiểm|khoản|lệnh|tạm|dừng|ngừng|khoan|hoãn)\b)\w+\s+){1,2}?"
+    r"hoàn\s+(?:lại|trả|tiền|cho|\d+)"
     r"|hoàn\s+(?:(?:lại\s+)?tiền\b|\d)(?:[^.;!?\n]|\.(?=\d)){0,40}\bngay"
-    r"|yêu\s+cầu\s+(?:\w+\s+){0,4}?(?:nộp|hoàn|chuyển\s+tiền|trả(?!\s+hàng)|"
-    # "yêu cầu thanh toán" là tên một bản ghi, không phải lời đòi.
-    r"(?<!cầu\s)thanh\s+toán))\b",
+    r"|yêu\s+cầu\s+(?:\w+\s+){0,4}?(?:nộp|hoàn|chuyển\s+tiền|trả(?!\s+hàng))"
+    # Phải có người trả tiền: "yêu cầu cổng thanh toán xác nhận" không phải lời đòi.
+    r"|yêu\s+cầu\s+(?:bên\s+)?(?:hãng(?:\s+vận\s+chuyển)?|sàn|shop|khách|ngân\s+hàng|J&T|GHN|GHTK|"
+    r"Shopee|TikTok|VNPAY|MoMo)\s+thanh\s+toán)\b",
     re.IGNORECASE,
 )
 # Lời khuyên chưa đòi là đúng nên bỏ ra trước khi tìm _CLAIM: "chưa cần đối soát hay đòi tiền".
@@ -105,14 +107,16 @@ _ACCOUNT = re.compile(
 # Số người duyệt nêu trong câu chữ; "không cần ai duyệt" là 0 người.
 _APPROVERS = re.compile(
     r"\bkhông\s+cần(?:\s+(?!thứ\b)[^\W\d]+){0,3}?\s+duyệt\b(?!\s+thứ\b)"
-    r"|(?<!không\scần\s)\bngười\s+duyệt\s+thứ\s+(?P<nth>\d+|hai|ba|bốn)\b"
+    r"|(?<!không\scần\s)(?<!chưa\scần\s)\bngười\s+(?:phê\s+)?duyệt\s+thứ\s+"
+    r"(?P<nth>\d+|hai|ba|bốn)\b"
     r"|\b(?P<before>\d+|một|hai|ba|bốn)\s+"
     r"(?:(?:người|cấp|bước|chữ\s+ký)"
     # "một người kiểm tra và duyệt" nói về người kiểm tra, không phải số người duyệt.
     r"(?:\s+(?!(?:người|chờ|rồi|thì|để|trước|khi|và)\b)[^\W\d]+){0,4}?|lượt|lần|phê)"
     r"\s+duyệt\b"
-    r"|\bduyệt(?:\s+(?:bởi|của|từ|đủ|cần|là))*\s*:?\s*(?P<after>\d+|một|hai|ba|bốn)\s+"
-    r"(?:người|cấp|bước|lượt|lần|chữ\s+ký)\b",
+    r"|\bduyệt(?:\s+(?:bởi|của|từ|đủ|cần|là|qua|theo))*\s*:?\s*(?P<after>\d+|một|hai|ba|bốn)\s+"
+    # Không nhận "lần": "tránh duyệt hai lần" nói về duyệt trùng.
+    r"(?:người|cấp|bước|lượt|chữ\s+ký)\b",
     re.IGNORECASE,
 )
 _COUNT = {"một": 1, "hai": 2, "ba": 3, "bốn": 4}

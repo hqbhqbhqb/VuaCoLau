@@ -247,7 +247,9 @@ def _payout_date(ctx: EvalContext, payment: Mapping[str, Any]) -> date | None:
                 dates.append(bank["booking_date"])
     if dates:
         return min(dates)
-    order_id = ctx.links.order_of_payment(payment["payment_id"])
+    order_id = ctx.links.payment_order.get(payment["payment_id"])
+    if order_id is None:  # chưa biết đơn nào: lấy ngày thu để vẫn là một ứng viên
+        return calendar.local_time(payment_time(payment)).date()
     fc = ctx.forecast(order_id)
     return fc.expected_payout_date if fc.payment_id == payment["payment_id"] else None
 
@@ -260,8 +262,6 @@ def chargeback_candidates(ctx: EvalContext) -> dict[str, tuple[Record, ...]]:
         for payment_id in sorted(ctx.links.payments):
             payment = ctx.links.payments[payment_id]
             if payment["method_code"] != CARD_METHOD or payment["status"] != "success":
-                continue
-            if payment_id not in ctx.links.payment_order:
                 continue
             key = (payment["merchant_id"], payment["amount_vnd"] + config.CHARGEBACK_FEE_VND)
             cards[key].append(payment)
@@ -285,17 +285,18 @@ def ambiguous_chargebacks(ctx: EvalContext) -> dict[str, tuple[str, ...]]:
     for line_id, payments in chargeback_candidates(ctx).items():
         if len(payments) > 1:
             for payment in payments:
-                out[ctx.links.order_of_payment(payment["payment_id"])].append(line_id)
+                order_id = ctx.links.payment_order.get(payment["payment_id"])
+                if order_id is not None:
+                    out[order_id].append(line_id)
     return {order_id: tuple(lines) for order_id, lines in out.items()}
 
 
 def chargeback(ctx: EvalContext) -> list[Signal]:
     by_order: dict[str, list[tuple[Record, Record]]] = defaultdict(list)
     for line_id, payments in chargeback_candidates(ctx).items():
-        if len(payments) == 1:
-            payment = payments[0]
-            order_id = ctx.links.order_of_payment(payment["payment_id"])
-            by_order[order_id].append((ctx.links.bank_lines[line_id], payment))
+        order_id = ctx.links.payment_order.get(payments[0]["payment_id"]) if payments else None
+        if len(payments) == 1 and order_id is not None:
+            by_order[order_id].append((ctx.links.bank_lines[line_id], payments[0]))
     out = []
     for order_id, pairs in sorted(by_order.items()):
         pairs.sort(key=lambda pair: (pair[0]["booking_date"], pair[0]["statement_line_id"]))
@@ -554,6 +555,12 @@ def _cash_day(payment: Mapping[str, Any]) -> date:
     return calendar.local_time(payment_time(payment)).date()
 
 
+def _day_orders(ctx: EvalContext, payments: Iterable[Record]) -> set[str]:
+    """Đơn của các payment trong ngày; payment chưa nối được đơn vẫn tính vào tổng quỹ."""
+    order_of = ctx.links.payment_order
+    return {order_of[p["payment_id"]] for p in payments if p["payment_id"] in order_of}
+
+
 def drawer_days(ctx: EvalContext) -> dict[tuple[str, date], DrawerDay]:
     """(merchant, ngày) → ngày quỹ đã gắn các payment tiền mặt của ngày đó."""
 
@@ -561,8 +568,6 @@ def drawer_days(ctx: EvalContext) -> dict[tuple[str, date], DrawerDay]:
         cash: dict[tuple[str, date], list[Record]] = defaultdict(list)
         for payment_id in sorted(ctx.links.payments):
             payment = ctx.links.payments[payment_id]
-            if payment_id not in ctx.links.payment_order:
-                continue
             if payment["method_code"] == CASH_METHOD and payment["status"] == "success":
                 cash[(payment["merchant_id"], _cash_day(payment))].append(payment)
         out: dict[tuple[str, date], DrawerDay] = {}
@@ -580,8 +585,8 @@ def drawer_days(ctx: EvalContext) -> dict[tuple[str, date], DrawerDay]:
                 payments=payments,
                 assigned_order=None,
             )
-            if day.variance_vnd < 0 and day.reconciles and payments:
-                orders = {ctx.links.order_of_payment(p["payment_id"]) for p in payments}
+            orders = _day_orders(ctx, payments)
+            if day.variance_vnd < 0 and day.reconciles and orders:
                 # [DATA] đơn có customer_payable lớn nhất; bằng nhau → order_id lớn nhất
                 assigned = max(orders, key=lambda o: (ctx.order(o)["customer_payable_vnd"], o))
                 day = replace(day, assigned_order=assigned)
@@ -631,9 +636,7 @@ def cash_drawer_short(ctx: EvalContext) -> list[Signal]:
         facts = {
             **_cash_facts(day),
             "shortage_vnd": -day.variance_vnd,
-            "day_order_ids": tuple(
-                sorted({ctx.links.order_of_payment(p["payment_id"]) for p in day.payments})
-            ),
+            "day_order_ids": tuple(sorted(_day_orders(ctx, day.payments))),
             "assignment_rule": "đơn tiền mặt có số phải trả lớn nhất trong ngày; bằng nhau lấy "
             "mã đơn lớn nhất [DATA]",
             "payment_id": payment["payment_id"],

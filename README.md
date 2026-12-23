@@ -486,8 +486,8 @@ every relevant record of each exception case. In 3 of the 35 saved cases Claude 
 new record, so no second call ran; round 2 is covered by tests only.
 
 **AI summary for the shop owner:** a dedicated prompt `owner_summary_v3.md` (version `owner-v3`); the input is only the already
-computed aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount and order count must
-appear in the input, checked separately, with amounts written in full, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
+computed aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount, and every order count
+written as digits before "đơn" (orders), must appear in the input, with amounts written in full, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
 lost, S5 order IDs and record codes must be in the input, S6 no number of approvers stated (each proposal has its own
 number, shown by the app on each proposal). If it fails, it is not saved; the UI uses a pre-written template
 and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's cat mascot) rather than calling it AI.

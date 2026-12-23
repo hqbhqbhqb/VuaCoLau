@@ -478,8 +478,8 @@ của mọi ca ngoại lệ. Trong 35 ca đã lưu có 3 ca Claude xin thêm b�
 gọi lần hai; lượt 2 mới chỉ được kiểm bằng test, chưa chạy trên ca thật.
 
 **AI tóm tắt cho chủ shop:** prompt riêng `owner_summary_v3.md` (phiên bản `owner-v3`), đầu vào chỉ là số tổng hợp đã
-tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền và số đơn phải
-có trong đầu vào (so riêng hai loại), tiền viết đầy đủ, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
+tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền và mọi số đơn viết
+bằng chữ số ngay trước "đơn" phải có trong đầu vào (so riêng hai loại), tiền viết đầy đủ, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
 về là mất, S5 mã đơn và mã bản ghi phải có trong đầu vào, S6 không nêu số người duyệt (mỗi đề xuất có số
 riêng, app hiện ở từng đề xuất). Không qua thì không lưu; UI dùng mẫu soạn sẵn
 và ghi "Lộc soạn theo mẫu" (Lộc là chú mèo linh vật của app) chứ không gọi là AI.

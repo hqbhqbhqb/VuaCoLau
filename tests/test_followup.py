@@ -234,7 +234,7 @@ def test_approved_case_closes_after_a_later_load_matches(
     assert (row["order_id"], row["follow_up"]["state"]) == ("ORD-00207", CLOSED)
     after = rapi.audit_log("MCH-003", "CASE-ORD-00207")  # chỉ thêm, không sửa hay xóa
     assert after[: len(before)] == before and before
-    assert [e["event"] for e in after[len(before) :]] == ["action_withdrawn"] * rerun_pipeline
+    assert [e["event"] for e in after[len(before) :]] == ["action_withdrawn"]
 
     page = _run("3_Chi_tiet_ca.py", "MCH-003", order="ORD-00207")
     assert not page.exception
