@@ -8,12 +8,12 @@ sequenceDiagram
     participant GOV as governance<br/>.consent
     participant ST as results.sqlite<br/>(consents, audit log)
 
-    U->>UI: Open Nhật ký (Activity log)
+    U->>UI: Open Nhật ký hoạt động (Activity log)
     UI->>API: audit_log(MCH)
     API->>ST: audit_events(MCH)
     ST-->>API: Time, person, role, action, source records
     API-->>UI: Entries of this shop only
-    U->>UI: Open Quyền chia sẻ (Sharing consent), agree
+    U->>UI: Open Quyền chia sẻ (Sharing permissions), agree
     UI->>API: record_consent(MCH, by)
     API->>GOV: record(): only the owner of this shop
     GOV->>ST: Consent + audit log entry consent_granted

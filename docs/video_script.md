@@ -1,6 +1,10 @@
 # Kịch bản video demo · Vòng 2
 
 > **Bản kế hoạch tiếng Việt (19/12/2026).** Video nộp có lời thoại và phụ đề tiếng Anh, theo kịch bản cuối ở [docs/en/video_script.md](en/video_script.md).
+>
+> Ứng dụng trong video và trong ảnh chụp màn hình được ghi ở commit 1045c13. Các commit sau chỉ sửa tài liệu; lệnh `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` không in ra gì.
+>
+> Video: giọng đọc là giọng AI tiếng Anh (Kokoro 82M) tạo trên máy của đội; không dùng dịch vụ giọng đọc hay phụ đề trực tuyến. Hiệu ứng âm thanh lấy từ thư viện Creative Commons Zero (CC0). Nhạc: 'Fluxxwave' của Clovis Reyes, do trưởng nhóm chọn. Đội chưa mua bản quyền nên video chỉ dành cho ban giám khảo, không được công bố. Nhạc jazz nhỏ dưới phần demo do đội tự soạn và phát bằng nhạc cụ có sẵn của macOS. Phông chữ: Be Vietnam Pro (Open Font License).
 
 Đội Vua Cỏ Lau · Topic 2 AI Merchant Revenue Assurance Agent. Độ dài mục tiêu **4:00–4:45** (đề cho
 3–5 phút, tính cả mở và kết). Theo plan 05 §6. Số liệu trong lời thoại lấy từ README §7.2 (oracle QA),
@@ -8,8 +12,7 @@
 
 ## Trước khi quay
 
-- Quay từ **tag nộp bài** (`v1.0.0-round2`, chưa tạo lúc viết). Nếu tag khác `114bb93`, xem lại các
-  màn bên dưới. Số tiền và ngày phải giữ nguyên vì oracle khóa.
+- Kế hoạch viết khi app ở commit `114bb93`; video nộp quay ở commit 1045c13 (xem ghi chú đầu trang). Số tiền và ngày phải giữ nguyên vì oracle khóa.
 - `make install && make setup && make pipeline`, rồi `AI_MODE=cache make run`. Tắt thông báo hệ thống,
   không mở `.env`, không quay terminal có khóa API.
 - **AI:** từ #69 (19/12), `ai_cache/` có kết quả qua guardrail cho 4 ca demo, nên trang chi tiết ca

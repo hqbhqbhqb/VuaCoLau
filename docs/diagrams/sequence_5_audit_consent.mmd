@@ -8,7 +8,7 @@ sequenceDiagram
     participant GOV as governance<br/>.consent
     participant ST as results.sqlite<br/>(đồng ý, nhật ký audit)
 
-    U->>UI: Mở Nhật ký
+    U->>UI: Mở Nhật ký hoạt động
     UI->>API: audit_log(MCH)
     API->>ST: audit_events(MCH)
     ST-->>API: Thời điểm, người, vai trò, việc, bản ghi nguồn

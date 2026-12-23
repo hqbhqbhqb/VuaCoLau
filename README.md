@@ -15,13 +15,25 @@ Tiếng Việt: [README.vi.md](README.vi.md)
 8. [Assumptions and limitations](#8-assumptions-and-limitations)
 9. [Submission](#9-submission)
 
+## Quick start
+
+```bash
+git clone https://github.com/hqbhqbhqb/VuaCoLau.git && cd VuaCoLau
+make install
+make setup ZIP="<absolute path to the official ZIP>"
+make pipeline   # 2,400 orders, UNCLASSIFIED 0
+make run        # http://localhost:8501, no API key needed
+```
+
+Short on time? Read 7.2 (four situations), 7.3 (two merchant views) and 8 (limitations). The video shows commit 1045c13; the submitted tag has the same application code, only documents changed (check in section 9).
+
 ## 1. Introduction
 
-A revenue reconciliation agent for small merchants: how much money each order should bring in, and on which date;
-compared with the money that actually arrived; it points out problem orders, who handles them and what to do, with evidence.
+MRA checks every order of a small shop across contract, payment, settlement, bank and books, and tells the owner
+when to claim money, when to pay a customer back and when to wait.
 
 - Every money amount and date is computed by deterministic code (Appendix A of the Case).
-- AI (Claude) only explains and drafts proposals.
+- AI (Claude) only explains the evidence, writes questions for the approver and drafts text.
 - Humans approve; the system does **not** move money or change the books by itself.
 
 ## 2. Installation
@@ -31,15 +43,26 @@ Requirements:
 - Python 3.11 or later, GNU make, bash, git.
 - Node.js, only for the optional JS UI logic tests (`node --test tests/*.mjs`); the app does not need it.
 - Tested on macOS (bash, Python 3.11) and Windows (PowerShell, calling the Python commands in the
-  `Makefile` directly, see `docs/qa/QA-08.md`). On Windows, use Git Bash or WSL to get `make`.
+  `Makefile` directly, see `docs/qa/QA-08.md`). On Windows, use WSL with GNU make, or run the `Makefile`'s Python commands in
+  PowerShell after `$env:PYTHONUTF8 = '1'` (Git Bash has no `make`).
 - No API key needed: the app, tests and CI run with `AI_MODE=cache` or `off`, with no network calls.
 
 ```bash
 git clone https://github.com/hqbhqbhqb/VuaCoLau.git
 cd VuaCoLau
-make install                                 # create .venv, install packages + pytest, ruff
-make install PYTHON_BOOTSTRAP=python3.11     # when the default python3 is older than 3.11
+make install
 ```
+
+`make install` creates `.venv` and installs the packages plus pytest and ruff. It uses `python3.11` if present, otherwise
+`python3`. If it stops because that `python3` is older than 3.11, install Python 3.11, then remove the old environment
+and run it again:
+
+```bash
+rm -rf .venv
+make install PYTHON_BOOTSTRAP=python3.11
+```
+
+`pyproject.toml` sets minimum versions only. Versions in the team's macOS environment on 23/12/2026: pandas 3.1.2, streamlit 1.68.0, pydantic 2.14.4, anthropic 2.22.0, PyYAML 6.0.5, python-dotenv 1.2.4, fastapi 0.168.3, uvicorn 0.58.0, pytest 9.2.0, ruff 0.17.8, httpx 0.29.0. If a newer version causes a problem, install these.
 
 `make help` prints the list of commands. Every command uses `.venv/bin/python` if `.venv` already exists.
 
@@ -48,7 +71,7 @@ make install PYTHON_BOOTSTRAP=python3.11     # when the default python3 is older
 The dataset is confidential competition material and is **not** in the repo. Put the official ZIP file on your machine and run:
 
 ```bash
-make setup ZIP="<path to the official ZIP>"
+make setup ZIP="<absolute path to the official ZIP, without ~>"
 ```
 
 This command:
@@ -66,6 +89,10 @@ itself if it is missing.
 
 ## 4. Running
 
+The commands below assume the virtual environment `.venv` made by `make install`. Every `python …` and `pytest …` command
+in this README uses its Python: run `source .venv/bin/activate` first, or call `.venv/bin/python -m mra.cli …` and
+`.venv/bin/python -m pytest …`. The `make` commands find `.venv` by themselves.
+
 | Command | What it does |
 |---|---|
 | `make test` | Full pytest run (tests that need data skip themselves if it is missing) |
@@ -76,27 +103,25 @@ itself if it is missing.
 | `make pipeline` | Run 2,400 orders (< 1 second): `reports/run_summary.json` (order counts by main code and priority group, positive/negative exposure, IN_TRANSIT, UNCLASSIFIED, commit), `reports/order_results.csv` (ignored) and the `cases`/`actions` tables in `data/work/results.sqlite`. Exits with code 1 if any order is UNCLASSIFIED |
 | `python -m mra.cli case <ORD> --merchant <MCH>` | Print one case: main code, exposure, owner, forecast, evidence, proposals + drafts |
 | `make demo-slice` | Print 3 demo cases: ORD-00047, ORD-02186 (MCH-018) and ORD-00373 (MCH-011) |
-| `make run` | Open the Streamlit app (`AI_MODE=cache`) |
+| `make run` | Open the Streamlit app (`AI_MODE=cache`). Without AI: `AI_MODE=off make run` |
 | `python -m mra.cli ai --cases demo --mode live` | Investigate the four demo cases with Claude, write the checked results and cache. Needs a key. |
 | `python -m mra.cli ai --cases demo --mode cache` | Read back the cache for the four demo cases and save the results to SQLite. Exits with code 1 if any case has no result. |
 | `python -m mra.cli ai-summary --mode live` | AI summary for the shop owner of the 3 demo shops (MCH-018, MCH-011, MCH-005); only versions that pass checks S1–S6 are saved. Needs a key |
 | `make api` | FastAPI server at `http://127.0.0.1:8000/docs` (read-only + approvals, see [`docs/en/API.md`](docs/en/API.md) §6) |
 | `make ai-ping` | Test the Claude key with 1 very small request, under USD 0.01 (needs a key, see section 5) |
 | `make check-cache` | Check that `ai_cache/` matches the prompt hash and schema |
-| `make export-prompts` | Generate `docs/PROMPT_ENGINEERING.md` from code (prompts, SHA256, model, schema, guardrails, PII masking, commit) |
-
-The `python -m mra.cli …` commands use the Python in `.venv` (`source .venv/bin/activate` or call
-`.venv/bin/python -m mra.cli …`).
+| `make export-prompts` | Generate `docs/PROMPT_ENGINEERING.md` from code (prompts, SHA256, model, schema, guardrails, PII masking, commit). It overwrites the hand-written notes in that file; to keep them, use `python tools/export_prompt_doc.py --out <new file>` |
 
 The AI commands also accept `--cases hard` for the hard codes and `--cases all` for every exception case. The CLI
 prints the estimated cost of the run. The detail page only reads the cache or saved results and still shows
 the system's evidence and proposals if the AI analysis is missing.
 
-**App (`make run`).** Open `http://localhost:8501`, choose a role and a merchant (the session is locked to that
+**App (`make run`).** On the first Streamlit run, press Enter at the `Email:` prompt. Open `http://localhost:8501`, choose a role and a merchant (the session is locked to that
 merchant). Pages: 1 "Tổng quan" (Overview: 4 money tiles, KPIs, AI summary, Signals for the bank card), 2 "Ngoại lệ" (Exceptions: the queue), 3 "Chi tiết ca" (Case detail: money path,
-evidence, AI analysis, operations ticket, card dispute deadline, approval, audit), 4 "Kênh" (Channels: KPIs by channel, channel suggestions, VPBank option),
-5 "Phê duyệt" (Approvals: proposals awaiting approval, cases tracked until closed), 6 "Nhật ký" (Log: audit, filter by case/person/action), 7 "Quyền chia sẻ" (Sharing consent:
-the shop owner records/withdraws consent; the share button is locked until consent is given).
+evidence, AI analysis, operations ticket, card dispute deadline, approval, audit), 4 "Kênh thanh toán" (Payment channels: KPIs by channel, channel suggestions, VPBank option),
+5 "Phê duyệt" (Approvals: proposals awaiting approval, cases tracked until closed), 6 "Nhật ký hoạt động" (Activity log: audit, filter by case/person/action),
+7 "Quyền chia sẻ" (Sharing permissions: the shop owner records/withdraws consent; the share button is locked until consent is given).
+The "Báo cáo" (Reports) view inside Overview shows match rate, settlement time, ageing, deductions and unresolved cases for the shop.
 
 **Reset the demo:** delete `data/work/results.sqlite` and then run `make pipeline` (this loses every approval,
 audit entry and consent). `make pipeline` overwrites `reports/run_summary.json`; if only `generated_at`,
@@ -125,7 +150,7 @@ always win over `.env`.
 |---|---|
 | `src/mra/config.py` | Business parameters: cut-off date 02/12/2026, holiday 02/09, grace of 1 business day, COD SLA 7 days, approval threshold VND 1,000,000, chargeback response deadline 7 days (assumption), code order. Explanation and sources: `docs/METHOD.md` §2 (Vietnamese) |
 | `src/mra/ai/config.py` | Claude call parameters: model, effort, max_tokens, timeout, number of retries, estimated price |
-| `config/users.yaml` | Simulated approvers (generic names): the owner team is approver 1; the shop owner, chief accountant and accounting service are approver 2 |
+| `config/users.yaml` | Simulated approvers (generic names): the operations team that owns the case is approver 1; the shop owner, chief accountant and accounting service are approver 2 |
 
 ### Claude API key
 
@@ -177,11 +202,13 @@ scripts/               setup_data.py, qa_signals.py/.sql (independent SQL counts
 ai_cache/              AI results that passed the guardrails (35 cases + owner_summary/ 3 shops), checked by make check-cache
 tools/                 export_prompt_doc.py
 reports/               run_summary.json (includes commit); *.csv ignored
-docs/                  API.md, PROMPT_ENGINEERING.md (auto-generated), AI_DESIGN.md, METHOD.md,
+docs/                  API.md, PROMPT_ENGINEERING.md (prompts from code + notes), AI_DESIGN.md, METHOD.md,
                        DECISIONS.md, SCOPE_FREEZE.md, HANDOVER.md, diagrams/, qa/, business/, ux/ (Vietnamese)
   en/                  English versions: API.md, BRD.md, USE_CASES.md, PROMPT_ENGINEERING.md, video_script.md,
                        financial_model.xlsx, diagrams/, ux/
 ```
+
+**English readers:** the method is in `docs/en/BRD.md` section 5, the AI evaluation in `docs/en/PROMPT_ENGINEERING.md` section 9, and the market and VPBank sources with links in `docs/en/BRD.md` Appendix A. The Vietnamese files are the team's working originals.
 
 ## 7. Testing
 
@@ -254,7 +281,7 @@ Result: the 3 `test_demo_case[...]` cases and the 5 isolation tests (including `
   `pending`, no `remitted_at`); CTR-0211; JNL-00047 (open AR VND 418,460). No settlement, no
   bank credit.
 - **Conclusion:** COD_NOT_REMITTED, P2, `at_risk`, exposure **+VND 418,460**, owner `carrier_ops`, overdue by
-  78 days. Proposal: claim to J&T Express for **VND 418,460**, **1 approver** (carrier team), no change to the books.
+  78 days. Proposal: claim **VND 418,460** from J&T Express, **1 approver** (shipping operations team), no change to the books.
 - **Why it is correct:** 02/09 is a holiday → base date 03/09; COD adds 7 business days → payout 14/09 (matches
   the carrier's remittance due date); grace ends 15/09 < 02/12 → overdue. Fee = 436,000 × 150 bps + 11,000 = 17,540;
   net = VND 418,460. The Case claims COD at the net after the carrier fee. Amount ≤ VND 1,000,000 and no change to the books → 1 person.
@@ -288,7 +315,7 @@ Result: the 3 `test_demo_case[...]` cases and the 5 isolation tests (including `
 - **Why it is correct:** Saturday → base date Monday 23/11; add 7 business days → payout 02/12; grace ends
   03/12. Cut-off date 02/12 ≤ 03/12 → not yet overdue, so this is money in transit, not leakage. The re-check
   date is the business day after grace ends. If the money still has not arrived then, the engine opens COD_NOT_REMITTED for
-  the carrier team. Guardrail G9 also blocks any AI proposal to claim money for this case.
+  the shipping operations team. Guardrail G9 also blocks any AI proposal to claim money for this case.
 - **Re-run command:** `.venv/bin/python -m mra.cli case ORD-02186 --merchant MCH-018`;
   `pytest "tests/test_demo_cases.py::test_demo_case[ORD-02186]"`.
 
@@ -310,20 +337,35 @@ Result: the 3 `test_demo_case[...]` cases and the 5 isolation tests (including `
 
 ### 7.3 Two merchant views
 
-Page 1 "Tổng quan" (Overview) and page 4 "Kênh" (Channels) of the app; figures from `api.merchant_overview` and `api.merchant_kpis` at
+Page 1 "Tổng quan" (Overview) and page 4 "Kênh thanh toán" (Payment channels) of the app; figures from `api.merchant_overview` and `api.merchant_kpis` at
 02/12/2026. Re-run: `make run`, choose the merchant; or `pytest tests/test_merchant_overview.py -v`.
 
 | Metric | MCH-018 | MCH-011 |
 |---|---|---|
+| Business type in the dataset (the household example is MCH-005, scenario 4) | company, small | company, medium |
 | Channels (orders) | POS 27, WEB 32 | SHOPEE 11, TIKTOK 20, WEB 28 |
 | Orders / end-to-end matched (NONE) | 59 / 45 | 59 / 46 |
-| Match rate (orders due) | 80.36% (45/56) | 83.64% (46/55) |
+| Match rate (payout date on or before the cut-off) | 80.36% (45/56) | 83.64% (46/55) |
 | Money in transit (IN_TRANSIT) | 6 cases, VND 1,511,869 | 5 cases, VND 3,614,346 |
 | Money at risk (P2, positive exposure) | 7 cases, VND 1,853,890 | 3 cases, VND 1,838,585 |
 | Customer money (P1) | 0 | 2 cases, VND 1,720,047 |
 | Books to fix (P4) | 1 case | 3 cases |
 | Effective fee / deductions | 1.94% / 1.94% | 7.12% / 7.68% |
 | Top 3 items in the queue | ORD-00710 COD VND 743,510; ORD-00047 COD VND 418,460; ORD-01213 SETTLEMENT_LATE VND 335,920 | ORD-00373 duplicate capture −VND 922,807; ORD-00700 cancelled not refunded −VND 797,240; ORD-00985 COD VND 1,723,585 |
+
+How to read these figures:
+
+- **Match rate.** It is strict: an order whose payout date has passed but which is still inside the one-business-day grace counts as not yet matched. It is not an exception and not a loss. MCH-018 has 5 such orders (3 POS, 2 WEB) and MCH-011 has 2. Without them the rate is 88.24% (45 of 51) for MCH-018 and 86.79% (46 of 53) for MCH-011. MCH-018 POS is then 100% (23 of 23), which is why it shows 88.46% with 0 exceptions.
+- **Gateway fee.** The 2.56% (MCH-018) and 1.19% (MCH-011) on the gateway card are the effective fee of the whole WEB channel, including COD carrier fees and fee-free VietQR and transfers. Card, e-wallet and gateway QR alone cost 1.73% for MCH-018 (VND 61,405 on 3,559,000) and 1.50% for MCH-011 (VND 152,531 on 10,175,000). Compare these with EcomPay: domestic debit 0.7% plus VND 1,500 per transaction; international cards issued in Vietnam 1.4%–2.2% plus VND 2,500–3,000 per transaction and VND 700,000 a month (before VAT; the app card leaves out these last two costs). On settled card payments alone the shops pay 2.15% (MCH-018, 8 payments) and 2.20% (MCH-011, 3 payments). If all of these were domestic debit cards, EcomPay would cost about 1.28% and 0.93%, so it can be cheaper for domestic cards. Our advice is still to keep the current gateway for now: each shop had only one gateway error, and the VND 700,000 monthly fee for international cards alone is more than all the gateway fees of either shop in the data.
+- **Prepaid QR.** Both shops already take some web payments by VietQR (MCH-018: 3 of 32 orders, MCH-011: 8 of 28). "Add prepaid QR" means offering it first to buyers who now choose COD. VietQR and transfers carry no fee in the shops' settlements today, while VietQR Pay is listed at 0.3%. The change pays off when it replaces COD (carrier fee 8.92% of settled COD sales for MCH-018, 2.55% for MCH-011) or removes manual matching, not when it replaces a free transfer that already matches.
+
+More to look at in the app:
+
+| What | Figures | Where |
+|---|---|---|
+| P3 Unmatched money (all 40 shops; MCH-018 and MCH-011 have none, MCH-005 has 2 cases) | 33 cases, 41 orders, +VND 7,419,000 | queue filter P3, "Chưa xác định"; no Overview tile counts it |
+| Match rate, settlement time (Reports view) | MCH-018 80.36% (45 of 56), median 2 business days; MCH-011 83.64% (46 of 55), median 2 business days | Overview → "Báo cáo" (Reports) |
+| Unresolved cases (MCH-018 / MCH-011) | 8 / 8 | same view |
 
 Points worth noting:
 
@@ -332,22 +374,41 @@ Points worth noting:
 - **MCH-011:** the two customer-money cases are at the top even though their amounts are smaller than the VND 1,723,585 COD case — in line with the
   "customer money first" principle. Effective fees on marketplaces are high (SHOPEE 9.97%, TIKTOK 11.99%) versus WEB 1.19%;
   1 payout penalty line of VND 15,000 (ORD-00655).
-- **Channel suggestions + VPBank option:** page 4 "Kênh" (Channels) computes them from the shop's own figures
-  (`api.channel_recommendations`). MCH-018 #1: 10/32 WEB orders are COD, 2 cases where the carrier collected but
-  has not remitted → add prepaid QR, VPBank MerchantQR card. MCH-011: marketplace channels SHOPEE, TIKTOK → keep, no
-  VPBank card attached. Re-run: `pytest tests/test_channels.py -q`.
+- **Channel suggestions + VPBank option:** page 4 "Kênh thanh toán" (Payment channels) computes and ranks them from the
+  shop's own figures (`api.channel_recommendations`). Re-run: `pytest tests/test_channels.py -q`.
+  - **MCH-018, three suggestions, all on WEB:** #1 add prepaid QR (10 of 32 orders are COD, 2 not remitted) → VPBank
+    MerchantQR; #2 keep the gateway (1 false payment success, effective fee 2.56%), compared with VPBank EcomPay; #3 add
+    per-order QR (2 manual transfers) → VPBank MerchantQR. POS (27 orders, 0 exceptions) gets no suggestion.
+  - **MCH-011, five suggestions:** #1 WEB, add prepaid QR (5 of 28 orders are COD, 1 not remitted) → VPBank MerchantQR;
+    #2 WEB, keep the gateway (1 double capture, effective fee 1.19%), compared with VPBank EcomPay; #3 Shopee, keep
+    (11 orders, effective fee 9.97%, 1 penalty); #4 TikTok Shop, keep (20 orders, effective fee 11.99%); #5 WEB, add
+    per-order QR (1 manual transfer) → VPBank MerchantQR.
+  - **When the VPBank option is better** (written on each card): prepaid QR when buyers agree to pay in advance; EcomPay
+    only when gateway errors repeat and its total fee is not higher than the effective fee the shop pays now; per-order QR
+    only if VPBank can issue a dynamic QR per order or a virtual account to the shop.
+- **Channels we keep without a VPBank card in the app, and the closest VPBank service (Case §6.3).** The app shows no VPBank card for marketplaces, because the marketplace collects the money itself, and no card for POS of MCH-018, because it has no COD order, no manual transfer and no gateway error. The comparison is given here:
+
+| Shop, channel | Our choice | Closest VPBank service | How it compares | When VPBank becomes the better choice |
+|---|---|---|---|---|
+| MCH-011, Shopee (11 orders) and TikTok Shop (20 orders) | Keep | MerchantQR (VietQR Pay) for orders the shop takes on its own website | List fee 0.3% before VAT, money almost in real time, against an effective fee of 9.97% (Shopee) and 11.99% (TikTok Shop) in the simulated data. Not like for like: the marketplace fee also pays for traffic and buyers, and MerchantQR cannot collect an order placed inside a marketplace | Repeat buyers order on the shop's own website and pay in advance |
+| MCH-018, POS (27 orders) | Keep: 0 exceptions, effective fee 0.77% (VND 24,385 on VND 3,169,000 settled, of which VND 1,141,000 is fee-free VietQR; 1.20% on card, e-wallet and gateway QR alone; cash orders not included) | SoftPOS, or POS/SmartPOS | Domestic debit 0.7%, international cards issued in Vietnam 1.2%–2.2%, plus upkeep: SoftPOS VND 50,000 a month (waived from VND 100 million a month), POS 3G VND 160,000 or SmartPOS VND 200,000 a month (both waived from VND 60 million a month). At this volume one month of upkeep costs more than all POS fees in the data | Card sales reach the waiver level, or the current provider starts to pay late or make errors |
+
+  VPBank fees: VPBank fee schedule published 24/07/2026, effective 01/08/2026, before VAT. MerchantQR speed: press, 04/09/2026. Payout time: POS of MCH-018 now has a median of 1.5 business days; T+1 business day for VPBank POS and SoftPOS is our assumption, as no VPBank page states it. Sources: BRD Appendix A, S1 and S3.
 
 ### 7.4 Edge cases
 
 28 edge cases (31 orders) fixed by QA in `tests/oracle/edge_cases.yaml`. All match the engine (`Edge orders:
-31/31`); E17, E21, E22, E24 are `tentative` (provisional rule, awaiting business confirmation). Re-run:
+31/31`). E17, E21, E22 and E24 are marked `tentative`: the team's business analyst confirmed these rules on 19/12/2026,
+the organisers have not (open questions Q04 and Q11 in `docs/business/qa_questions.md`, Vietnamese, internal).
+
+To re-run the checks, use the commands below. The option `--report /tmp/run_summary.json` keeps the committed
+`reports/run_summary.json` unchanged.
 
 ```bash
-export AI_MODE=off
 .venv/bin/python scripts/qa_signals.py --check
-.venv/bin/python -m mra.cli run --all --report /tmp/run_summary.json   # does not overwrite the committed file
-.venv/bin/python scripts/qa08_compare.py --report /tmp/run_summary.json
-.venv/bin/python -m pytest tests/test_rules_payment.py tests/test_rules_fees_books.py \
+AI_MODE=off .venv/bin/python -m mra.cli run --all --report /tmp/run_summary.json
+AI_MODE=off .venv/bin/python scripts/qa08_compare.py --report /tmp/run_summary.json
+AI_MODE=off .venv/bin/python -m pytest tests/test_rules_payment.py tests/test_rules_fees_books.py \
   tests/test_rules_bank_cash_mkt.py tests/test_forecast.py tests/test_pipeline.py -q
 ```
 
@@ -364,7 +425,7 @@ export AI_MODE=off
 | E09 | Last day of the old MoMo fee schedule, fee not booked | ORD-01193 | FEE_NOT_ACCRUED, 0, 2 people | test_rules_fees_books |
 | E10 | International card route, fee matches | ORD-00049 | NONE, 0 | test_contracts, test_forecast |
 | E11 | Card route cannot be determined | ORD-00223 | FEE_OVERCHARGE, +20,000, 1 person, needs review | test_rules_fees_books |
-| E12 | Fee difference sensitive to card route | ORD-01267 | FEE_OVERCHARGE, +33,128, 1 person | test_rules_fees_books |
+| E12 | Fee difference sensitive to card route | ORD-01267 | FEE_OVERCHARGE, +33,128, 1 person, needs review | test_rules_fees_books |
 | E13 | COD payout on the cut-off date | ORD-02181 | IN_TRANSIT, 0 | test_pipeline |
 | E14 | COD over 1 million still within the deadline | ORD-02190 | IN_TRANSIT, 0 | test_pipeline |
 | E15 | COD grace over a weekend | ORD-02197 | IN_TRANSIT, 0 | test_pipeline |
@@ -378,7 +439,7 @@ export AI_MODE=off
 | E23 | OMS reports paid but there is no real transaction | ORD-00010 | FALSE_PAYMENT_SUCCESS, +139,000, 1 + 2 people | test_rules_payment |
 | E24 | Chargeback after a successful payout (tentative) | ORD-01219 | CHARGEBACK, +339,000, 1 + 2 people | test_rules_bank_cash_mkt |
 | E25 | Strip whitespace from order ID when linking | ORD-00072 | NONE, 0 | test_rules_payment |
-| E26 | Cash drawer shortage assigned to the day's largest cash order | ORD-00104 | CASH_DRAWER_SHORT, +50,000, 1 + 2 people | test_rules_bank_cash_mkt |
+| E26 | Cash drawer shortage assigned to the day's largest cash order (organisers' reporting convention) | ORD-00104 | CASH_DRAWER_SHORT, +50,000, 1 + 2 people | test_rules_bank_cash_mkt |
 | E27 | Payout netted for a penalty despite on-time delivery | ORD-00270 | PAYOUT_NETTING, +15,000, 1 person | test_rules_bank_cash_mkt |
 | E28 | MoMo books the old fee after the schedule change date | ORD-01247 | STALE_FEE_SCHEDULE, 0, 2 people | test_rules_fees_books |
 
@@ -386,23 +447,27 @@ export AI_MODE=off
 
 ### 7.5 AI
 
-AI checks without a key: `pytest tests/test_guardrails.py tests/test_ai_client.py tests/test_investigator.py
+**What the AI adds.** The rules engine sets the code and every amount. Code checks G1–G9 reject any AI answer that changes them. Claude reads the masked evidence, explains the case in plain Vietnamese, writes questions for the approver and drafts the claim or refund text. On the 35 saved cases Claude sent 4 cases to a person. The engine had already flagged 2 of them (card with unclear route). In the other 2 (ORD-00408/00409 and ORD-02056/02057) Claude saw that the masked payer matched the order the shop system had linked, said the pack holds no gateway order reference, and asked the approver to check it. The engine had already used that reference (`provider_order_ref`, the trusted source in the organisers' rules), but our evidence pack leaves the field out. So we count these 2 as careful questions caused by a gap in our pack, not as errors found in the engine. Adding this reference, together with the order's own channel reference (`channel_order_ref`, also missing from the pack), is the first AI fix planned for Round 3. Claude also wrote 24 questions for approvers on 14 cases. Code and amount equal the engine in 35 of 35 cases with 0 guardrail breaches. Each case had only one candidate code, so this is a safety check (the AI did not change the engine's result), not a measure of accuracy.
+
+AI answers are saved for 35 of the 579 open cases (30 of 359 exceptions, 5 of 220 in transit), covering all 21 problem codes and 24 shops. Every other case shows the engine's result.
+
+**Checks without a key:** `pytest tests/test_guardrails.py tests/test_ai_client.py tests/test_investigator.py
 tests/test_evidence.py tests/test_masking.py -q` (mocks for refusal, timeout, `max_tokens`, broken JSON, PII leak,
 wrong merchant, mismatched amount, "already done" wording). `tests/test_export_prompt_doc.py` checks the SHA256 in
 `docs/PROMPT_ENGINEERING.md` against the real prompt files (English version:
 [`docs/en/PROMPT_ENGINEERING.md`](docs/en/PROMPT_ENGINEERING.md)). The 14-case eval set (4 demo cases, 4 edge cases,
 2 cases for each of the codes TRANSFER_UNMATCHED, ORDER_MAPPING_ERROR, FALSE_PAYMENT_SUCCESS) runs with
 `python -m mra.cli ai --cases eval --mode live`, then `python scripts/ai_eval.py` generates `docs/ai_eval.md`
-(main code agreement, amounts matching the rules, G4/G5/G9 violations, cost). Result with Claude Opus 5.5
-on 19/12/2026: 14/14 cases passed the guardrails, main code and amount matched 14/14, 0 G4/G5/G9 violations, 2 cases
-handed to a person, ~USD 1.21. The first run passed only 7/14: G3 mistook an account number for an amount
+(whether the main code and amounts equal the engine's, G4/G5/G9 violations, cost). Result with Claude Opus 5.5
+on 19/12/2026: 14/14 cases passed the guardrails with the engine's main code and amount unchanged, 0 G4/G5/G9 violations,
+2 cases handed to a person, ~USD 1.21. The first run passed only 7/14: G3 mistook an account number for an amount
 ("Nợ 112 922.807 đ" (Dr 112 VND 922,807)) and the prompt did not yet forbid "thất thoát" (leakage) in negative sentences, "khách đã chuyển" (the customer has transferred),
 or amounts taken from `records`. The G3 regex and the prompt were fixed and the same 14 cases re-run, so 14/14 is on
 the very set used to fix the prompt.
 
-**Independent check (holdout):** the machine picks one case per root code that was never used to fix the prompt (21 cases, 14 codes
+**Holdout set:** the code picks one case per problem code that was never used to fix the prompt (21 cases, 14 codes
 not in the eval set), run once with the locked prompt: `python -m mra.cli ai --cases holdout --mode live`
-then `python scripts/ai_eval.py --cases holdout`. Result: 21/21 main code matched, 21/21 amounts matched, 0
+then `python scripts/ai_eval.py --cases holdout`. Result: the engine's main code and amount unchanged in all 21 cases, 0
 G1–G9 violations, 2 cases handed to a person (card with unclear route, wrongly linked order pair), USD 1.84. Details and
 limitations: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md) (Vietnamese), [`docs/ai_eval.md`](docs/ai_eval.md) (Vietnamese).
 
@@ -410,14 +475,15 @@ limitations: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md) (Vietnamese), 
 (`evidence_requests`). If the shop has new records in that layer, the system builds a round-2 pack only from the data
 of that same shop and makes exactly one more call; with no new records there is no call (no extra cost).
 The detail page states clearly that the conclusion came from round 2. On the supplied dataset the first pack already holds
-every relevant record of each exception case, so round 2 is never triggered there; it is covered by tests only.
+every relevant record of each exception case. In 3 of the 35 saved cases Claude asked for more evidence, the app found no
+new record, so no second call ran; round 2 is covered by tests only.
 
 **AI summary for the shop owner:** a dedicated prompt `owner_summary_v3.md` (version `owner-v3`); the input is only the already
 computed aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount must
 appear in the input and be written in full, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
 lost, S5 order IDs must belong to the shop's task list, S6 no number of approvers stated (each proposal has its own
 number, shown by the app on each proposal). If it fails, it is not saved; the UI uses a pre-written template
-and shows "Lộc soạn theo mẫu" (Lộc wrote this from a template) rather than calling it AI.
+and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's cat mascot) rather than calling it AI.
 
 ## 8. Assumptions and limitations
 
@@ -428,8 +494,9 @@ and shows "Lộc soạn theo mẫu" (Lộc wrote this from a template) rather th
 - **Fixed cut-off date** at end of 02/12/2026; sandbox calendar Mon–Fri, holiday 02/09/2026.
 - **Provisional rules** (recorded in `docs/DECISIONS.md`, `docs/HANDOVER.md` §6, both Vietnamese):
   - wrongly linked order pair (ORDER_MAPPING_ERROR): one case for the whole pair, exposure on order A (E17, E21, E22);
-  - the 7-day chargeback response deadline is an assumption with no source yet (E24);
-  - card with unknown route: FEE_OVERCHARGE on the domestic route, flagged for human review;
+  - the 7-day chargeback response deadline is an assumption; VPBank's own deadline is not confirmed (E24);
+  - card with unknown route: FEE_OVERCHARGE on the domestic route, contractual net left blank as in the practice set,
+    flagged for human review (4 orders);
   - FALSE_PAYMENT_SUCCESS also includes the 5 orders that only have a `failed` payment;
   - VAT split rounds down to match the dataset's books.
 - **Verified revenue** includes only end-to-end matched orders (NONE), not capital contributions, deposit interest, or money
@@ -445,22 +512,32 @@ and shows "Lộc soạn theo mẫu" (Lộc wrote this from a template) rather th
 - **Orders paid in parts:** not fully supported. The contract fee is computed from the first payment only, so an order
   settled in two or more parts can stay UNCLASSIFIED. If the payments exceed the amount due, every payment after the first
   is treated as surplus. Check such orders by hand. The supplied dataset has no order paid in several successful parts.
-- **Signals for the bank:** computed from the classified bank statement and the engine's cases; owner top-ups and
-  money of unknown source are only items for the shop owner to explain, not conclusions. Shared only with consent.
+- **Signals for the bank:** computed from the classified bank statement and the engine's cases. The card is for the
+  shop's side only (shop owner or accountant); the bank RM screen does not show it. Owner top-ups are a source-of-funds signal; this is not an AML alert or a suspicion. Money of unknown source is
+  an item for the shop owner to explain, not a conclusion. The package a bank receives with the owner's consent holds only
+  the verified order count and the verified net amount (total and by month), with the shop ID, date, purpose, definition,
+  consent ID and audit ID. It contains none of these signals.
+- **Known wording errors in the app:** the card says the bank sees these signals after consent, the Report page labels owner top-ups 'Cảnh báo AML' (AML warning), and the advice from Lộc on the Overview page uses the same words. It is a classification, not an AML alert. All three texts will be corrected in the next round, and before any pilot, because a bank must not signal an AML review to a customer. The gateway card on the channels page also quotes the fee of the whole WEB channel, not of the gateway alone (figures in 7.3).
+- **Known AI wording error:** in the saved AI text for ORD-00373, the summary says all the tasks wait for two approvers. The correct numbers are the ones on each proposal: refund 1, books entry 2, fee claim 1. Guardrail G6 checks the number field and only blocks a number that is too low, so it did not catch the sentence. The number that applies always comes from the rules.
 - **AI:** `ai_cache/` holds results that passed the guardrails for 14 eval cases (including the 4 demo cases), 21 holdout cases and
   summaries for the 3 demo shops. Other cases in
   `AI_MODE=cache` show "Chưa có phân tích AI" (No AI analysis yet) with the rule evidence and proposals. With
   `AI_MODE=live` the app shows only cases already run live on that machine, so use `cache` for the demo. Changing the prompt or
   schema makes the old cache no longer match: re-run `python -m mra.cli ai --cases eval --mode live`.
-  The 35-case eval is still a small sample (1–3 cases per root code), see `docs/ai_eval.md`, section "Kết luận và giới hạn" (Conclusions and limitations).
+  The 35-case eval is still a small sample (1 to 5 cases per problem code; 14 of the 21 codes have only one), see
+  `docs/ai_eval.md` (Vietnamese), section "Kết luận và giới hạn" (Conclusions and limitations).
+- **Data sent to the AI provider:** AI in live mode sends a masked, one-shop evidence pack to a provider outside Vietnam; the
+  MVP holds simulated data only (BRD §6.4).
 - **Channel suggestions:** transparent rules in `src/mra/recommend/channels.py`; the 20% COD threshold is a team
   assumption. VPBank fees and payout times come from dated public sources
-  (`docs/business/vpbank_services.md`), not from the sandbox contract fees.
+  (`docs/business/vpbank_services.md`, Vietnamese), not from the sandbox contract fees.
 - **Third-party resources:** Python libraries in `pyproject.toml` (pandas, Streamlit, pydantic,
   anthropic, PyYAML, python-dotenv, FastAPI, uvicorn; pytest, ruff, httpx for development); in `app/welcome/assets/`: Lucide
   icons (ISC), Be Vietnam Pro font (OFL), with licences in each folder. AI
   model: Claude (`claude-opus-5-5`) via the Anthropic API. VPBank fee schedule: dated public sources in
-  `docs/business/vpbank_services.md`. Financial figures: `docs/business/financial_model.md`.
+  `docs/business/vpbank_services.md`. Financial figures: `docs/en/financial_model.xlsx`
+  (figures in sheet `Results`, method in sheet `Notes`).
+  Video: the voice is an English AI voice (Kokoro 82M) generated on the team's computer; no online voice or subtitle service is used. Sound effects come from a Creative Commons Zero (CC0) library. Music: 'Fluxxwave' by Clovis Reyes, chosen by the team leader. The team has not bought a licence for it, so the video is for the judges only and must not be published. The quiet jazz under the demo was composed by the team and played with the instruments built into macOS. Fonts: Be Vietnam Pro (Open Font License).
 - **Technical limitations:** one machine, SQLite, Streamlit. The HTTP API (FastAPI) uses the `X-Merchant-Id` header
   as a simulated scope, with no real authentication yet: run it only locally. The
   2,400-order dataset runs in under 1 second on macOS, 2.7–4.7 seconds on Windows; not yet tried with large data.
@@ -474,3 +551,9 @@ git rev-parse "v1.0.0-round2^{commit}"
 ```
 
 The same hash is in `Vua Cỏ Lau_Source Code.txt` in the submission package.
+
+How to read the video: Claude Opus 5.5 wrote the AI texts before the recording and the app reads them from `ai_cache/`; no screen calls Claude. "Rules and AI agree" means the AI kept the rule's code; it had one candidate code, so this is not an independent check. "Misses none" means every one of the 2,400 orders got a result; the rules engine flags 4 cases for human review (card with unclear route). These are not the same 4 cases that Claude sent to a person in 7.5; 2 are in both lists.
+
+The app in the video and in the screenshots was recorded on commit 1045c13. Later commits change documents only; `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` prints nothing.
+
+The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change.

@@ -50,6 +50,6 @@ Lợi ích gồm tiền công đối soát tiết kiệm được (khoảng 84% 
 2. **OpEx 3,9 tỷ đ/năm** (trung bình 3 năm): `Results!E9`
 3. **252 FTE tương đương** tiết kiệm ở năm 3: `Results!E13`
 4. **NPV 50,6 tỷ đ** (12%, 3 năm): `Results!E20`
-5. **ROI 3 năm 461%**: `Results!E21`
+5. **ROI 3 năm 461%** theo chi phí AI kế hoạch: `Results!E21`. Tiêu đề slide 9 dùng 376% theo chi phí AI đo được (BRD §7.2)
 
 Kiểm tra: đã tính lại công thức bằng thư viện `formulas` (Python) và ghi giá trị vào file. Kết quả khớp với một phép tính Python độc lập. Không có lỗi `#REF!`, `#DIV/0!`, `#VALUE!` hay `#NAME?` trong 409 công thức. File bật `fullCalcOnLoad`, nên Excel tính lại khi mở.

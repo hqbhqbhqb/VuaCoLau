@@ -1,18 +1,18 @@
 # Prompt Engineering Document
 
-> English translation of `docs/PROMPT_ENGINEERING.md`, which is generated automatically by `make export-prompts` (`tools/export_prompt_doc.py`). When the prompts change, regenerate the Vietnamese file and update this translation.
+> The prompt texts, SHA256 values, parameters, schemas and regexes are generated from the code by `tools/export_prompt_doc.py`; the English text is a hand translation of `docs/PROMPT_ENGINEERING.md`. Both files also hold notes written by hand (mainly sections 1, 2, 5, 7, 8 and 9). When the prompts change, run the tool with `--out` to a new file and copy the changed blocks, so that these notes are kept.
 
-- Submitted version: tag `v1.0.0-round2`; the full commit hash is in the submitted file `Vua Cỏ Lau_Source Code.txt`. Check the prompt files against the SHA256 values in section 3.
+- Submitted version: tag `v1.0.0-round2`; the full commit hash is in the submitted file `Vua Cỏ Lau_Source Code.txt`. The app in the video and in the screenshots was recorded on commit 1045c13. Later commits change documents only; `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` prints nothing. Check the prompt files against the SHA256 values in section 3.
 - Case investigation: prompt version `v1`, schema version `v1`
 - Owner summary: prompt version `owner-v3`, schema version `v1`
 
 ## 1. Role of the AI
 
-The deterministic engine computes money, dates, candidate codes, exposure and the number of approvers. Claude only reads the PII-masked evidence pack of one case, explains it, ranks the candidates and drafts proposals. Every proposal waits for a named approver; the system does not execute anything. Original design: `docs/AI_DESIGN.md` (Vietnamese); this document describes the version that was built.
+The deterministic engine computes money, dates, candidate codes, exposure and the number of approvers. Claude only reads the evidence pack of one case, with personal data (PII) masked. It explains the evidence, writes questions for the approver and drafts proposals; the engine supplies the candidate codes (one per case in all 35 saved cases). Every proposal waits for a named approver; the system does not execute anything. Two drafts are shown: the proposal that people approve carries the engine's template draft, with the engine's amount and recipient, and Claude's draft appears apart from it as "Nháp gợi ý từ AI" (suggested draft from AI). Approving a proposal does not approve or send Claude's text. Original design: `docs/AI_DESIGN.md` (Vietnamese); this document describes the version that was built.
 
 Flow: `evidence.build_pack` → `client.investigate` (according to `AI_MODE`) → `guardrails.check` → stored in `ai_results` and `ai_cache/` → `api.ai_analysis` for the UI.
 
-**Second evidence round.** In round 1 the AI may ask for at most 2 missing evidence layers (`evidence_requests`). The app builds a second pack with those layers, only from the same merchant's data, with at most 50 records. If that pack has new records, the app makes exactly one more Claude call with the same prompt, parameters and guardrails; with no new records there is no call. There is no third round. If round 2 gives no usable result, the round 1 result is kept. Code: `investigator._round_two`, `investigator.run_case`.
+**Second evidence round.** In round 1 the AI may ask for at most 2 missing evidence layers (`evidence_requests`). The app builds a second pack with those layers, only from the same merchant's data, with at most 50 records. If that pack has new records, the live CLI run (`python -m mra.cli ai --mode live`) makes exactly one more Claude call with the same prompt, parameters and guardrails; with no new records there is no call. There is no third round. If round 2 gives no usable result, the round 1 result is kept. In the 35 saved cases this second call never ran. Code: `investigator._round_two`, `investigator.run_case`.
 
 A second, separate Claude call writes the summary for the shop owner: see section 10.
 
@@ -28,7 +28,9 @@ A second, separate Claude call writes the summary for the shop owner: see sectio
 | Server-side fallback model | on (beta `server-side-fallback-2026-07-01`) |
 | Estimated price (USD / 1 million tokens) | input 4, output 20, cache_write 5, cache_read 0.2 |
 
-No `temperature`, `top_p`, `top_k`, `thinking` or forced `tool_choice` is passed: the model returns a 400 error for these parameters and always uses adaptive reasoning.
+Price checked on 23/12/2026 on the public Claude models page (platform.claude.com/docs/en/models/overview): Claude Opus 5.5 costs USD 4 per million input tokens and USD 20 per million output tokens.
+
+The code sends no `thinking` field: this model always uses adaptive reasoning, and `effort` sets how much it reasons. The code also sends no `temperature`, `top_p` or `top_k`, because the model returns a 400 error for values other than the default, and no forced `tool_choice`, because `output_format` already fixes the shape of the answer.
 
 Parameters sent (`request_options()`):
 
@@ -69,6 +71,8 @@ Cache fingerprint of the case investigation (`CacheIdentity`; cache key = SHA256
 Messages sent to the model for a case investigation: the system prompt, then each few-shot example as a user/assistant pair (normalised JSON), and finally the case's evidence pack.
 
 The recheck date 04/12/2026 in example SAMPLE-02 is only an illustration; the engine sets the recheck on the next business day after the grace deadline (a deadline of 07/12/2026 means a recheck on 08/12/2026).
+
+Known limit of the examples: all three show clear cases (claim, books correction, wait). None shows `human_review`, customer money or an evidence request; those behaviours come from the written rules. In the evaluation Claude still used `human_review` on 4 cases and asked for evidence on 3.
 
 ### `examples_v1.json`
 
@@ -364,7 +368,7 @@ The recheck date 04/12/2026 in example SAMPLE-02 is only an illustration; the en
 ]
 ````
 
-English translation (for reviewers; the app sends the Vietnamese text above). Only the Vietnamese string values are translated; every other field is identical to the block above.
+English translation (for reviewers; the model receives the Vietnamese text above). Only the Vietnamese string values are translated; every other field is identical to the block above.
 
 - SAMPLE-08
   - `reasoning_steps[0].text_vi`: "The waybill confirms cash was collected on delivery; the reconciliation result has not recorded any payment to the shop after the deadline."
@@ -409,7 +413,7 @@ Trả một đối tượng `InvestigationResult` đúng schema.
 6. Viết `owner_summary_vi` bằng 2–3 câu tiếng Việt cho chủ shop: tiền đang ở đâu, việc gì nên làm hoặc khi nào kiểm lại. Dùng từ thông thường và nhắc bước duyệt khi phù hợp.
 ````
 
-English translation (for reviewers; the app sends the Vietnamese text above):
+English translation (for reviewers; the model receives the Vietnamese text above):
 
 ````markdown
 # Revenue reconciliation assistant
@@ -462,7 +466,7 @@ Quy tắc:
 9. Viết ngày dạng `02/12/2026`, không viết dạng `2026-12-02`.
 ````
 
-English translation (for reviewers; the app sends the Vietnamese text above):
+English translation (for reviewers; the model receives the Vietnamese text above):
 
 ````markdown
 You are a revenue reconciliation assistant for small shop owners in Vietnam. The input is a JSON of figures for exactly one shop at the cut-off date `as_of`, already computed by the reconciliation system. You do not recompute and do not add numbers.
@@ -514,6 +518,10 @@ Fields included in the pack by record type (all other fields are dropped):
 | `contract` | rail_code, provider_code, method_code, effective_from, effective_to, percent_bps, fixed_fee_vnd, commission_bps, payment_fee_bps, withholding_bps, sla_business_days, cutoff_hour |
 | `cash_drawer` | business_date, expected_cash_vnd, counted_cash_vnd, variance_vnd |
 
+**Known gap.** `provider_order_ref` is not in the payment fields and `channel_order_ref` is not in the order fields, so the AI cannot confirm an ORDER_MAPPING_ERROR by itself and asks the approver instead (section 9).
+
+**Prompt injection.** The pack is a list of allowed fields. Bank memos, ticket notes, addresses and other free text are never sent, and buyer and payer names become tokens, so text typed by a customer does not reach the model through these fields. The prompt also tells Claude to treat record content as data, and G1–G9 check the answer. We have not run a live injection test.
+
 ## 5. Personal data masking (`src/mra/governance/masking.py`)
 
 Mask personal data (PII) before data leaves the engine.
@@ -553,6 +561,8 @@ With real data, always build the masker from the master data:
 - Free-text columns scanned for names: description, failure_reason, latest_note, memo, note, notes, reason_text, rule_vi, symptom
 - Generic counterparty labels: appear at ≥ 3 merchants.
 - The directory of original names (`directory_for`) stays on the machine only, for leak detection (G5), and is not sent to the model.
+
+**Data sent to the AI provider.** The MVP uses only the competition's simulated data. In live mode the app (only its command line, never the screens) sends one case at a time: a masked evidence pack of one shop (buyer and payer names replaced by tokens, phone and account numbers partly hidden, no e-mail field) to Claude, a provider outside Vietnam. Cache mode and off mode send nothing. We treat masked records as personal data. Before any real customer data is sent, VPBank Legal must approve the cross-border impact assessment file (Law 91/2025 Article 20; Decree 356/2025 Article 18 allows 60 days after the first transfer, our rule is stricter) [Assumption]. The owner summary call (section 10) sends only the figures of one shop listed in that section, with no customer names and no raw data rows.
 
 ## 6. Output: `InvestigationResult` schema (`src/mra/ai/schemas.py`)
 
@@ -838,14 +848,17 @@ The guardrails take the AI result and the rule result separately; the engine's n
 | G8 | Result has the right schema shape (refusal, broken JSON, timeout, `max_tokens` → None) | Use the rule's template, the client writes the error to `ai_runs.error` |
 | G9 | IN_TRANSIT/NONE: action `wait`, the engine's recheck date, no words "mất" (lost)/"thất thoát" (leakage) (regex `_LOSS`), no proposal to claim, complain or refund (regex `_CLAIM`) | Replace the proposal with `wait`; `human_review` |
 
-Any violation → `status = human_review`. Only a lone G7 is still shown as an AI result (next to the rule's conclusion); any other violation → the UI shows the evidence and the rule's conclusion, with the label "chưa có phân tích AI" (no AI analysis yet).
+Any violation → `status = human_review`. What the user then sees depends on the violation:
+
+- **Any violation other than G7 alone:** the AI text is then not shown to the user and not saved to the cache; the engine's result stays. The page shows the evidence and the rule's conclusion, with the label "Chưa có phân tích AI" (No AI analysis yet).
+- **G7 alone** (a different `is_exception` or `loss_stage`, or another code from the candidate list): the AI result is still shown next to the rule's conclusion, with a warning that the two disagree; the rule's conclusion is the default. A code outside the candidate list also breaks G1, so it is blocked.
 
 Pre-written templates:
 
 - Needs review: "Đề nghị người phụ trách kiểm tra bằng chứng cùng kết quả đối soát."
 - Waiting for money: "Chờ đến mốc kiểm tra của hệ thống và kiểm tra lại tiền về."
 
-English translation (for reviewers; the app sends the Vietnamese text above):
+English translation (for reviewers; the app uses the Vietnamese text above):
 
 - Needs review: "Propose that the person in charge check the evidence together with the reconciliation result."
 - Waiting for money: "Wait until the system's check date and check again whether the money has arrived."
@@ -871,6 +884,8 @@ English gloss (for reviewers; the code matches the Vietnamese words above): `_EX
 | `cache` | Default for the demo and the judges. Reads `ai_cache/` only, no network calls |
 | `off` | No AI (tests, CI) |
 
+**How this could run in a pilot (proposal, not built).** After each data load the engine runs on every order. Only new or changed exception cases go to Claude in a batch, customer money first, with a cost limit per shop. If the limit is reached or the API is down, the engine result is shown without AI text, as today. At the measured USD 0.087 per case, all 359 exceptions in the dataset would cost about USD 31. The pack holds the cut-off date and the number of days overdue, so the cache key changes every day; this must be changed first, so that an unchanged case is not paid for twice.
+
 Demo cases that must have an AI result: ORD-00047, ORD-00373, ORD-02186, ORD-01319. Hard codes (`--cases hard`): CHARGEBACK, DUPLICATE_CAPTURE, FALSE_PAYMENT_SUCCESS, ORDER_MAPPING_ERROR, TRANSFER_UNMATCHED.
 
 When the AI does not give a usable result, the UI still shows the evidence and the engine's conclusion. Error codes:
@@ -891,7 +906,7 @@ When the AI does not give a usable result, the UI still shows the evidence and t
 | `not_run` | `AI_MODE=live` in the UI but the case has not been run in the batch |
 | `invalid_saved_result` | The saved result no longer matches the schema |
 
-Content edge cases: IN_TRANSIT/NONE may only be `wait` (G9). Insufficient grounds or several candidates (transfer without memo, card with unclear rail): the prompt requires keeping the rule's code and setting `human_review`. AI differs from the rule → both are shown, the rule is the default (G7).
+Content edge cases: IN_TRANSIT/NONE may only be `wait` (G9). Insufficient grounds or several candidates (transfer without memo, card with unclear rail): the prompt requires keeping the rule's code and setting `human_review`. AI differs from the rule on G7 alone → both are shown, the rule is the default (section 7).
 
 ## 9. Eval results
 
@@ -899,18 +914,26 @@ Measured on the case investigation call with real Claude responses; the engine i
 
 | Metric | Set used to fix the prompt (14 cases) | Independent holdout set (21 cases) |
 |---|---|---|
-| Primary code agrees with the rule | 100% (14/14) | 100% (21/21) |
-| Amount matches the rule | 100% (14/14) | 100% (21/21) |
+| Primary code equals the engine (safety check) | 100% (14/14) | 100% (21/21) |
+| Amount equals the engine (safety check) | 100% (14/14) | 100% (21/21) |
 | G4 already-executed wording | 0 | 0 |
 | G5 PII leaks | 0 | 0 |
 | G9 waiting cases called a loss | 0 | 0 |
 | Cases handed to a person (human_review) | 2 | 2 |
 | Tokens / estimated cost | 210,957 tokens · USD 1.2107 | 323,530 tokens · USD 1.8373 |
 
+**What the AI adds.** The rules engine sets the code and every amount. Code checks G1–G9 reject any AI answer that changes them. Claude reads the masked evidence, explains the case in plain Vietnamese, writes questions for the approver and drafts the claim or refund text. On the 35 saved cases Claude sent 4 cases to a person. The engine had already flagged 2 of them (card with unclear route). In the other 2 (ORD-00408/00409 and ORD-02056/02057) Claude saw that the masked payer matched the order the shop system had linked, said the pack holds no gateway order reference, and asked the approver to check it. The engine had already used that reference (`provider_order_ref`, the trusted source in the organisers' rules), but our evidence pack leaves the field out. So we count these 2 as careful questions caused by a gap in our pack, not as errors found in the engine. Adding this reference, together with the order's own channel reference (`channel_order_ref`, also missing from the pack), is the first AI fix planned for Round 3. Claude also wrote 24 questions for approvers on 14 cases. Code and amount equal the engine in 35 of 35 cases with 0 guardrail breaches. Each case had only one candidate code, so this is a safety check (the AI did not change the engine's result), not a measure of accuracy.
+
+AI answers are saved for 35 of the 579 open cases (30 of 359 exceptions, 5 of 220 in transit), covering all 21 problem codes and 24 shops. Every other case shows the engine's result.
+
 - Set used to fix the prompt: the first run passed the guardrails in only 7/14 cases. After fixing the G3 regex and the prompt, the same 14 cases were run again and reached 14/14.
-- Holdout set: one case per root cause code, never used to fix the prompt, run once with the locked prompt; 21/21 match, 0 G1–G9 violations.
+- Holdout set: one case per root cause code, never used to fix the prompt, run once with the locked prompt; 0 G1–G9 violations.
 - Cost: 35 cases cost about USD 3.05, or about USD 0.087 per case.
-- Limits: the sample is small and each case was run once; agreeing with the engine does not prove a case is right where the engine's rule is still provisional. The owner summary (section 10) is not part of this eval.
+- Limits: the sample is small (1 to 5 cases per problem code; 14 of the 21 codes have only one), and each saved answer comes from a single run.
+- One candidate code per case: the evaluation cannot show that the AI chooses well between codes. The evidence pack already contains the engine's code and amount (`rule_result`), and agreeing with the engine does not prove a case is right where the engine's rule is still provisional.
+- 3 of 35 cases asked for more evidence; the app found no new record, so the second round never ran in the evaluation.
+- Known wording error: on ORD-00373 the AI summary says all the tasks wait for two approvers. The correct numbers are refund 1, books entry 2, fee claim 1. G6 checks the number field, not the sentence, and only blocks a number that is too low. The page tells the user that the number on each proposal is the one that applies.
+- The owner summary (section 10) is not part of this eval.
 
 Case by case (Vietnamese): `docs/ai_eval.md`, `docs/ai_eval_holdout.md`.
 
@@ -986,4 +1009,4 @@ English gloss: `_PEOPLE` matches a number or "một" (one), "hai" (two), "ba" (t
 
 If the input still contains PII, nothing is sent to the model (`unsafe_input`). If any S check fails, or the model refuses, runs out of `max_tokens`, times out, breaks the schema or returns an API error, nothing is cached; the error and the cost are written to `ai_runs`.
 
-**Template fallback:** when there is no valid summary, or `AI_MODE=off`, `summary` returns `None` and the app shows pre-written sentences filled from the same figures, labelled "Lộc soạn theo mẫu từ số liệu hệ thống" (Lộc wrote this from a template using system figures). It is not presented as AI.
+**Template fallback:** when there is no valid summary, or `AI_MODE=off`, `summary` returns `None` and the app shows pre-written sentences filled from the same figures, labelled "Lộc soạn theo mẫu từ số liệu hệ thống" (written by Lộc, the app's cat mascot, from a template using system figures). It is not presented as AI.

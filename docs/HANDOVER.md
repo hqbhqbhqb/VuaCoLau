@@ -6,19 +6,18 @@
 ## 1. Trạng thái 1 dòng
 
 - **Engine:** đủ 22 mã nguyên nhân. `make pipeline` chạy 2.400 đơn trong dưới 1 giây: 0 đơn UNCLASSIFIED, 4 ca `needs_review`, 469 đề xuất (257 có đổi sổ).
-- **AI:** Claude `claude-opus-5-5` qua `src/mra/ai/`: gói bằng chứng đã che theo merchant, guardrail G1–G9, cache `ai_cache/` 38 file. Eval holdout 21 ca: 21/21 khớp mã chính và số tiền (`docs/ai_eval.md`).
+- **AI:** Claude `claude-opus-5-5` qua `src/mra/ai/`: gói bằng chứng đã che theo merchant, guardrail G1–G9, cache `ai_cache/` 38 file. Eval holdout 21 ca: mã chính và số tiền giữ nguyên theo engine ở cả 21 ca, 0 vi phạm guardrail; mỗi ca chỉ có một mã ứng viên nên đây là kiểm tra an toàn, không phải độ chính xác (`docs/ai_eval.md`).
 - **App:** Streamlit, trang chào chọn vai trò và cửa hàng, cùng 7 trang: Tổng quan, Việc cần xử lý, Chi tiết ca, Kênh thanh toán, Phê duyệt, Nhật ký hoạt động, Quyền chia sẻ. Có thêm server FastAPI (`make api`).
-- **Kiểm thử:** 602 test. QA-10 đạt 16/16. QA-11 hồi quy từ clone sạch tại rc1 đạt.
+- **Kiểm thử:** 602 test. QA-10 lượt đầu 15/16, mục 02 đạt khi kiểm lại. QA-11 hồi quy từ clone sạch tại rc1 đạt, luồng bấm 16/16 (trước khi đổi giao diện ngày 21–22/12).
 
 ## 2. Chạy từ đầu (máy trống)
 
 Cần:
 
-- Python 3.11 trở lên, GNU make, bash, git. Trên Windows dùng Git Bash hoặc WSL.
+- Python 3.11 trở lên, GNU make, bash, git. Trên Windows dùng WSL, hoặc chạy lệnh Python trong `Makefile` bằng PowerShell sau khi đặt `$env:PYTHONUTF8 = '1'`.
 - Không cần API key. Mọi lệnh dưới đây chạy với `AI_MODE=off` hoặc `cache`, không gọi mạng.
   Chỉ `make ai-ping` và `AI_MODE=live` cần khóa (README, mục Khóa Claude API).
-  Khóa của nhóm do Đức Anh giữ; `make ai-ping` đã chạy được với khóa này ngày 13/12/2026.
-  Cần khóa thì xin Đức Anh qua tin nhắn riêng rồi lưu vào `.env`.
+  Dùng khóa Claude của chính bạn, lưu trong `.env` (không commit).
 
 ```bash
 git clone https://github.com/hqbhqbhqb/VuaCoLau.git
@@ -77,32 +76,25 @@ Ghi chú:
 
 ## 3. Nhánh và PR đang mở
 
-| Nhánh | PR | Trạng thái | Việc còn lại |
-|---|---|---|---|
-| `task/BA-QA09-xac-nhan-ca-bien` | [#87](https://github.com/hqbhqbhqb/VuaCoLau/pull/87) BA-QA09 | Đã merge 20/12 | Không |
+Không còn PR mở tại bản nộp.
 
-Các PR QA #1, #3, #5, #8 ở bản 13/12 đã merge. Các nhánh `task/*`, `qa/*`, `feat/*`, `docs/*` đã merge thì xóa được.
-
-## 4. Việc còn lại đến khi nộp
+## 4. Điểm còn mở tại bản nộp
 
 | Việc | Người | Bước tiếp theo | File |
 |---|---|---|---|
 | Bỏ cờ `tentative` của E17, E21, E22, E24 | Hiếu | #87 đã merge 20/12; bỏ cờ nếu đồng ý kết luận của BA | `tests/oracle/edge_cases.yaml` |
-| Đóng lỗi M4-01 (thiếu cache AI 4 ca demo) | Duy | Không còn tái hiện tại `003adea`; xác nhận đóng | `docs/qa/QA-10-bugs.md` |
 | Duyệt ADR-005…008 (quy tắc tạm của engine) | Duy, Bảo | Duyệt hoặc đảo ngược theo dòng "Đảo ngược" của từng ADR | `docs/DECISIONS.md` |
-| Tag dự thi `v1.0.0-round2`, nghiệm thu ZIP 22/12, Go/No-Go 23/12 12:00, nộp trước 15:00 ngày 23/12 (GMT+7) | Bảo nộp | README §9 đã ghi tên tag; ghi hash của tag vào `Vua Cỏ Lau_Source Code.txt` | `docs/SCOPE_FREEZE.md`, `README.md`, `docs/video_script.md` |
-| Q&A còn chờ BTC: Q04 (ORDER_MAPPING_ERROR), Q11 (hạn chargeback) | Bảo | BTC trả lời khác thì đảo ngược ADR-005, ADR-007 | `docs/business/qa_questions.md` |
+| Q&A đã gửi BTC ngày 13/12, chưa có trả lời: Q01, Q02, Q03, Q13, Q14. Q04 và Q11 nằm ngoài đợt gửi này, dùng mặc định của đội | Bảo | BTC trả lời khác mặc định thì đảo ngược ADR liên quan | `docs/business/qa_questions.md` |
 
 ## 5. Bug đã biết
 
-| Mô tả | Cách tái hiện | Mức (P0/P1/P2) | Gợi ý sửa |
-|---|---|---|---|
-| M4-01: thiếu cache AI của bốn ca demo | Không còn tái hiện tại `003adea` (QA-10 kiểm lại) | P1, chờ đóng | Duy xác nhận đóng; `make check-cache` phải báo 0 lỗi |
+Không còn lỗi P0 hoặc P1 nào tái hiện được.
 
 Giới hạn còn lại (chi tiết ở README §8): so báo có với net settlement chỉ chạy cho đơn không có dấu hiệu lệch khác; chưa hỗ trợ đầy đủ đơn trả làm nhiều lần; lượt 2 của AI chưa chạy lần nào trên bộ dữ liệu được cấp, chỉ có test.
 
 Đã đóng từ bản 13/12:
 
+- M4-01 (thiếu cache AI bốn ca demo): hết từ #69; kiểm lại tại `003adea` đọc đủ 4/4 ca, 38 file cache, 0 lỗi (`docs/qa/QA-10-bugs.md`).
 - E26 (ORD-00104, tiền mặt): oracle và engine đã khớp, đóng ở QA-09 (#68).
 - FALSE_PAYMENT_SUCCESS 15 đơn: QA-07 đếm độc lập ra 10 + 5 (#40). Quy tắc giữ ở ADR-005.
 - 4 lỗi I001 thứ tự import: `make lint` đã sạch.
@@ -134,7 +126,6 @@ Giả định của phần mở rộng (theo dõi sau duyệt, cảnh báo charg
 
 - Engine, pipeline, duyệt và audit: Đức Anh (GitHub VuHuyDucAnh). Ghi câu hỏi vào PR hoặc issue.
 - AI (prompt, cache, eval): Duy. Oracle và kiểm thử: Hiếu. Nghiệp vụ: Minh. Phạm vi, tag và nộp bài: Bảo.
-- Khóa Claude: Đức Anh giữ; Bảo phụ trách hạn mức chi.
 - Bước nào ở mục 2 không chạy được: mở issue, ghi lệnh, commit và kết quả thật.
 
 ## Phụ lục — tìm code ở đâu

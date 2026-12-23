@@ -14,15 +14,17 @@ sequenceDiagram
         CLI->>AI: run_case(order, MCH)
         Note over AI: build_pack(): this shop only,<br/>max 40 records, PII masked
         AI->>LLM: Call 1: system prompt, examples,<br/>masked pack, answer schema
-        alt Valid answer
+        alt Valid answer, guardrails G1 to G9 passed (G7 alone is accepted)
             LLM-->>AI: InvestigationResult (JSON)
-            Note over AI: Check guardrails G1 to G9
-            AI->>C: Save the answer only if it passes
+            AI->>C: Save the answer
+        else Valid answer, guardrails G1 to G9 failed
+            LLM-->>AI: InvestigationResult (JSON)
+            Note over AI: Answer rejected, engine result kept,<br/>status human_review
         else Refusal, max_tokens, timeout, API error or broken JSON
             Note over AI: Use the rule template, status human_review
         end
         AI->>ST: ai_runs (tokens, cost, error) and ai_results
-        opt Answer 1 asks for more evidence (max 2 layers) and the shop has new records
+        opt Answer 1 asks for more evidence (max 2 layers) and the shop has new records (tests only, never triggered in the 35 saved cases)
             Note over AI: build_pack() again with the<br/>requested layers, max 50 records
             AI->>LLM: Call 2, the last one: same prompt, larger pack
             LLM-->>AI: InvestigationResult (JSON)

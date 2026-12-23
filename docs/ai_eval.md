@@ -41,21 +41,26 @@ Cách đọc: guardrail đã sửa mọi kết quả vi phạm về số của e
   AI làm tốt trên ca lạ.
 - **Bộ kiểm độc lập 21 ca** ([`ai_eval_holdout.md`](ai_eval_holdout.md)): máy tự chọn mỗi mã gốc một ca
   chưa từng dùng để sửa prompt (`select_cases("holdout")`), chạy một lần với prompt đã khóa hash. Kết
-  quả 21/21 khớp mã chính, 21/21 khớp số tiền, 0 vi phạm guardrail nào (G1–G9), trong đó 14 mã gốc
-  không có trong bộ eval. Đây là số đội dùng khi nói AI dùng được trên ca lạ.
-- **4/35 ca AI tự chuyển người xem**, và cả 4 đều là chỗ đội đã ghi là quy tắc tạm: thẻ chưa rõ tuyến
-  nội địa hay quốc tế (ORD-01267, ORD-02156) và cặp đơn gắn nhầm mã (ORD-00408, ORD-02056). AI nêu đúng
-  câu cần người trả lời (ví dụ "thẻ nội địa hay thẻ quốc tế?") thay vì đoán.
+  quả: 0 vi phạm guardrail nào (G1–G9), mã chính và số tiền trùng engine ở cả 21 ca, trong đó 14 mã gốc
+  không có trong bộ eval.
+- **Cách hiểu tỉ lệ trùng:** Mỗi ca chỉ có một mã ứng viên, nên tỉ lệ trùng 35/35 là kiểm tra an toàn,
+  không phải độ chính xác.
+- **4/35 ca AI tự chuyển người xem**; engine chỉ bật cờ `needs_review` ở 2 trong 4 ca đó (ORD-01267,
+  ORD-02156). Ở hai ca còn lại (cặp ORD-00408/00409 và ORD-02056/02057), AI thấy tên người trả (đã che) khớp với
+  đơn mà hệ thống bán hàng đã gắn và nhờ người kiểm tra, vì gói bằng chứng thiếu mã tham chiếu đơn của cổng
+  (`provider_order_ref`). Engine đã dùng mã này, nên đội coi đây là câu hỏi cẩn thận do gói bằng chứng thiếu
+  dữ liệu, không phải lỗi tìm thấy ở engine. AI nêu câu cần người trả lời (ví dụ "thẻ nội địa hay thẻ quốc tế?") thay vì đoán.
 - **Chi phí:** 35 ca ≈ 3,05 USD với Claude Opus 5.5, khoảng 0,087 USD một ca. App chỉ đọc cache, không
   gọi AI khi người dùng mở trang.
 
 **Giới hạn**
 
-1. Mẫu nhỏ: 35 trên 579 ca (gồm 220 ca tiền đang về), mỗi mã gốc chỉ 1–3 ca. Một ca sai trong 21 ca
-   đã kéo tỷ lệ xuống khoảng 5 điểm.
+1. Mẫu nhỏ: 35 trên 579 ca (gồm 220 ca tiền đang về), mỗi mã lỗi 1 đến 5 ca; 14 trong 21 mã chỉ
+   có một ca. Một ca sai trong 21 ca đã kéo tỷ lệ xuống khoảng 5 điểm.
 2. "Khớp với engine" chưa phải "đúng": engine là chuẩn tham chiếu, được khóa bằng oracle 4 ca demo và
-   28 ca biên. Nếu một quy tắc tạm sai thì AI khớp cũng sai theo. Vì vậy AI không được đổi số, và ca
-   dùng quy tắc tạm luôn có cờ cần người xem.
+   28 ca biên. Nếu một quy tắc tạm sai thì AI khớp cũng sai theo. Vì vậy AI không được đổi số, và
+   mọi đề xuất vẫn chờ người duyệt; chỉ 4 ca thẻ không rõ tuyến có cờ `needs_review`, 8 cặp đơn gắn nhầm
+   thì không.
 3. Mỗi ca chạy một lần; chưa đo kết quả có giữ nguyên khi chạy lại cùng ca nhiều lần không.
 4. Dữ liệu giả lập của BTC sạch và ít thông tin cá nhân. Với dữ liệu thật (nội dung chuyển khoản gõ tự
    do, ảnh chứng từ) cần chạy lại eval.

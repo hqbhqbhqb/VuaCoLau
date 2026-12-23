@@ -16,6 +16,7 @@ sequenceDiagram
     API->>ENG: merchant_cases(MCH)
     Note over ENG: Nối bản ghi của từng đơn.<br/>Tính net và ngày tiền về (Phụ lục A).<br/>Áp luật, chọn mã chính, soạn đề xuất
     ENG-->>API: Ca: mã chính, exposure,<br/>owner, ưu tiên, đề xuất
-    API-->>UI: 4 ô tiền, KPI, hàng đợi ngoại lệ
+    API-->>UI: 4 ô ở Tổng quan, KPI, hàng đợi ngoại lệ
+    UI->>API: owner_summary(MCH): đọc tóm tắt AI đã lưu, không gọi Claude.<br/>Chưa có bản lưu thì app ẩn nút AI tóm tắt
     UI-->>U: Hàng đợi, tiền của khách (P1) trước.<br/>Tiền đang về không bị coi là mất
     Note over API,SRC: make pipeline chạy cùng engine này trên đủ 2.400 đơn<br/>và ghi reports/run_summary.json

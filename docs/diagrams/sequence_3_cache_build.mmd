@@ -14,15 +14,17 @@ sequenceDiagram
         CLI->>AI: run_case(order, MCH)
         Note over AI: build_pack(): chỉ shop này,<br/>tối đa 40 bản ghi, đã che PII
         AI->>LLM: Lượt 1: system prompt, ví dụ,<br/>gói đã che, schema trả lời
-        alt Trả lời hợp lệ
+        alt Trả lời hợp lệ, đạt guardrail G1 đến G9 (chỉ vướng G7 vẫn nhận)
             LLM-->>AI: InvestigationResult (JSON)
-            Note over AI: Kiểm guardrail G1 đến G9
-            AI->>C: Chỉ lưu khi đạt
+            AI->>C: Lưu câu trả lời
+        else Trả lời hợp lệ, không đạt guardrail G1 đến G9
+            LLM-->>AI: InvestigationResult (JSON)
+            Note over AI: Loại câu trả lời, giữ kết quả engine,<br/>status human_review
         else Từ chối, max_tokens, timeout, lỗi API hoặc JSON hỏng
             Note over AI: Dùng mẫu của luật, status human_review
         end
         AI->>ST: ai_runs (token, chi phí, lỗi) và ai_results
-        opt Câu trả lời 1 xin thêm bằng chứng (tối đa 2 lớp) và shop có bản ghi mới
+        opt Câu trả lời 1 xin thêm bằng chứng (tối đa 2 lớp) và shop có bản ghi mới (chỉ có trong test, chưa xảy ra ở 35 ca đã lưu)
             Note over AI: build_pack() lần nữa với<br/>lớp được xin, tối đa 50 bản ghi
             AI->>LLM: Lượt 2, lượt cuối: cùng prompt, gói lớn hơn
             LLM-->>AI: InvestigationResult (JSON)
