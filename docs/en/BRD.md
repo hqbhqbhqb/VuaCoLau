@@ -157,7 +157,7 @@ The AI lane has only "read" and "propose" arrows. "Execute" arrows start only fr
 Read-only data → forecast → evaluate (22 codes, 1 primary code/order) → recommend
  → evidence.build_pack (only records of the session's merchant, PII masked)
  → AI (AI_MODE live | cache | off) → guardrails G1–G9
- → UI: engine conclusion and AI explanation side by side
+ → UI: engine conclusion and AI explanation on the same page
  → step-1 approval (owning team) → [> VND 1,000,000 or books edited] step-2 approval
  → ready_manual + audit row → a person executes outside the system
 ```
@@ -184,7 +184,7 @@ AI error or blocked → the engine's result is shown with the note "Chưa có ph
 | BR-08 | Audit links findings and actions to source records and approvers | Must | P5 | Done: "Chi tiết ca" (Case detail) screen + "Nhật ký hoạt động" (Activity log) screen `6_Audit.py` (#54) |
 | BR-09 | Record the shop owner's consent before verified revenue is used | Must | P6 | Done: API, RM screen, "Quyền chia sẻ" (Sharing permissions) screen `7_Dong_y.py` for the shop owner (#54) |
 | BR-10 | Mask PII in prompts, logs, cache, video; isolate by merchant | Must | P6 | Done |
-| BR-11 | Channel suggestions: add, keep or switch, with the reason from the shop's own orders and a VPBank option on every card except marketplaces. The app never proposes to drop a channel | Must | P7 | Done: proposals computed from the shop's own figures (#55) |
+| BR-11 | Channel suggestions: add, keep or switch, with the reason from the shop's own orders and a VPBank comparison on every card; on marketplace cards it is for repeat buyers who order outside the marketplace. The app never proposes to drop a channel | Must | P7 | Done: proposals computed from the shop's own figures (#55) |
 | BR-12 | AI explains and drafts under guardrails; fallback templates when AI fails | Must | P5 | Done |
 | BR-13 | KPIs by merchant × channel: match rate, deductions, effective fee, payout speed, unresolved difference, exposure, aging; separate non-revenue money | Must | P1, P7 | Done |
 | BR-14 | Classify non-revenue statement lines; mark owner top-ups as a source-of-funds signal; this is not an AML alert or a suspicion [Case p.11] | Should | P6 | Done |
@@ -209,7 +209,7 @@ AI error or blocked → the engine's result is shown with the note "Chưa có ph
 | NFR-06 · Integer money | Every amount is `int` VND; fees rounded half up; floats rejected |
 | NFR-07 · Reproducibility | Reordering rows does not change the result. Rules do not rely on description text, identifiers or row order [Case p.7] |
 | NFR-08 · Performance | 2,400 orders in under 60 seconds (measured: 0.85 seconds on macOS at `v1.0.0-rc1`, `docs/qa/QA-11.md`; 2.7–4.7 seconds on Windows in an earlier run, `docs/qa/QA-10.md`) |
-| NFR-09 · Versioning | `run_summary.json` records the commit hash. The app in the video and in the screenshots was recorded on commit 1045c13. Later commits change documents only; `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` prints nothing. The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change. |
+| NFR-09 · Versioning | `run_summary.json` records the commit hash. The video was recorded on commit 1045c13. After it, the case page and the approvals page got a new layout, the channels page compares every channel with VPBank, a phone menu was added and review findings were fixed; the four situations, their amounts and their approval steps are the same. The changes can be seen with `git diff --stat 1045c13 v1.0.0-round2`. The screenshots in the Wireframe show the submitted layout. The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change. |
 | NFR-10 · Confidential data | Never commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
 ---
@@ -336,7 +336,6 @@ No Appendix B default has been changed.
 | Carrier withholds COD money or becomes insolvent | Medium | Alert when past grace. Example from 2018: a delivery company misappropriated VND 5.5 billion of COD money [Market L20, low reliability] |
 | Competition: sales software reconciles COD and marketplaces; VPBank's own Shop Thịnh Vượng Pro reconciles the VPBank account | Medium | Position as one check per order across all sources, as an add-on to the bank's app [Market L29–L32] [Assumption] |
 | A shop uploads an altered statement, or creates orders it pays itself, to raise its verified revenue | High | In the MVP "verified" means the shop's records agree with each other, not that the bank has proved them. For credit use, count only money seen on a VPBank account or on a statement received directly from the other bank or provider with consent, and mark the rest as self-declared. VPBank's credit process decides [Assumption] |
-| Three wrong texts in the app: the Report page labels an owner top-up "Cảnh báo AML" (AML warning), the advice from Lộc (the app's mascot) on the Overview page uses the same words, and the bank card says the bank sees these signals after consent | High | No suspicion is raised or sent, and the shared package never holds these signals. All three texts must be corrected before any pilot, because a bank must not signal an AML review to a customer |
 | Data roles and retention are not settled | Medium | To agree with VPBank Legal before a pilot: who is controller and who is processor (shop, VPBank, AI provider), how long evidence packs, audit and consent rows are kept, and when a consent expires. The MVP has no expiry or deletion. Withdrawal blocks new views, but a file already downloaded stays with the person who downloaded it |
 | Partners change fee schedules | Medium | Fees are data with effective dates; roadmap: alert on change |
 | Claude API key fails on demo day | Low | `AI_MODE=cache` |
@@ -351,7 +350,7 @@ No Appendix B default has been changed.
 | RM service view | With a second, separate consent for service advice, the RM sees totals only: channel mix, number of late COD cases, match rate and the app's channel suggestions. No orders and no source-of-funds signal | Owner's separate consent; VPBank Legal review |
 | Financing with consent | Verified revenue as the basis for cash-flow loans, platform payout advances, overdrafts [Case p.11] | Shop owner consents; VPBank credit process |
 | Dynamic QR / per-order virtual accounts | Money matches automatically on arrival, reducing TRANSFER_UNMATCHED [Case p.10] | MerchantQR |
-| Fee schedule change alerts; learning from rejection reasons; real authentication for the HTTP API; gateway and channel order references added to the AI evidence pack, then an evaluation with two or more candidate codes per case; correction of the app texts listed in §6.4 | — | After Round 2 |
+| Fee schedule change alerts; learning from rejection reasons; real authentication for the HTTP API; gateway and channel order references added to the AI evidence pack, then an evaluation with two or more candidate codes per case | — | After Round 2 |
 
 ---
 
@@ -368,10 +367,11 @@ No Appendix B default has been changed.
 | Claimed money recovered | not known | 50% or more (A03, Low) | followed-up cases closed by a bank credit |
 | Claims sent for money still in transit | not known | 0 | audit log against payout dates |
 | Owners who consent to share revenue | not known | measured, no target | consent log |
-| Real share of orders with an issue | not known (15% in the simulated data) | measured, no target | engine results |
+| Real exception cases per 100 orders | not known (14.96 in the simulated data) | measured, no target | engine results |
+| Share of exception cases a person reviews | not known | measured, no target | exception cases with a person's decision in the audit log ÷ all exception cases |
 | Value for VPBank: shops that start MerchantQR, average balance, "where is my money" calls | not known | measured, no target | VPBank records, totals only |
 
-Stop at once if one shop's data reaches another or a proposal is carried out without approval. Go on to phase 2 only if the time and in-transit targets are met and the measured issue rate and VPBank value support the business case in §7.2 and §7.3. AI cost of the pilot: about VND 21 million (50 shops, 8 weeks counted as 2 months, Base volume, measured cost).
+Stop at once if one shop's data reaches another or a proposal is carried out without approval. Go on to phase 2 only if the time and in-transit targets are met and the measured exception rate and VPBank value support the business case in §7.2 and §7.3. AI cost of the pilot: about VND 21 million (50 shops, 8 weeks counted as 2 months, Base volume, measured cost).
 
 **Quality checks passed in Round 2**
 
@@ -394,8 +394,8 @@ AI answers are saved for 35 of the 579 open cases (30 of 359 exceptions, 5 of 22
 
 | Step | Formula | Low / Base / High | Label |
 |---|---|---|---|
-| 1. Share of orders with an issue | 359 exception cases ÷ 2,400 orders | ≈ 15% | [Dataset] |
-| 2. Cases/merchant/month | orders/month × step 1 | Orders/month 300 / 600 / 1,200 | [Assumption] A02 |
+| 1. Exception cases per 100 orders | 359 exception cases ÷ 2,400 orders × 100. This measures workload; the affected orders are 367 of 2,400, or 15.29% | 14.96 | [Dataset] |
+| 2. Cases/merchant/month | orders/month × step 1 ÷ 100 | Orders/month 300 / 600 / 1,200 | [Assumption] A02 |
 | 3. Minutes saved per case | manual minutes − app minutes | Manual 30 / 45 / 60; app 5 | [VPBank expert 14/12] E01; [Assumption] A01 |
 | 4. Hours saved/merchant/year | MIN(step 2 × step 3 ÷ 60 × 12; 312 × (1 − app minutes ÷ manual minutes)) | 224 / 277 / 286 hours (Base and High hit the cap) | [Case] + formula, `FTE` F06 |
 | 5. Money saved | step 4 × accountant hourly wage | Monthly wage VND 7,001,293 / 12,173,819 / 17,346,345 → hourly wage ≈ VND 47,736 / 83,003 / 118,271 (× 12 ÷ 1,760) | [Market] WageIndicator 2026 (W1, accessed 16/12/2026) |
@@ -407,28 +407,30 @@ AI answers are saved for 35 of the 579 open cases (30 of 359 exceptions, 5 of 22
 1. **Data period** D07 = 93 days ≈ 3.06 months (01/09–02/12/2026) [Case p.2 §4].
 2. **312-hour cap.** The original formula gave 718 hours in the base scenario because the exception rate comes from the dataset (the Case states the dataset deliberately has more exceptions than reality). Cap applied: hours saved ≤ 312 × (1 − 5 ÷ manual minutes), because each case still needs 5 minutes of human review.
 3. **Adoption** by year 20 / 50 / 80% in every scenario; the three scenarios differ in orders/month, manual minutes, recovery rate, wages and costs (§5.6).
-4. **Review time.** The hours cap assumes app review for about 416 cases a year in Base, while AI cost is charged on all 1,077. If a person reviews all 1,077 cases at 5 minutes each, Base hours saved fall from 277 to 222 a year and ROI from 461% to 367% (from 376% to 296% at the measured AI cost). At the measured AI cost High falls to 205% and Low stays at 119%. Every scenario stays positive in this review-time test.
+4. **Review time.** The hours cap assumes app review for about 416 cases a year in Base, while AI cost is charged on all 1,077. If a person reviews all 1,077 cases at 5 minutes each, Base hours saved fall from 277 to 222 a year and ROI from 461% to 367% (from 376% to 296% at the measured AI cost). At the measured AI cost High falls to 205% and Low stays at 119%. Every scenario stays positive in this review-time test; the test with fewer exceptions below is separate, and there Low turns negative.
 5. **Order volume.** 600 orders a month is an assumption. In Base the hours cap is already reached at about 232 orders a month, so more orders add AI cost but no extra benefit. Money retained uses the dataset's own volume, about 20 orders per shop per month, and is not scaled up.
 
 | Metric | Low | Base | High |
 |---|---|---|---|
 | CapEx (year 0) | VND 4,600 million | VND 2,800 million | VND 1,700 million |
-| Average OpEx/year (infrastructure, Claude costs, operations) | VND 4,527 million | VND 3,938 million | VND 3,763 million |
+| Average OpEx/year at the planned AI cost (infrastructure, Claude, operations) | VND 4,527 million | VND 3,938 million | VND 3,763 million |
 | Equivalent FTE saved (year 1 → year 3) | 51.0 → 204.0 | 63.0 → 252.1 | 65.0 → 260.0 |
-| Average benefit/year | VND 13,780 million | VND 27,317 million | VND 39,351 million |
+| Average merchant benefit/year | VND 13,780 million | VND 27,317 million | VND 39,351 million |
 | **At the measured AI cost:** NPV · 3-year ROI | VND 15,742 million · 119% | VND 48,565 million · 376% | VND 73,765 million · 466% |
+| Measured AI cost, test 1: ROI if a person reviews every case | 119% | 296% | 205% |
+| Measured AI cost, test 2: ROI at 5 exception cases per 100 orders | −15% | 426% | 897% |
 | At the planned AI cost: NPV (12%, 3 years) · 3-year ROI | VND 16,242 million · 127% | VND 50,566 million · 461% | VND 79,767 million · 809% |
-| Payback after go-live | 1.32 years | 0.35 years | 0.13 years |
+| Payback after go-live, planned AI cost | 1.32 years | 0.35 years | 0.13 years |
 
-Use the measured set for decisions. The other rows use the planned AI cost, the set the workbook calculates. Payback at the measured AI cost: 1.34 / 0.37 / 0.14 years.
+Use the measured set for decisions, and read the Base ROI of 376% together with the two separate tests under it. In `docs/en/financial_model.xlsx`, sheet `Results`, rows K02–K20 use the planned AI cost and rows K21–K24 the measured cost. At the measured AI cost, average OpEx is VND 4,745 / 4,810 / 6,380 million a year and payback is 1.34 / 0.37 / 0.14 years.
 
 Source: `financial_model.xlsx` sheet `Results`. CapEx and OpEx are the team's [Assumption] (Inputs A04–A14, with a reason on each row). The planned Claude cost is estimated from tokens (AI_DESIGN §10): USD 0.072 / 0.057 / 0.042 per case, Low / Base / High. The cost measured on the 35 saved cases with Claude Opus 5.5 is about USD 0.087 per case (`docs/ai_eval.md`), higher than planned; it raises 3-year AI costs by VND 654 / 2,617 / 7,851 million. The investment conclusion does not change. The Low scenario breaks even at 904 target merchants out of 2,000 at the measured AI cost (888 at the planned cost).
 
 **How to read the ROI:**
 
 - **Who gains, who pays.** ROI compares merchant benefits with project costs. In Base, about 84% of the benefit is owner time valued at accountant pay; the rest is money retained. The project carries every cost. VPBank income (CASA, fees, lending) is set to 0 because there is no source yet. In Base, merchants gain VND 62.6 billion in present value and the project costs VND 14.1 billion at the measured AI cost. VPBank needs about VND 6.1 million of new income per active merchant a year to cover Base costs (measured AI cost); fees alone are unlikely to do it (§7.3).
-- **Simulated inputs.** The 15% issue rate and the VND 1.56 million come from simulated data that is denser than reality; they are not evidence about real merchants. With zero recovered money, 3-year ROI is still 77% / 373% / 681% (71% / 301% / 387% at the measured AI cost).
-- **If real shops have fewer problem orders.** Team calculation with the workbook formulas, at the measured AI cost, with recovered money scaled with the issue rate: Base ROI is 376% at a 15% issue rate, 426% at 5% (hours saved are still near the cap while AI cost falls), 244% at 3% and 141% at 2%. Base NPV falls all the way: about VND 48.6 billion at 15%, 38.8 at 5%, 19.9 at 3% and 10.5 at 2%. Low is weaker: 119% at 15% and −15% at 5%; its NPV turns negative below about 6.8%. The pilot must measure the real issue rate first (§7.1).
+- **Simulated inputs.** The rate of 14.96 exception cases per 100 orders and the VND 1.56 million come from simulated data that is denser than reality; they are not evidence about real merchants. With zero recovered money, 3-year ROI is still 77% / 373% / 681% (71% / 301% / 387% at the measured AI cost).
+- **If real shops have fewer exceptions.** Team calculation with the workbook formulas, at the measured AI cost, with recovered money scaled with the exception rate: Base ROI is 376% at 14.96 exception cases per 100 orders, 426% at 5 (hours saved are still near the cap while AI cost falls), 244% at 3 and 141% at 2. High rises to 897% at 5 for the same reason, or 785% if a person also reviews every case. Base NPV falls all the way: about VND 48.6 billion at 14.96, 38.8 at 5, 19.9 at 3 and 10.5 at 2. Low is weaker: 119% at 14.96 and −15% at 5; its NPV turns negative below about 6.8. The pilot must first measure the real rate, the minutes per case and the share of cases a person reviews (§7.1).
 
 ### 7.3 Value to VPBank (Form B)
 
@@ -437,7 +439,7 @@ Free for VPBank merchants; AI costs are borne by the project [VPBank expert 14/1
 1. **What VPBank must earn.** About VND 6.1 million of new bank income per active merchant per year covers all Base costs (12% discount rate, at the measured AI cost). That equals about VND 2.0 billion a year of extra MerchantQR volume at the 0.3% fee [S1], before VPBank's own processing cost, or an extra average loan balance of about VND 123 million at a 5% margin [Assumption]. For scale: payment volume per VPBank payment merchant was at most about VND 3 billion in 2025 [V1]. Fees alone are unlikely to cover the cost. This is break-even arithmetic, not a forecast. One example of a mix that reaches VND 6.1 million [Assumption: the volumes and margins are the team's example, not VPBank figures; to be tested in the pilot]: VND 1.0 billion of new MerchantQR volume at 0.3% = VND 3.0 million; VND 60 million more average balance at a 3% margin = VND 1.8 million; 1 shop in 5 borrowing VND 130 million at a 5% margin = VND 1.3 million. These amounts are before VPBank's processing, funding and credit-loss costs, and the ROI table still counts VPBank income as 0.
 2. **Deposits (CASA).** Sales money arrives in the VPBank account quickly and in full. MerchantQR, POS/SmartPOS, SoftPOS and EcomPay all pay into a VPBank account (`vpbank_services.md`). Additional CASA is not quantified and is set to 0 in the model.
 3. **Lending.** Reconciled revenue, with consent, is a basis for assessing credit limits. The MVP only simulates this; it is on the roadmap.
-4. **Cross-selling.** Suggest MerchantQR / POS / SoftPOS when they make money arrive faster or cheaper. Example: VietQR Pay 0.3% (list fee before promotions and VAT; VPBank fee schedule effective 01/08/2026), money arrives "almost in real time" (press, 04/09/2026) (S1, S3 in Appendix A). For marketplace channels (Shopee, TikTok Shop) the app shows the fee and penalty facts and says keep; it offers no VPBank option, because the marketplace collects the money itself.
+4. **Cross-selling.** Suggest MerchantQR / POS / SoftPOS when they make money arrive faster or cheaper. Example: VietQR Pay 0.3% (list fee before promotions and VAT; VPBank fee schedule effective 01/08/2026), money arrives "almost in real time" (press, 04/09/2026) (S1, S3 in Appendix A). For marketplace channels (Shopee, TikTok Shop) the app shows the fee and penalty facts and says keep, because the marketplace collects the money itself. It compares MerchantQR only for repeat buyers who order outside the marketplace.
 5. **Lower cost to serve.** Fewer "where is my money" calls, because the app says when to wait [Assumption, not measured].
 
 ---
@@ -494,8 +496,8 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 **UC-07 · Investigate a case with an AI explanation**
 - *As a shop owner or outsourced accountant, I want a short explanation with evidence, so I can trust the conclusion without tracing every file myself.*
 - When "Chi tiết ca" (Case detail) is opened. Then:
-  - the engine conclusion and the AI explanation are shown side by side; every reasoning step cites a record ID that is in the pack;
-  - AI differs from the engine (primary code, exception, loss stage) → both are shown with the warning "AI và hệ thống chưa đồng thuận. Kết luận hệ thống là mặc định." (AI and the system disagree; the system's conclusion is the default);
+  - the engine conclusion and the AI explanation are on the same page; the error code is under "Bằng chứng" (Evidence); every reasoning step cites a record ID that is in the pack;
+  - AI differs from the engine (primary code, exception, loss stage) → both are shown with the warning "AI và hệ thống chưa đồng thuận" (AI and the system disagree), which names both conclusions and puts the system's first;
   - any other guardrail failure (G1–G9), for example a code outside the engine's candidate list (G1) → the AI text is not shown; the engine's result stays; status `human_review`;
   - AI error or no cache → the engine conclusion is shown, and no template is shown as if it were an AI result;
   - no real buyer names in content sent to the model, logs or cache;
@@ -509,9 +511,9 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 - When "Kênh thanh toán" (Payment channels) is opened. Then:
   - each channel shows order count, share, effective fee, settlement speed, error rate;
   - each suggestion has an action, a reason from KPIs, and a rank; dropping a channel is left to the owner, the current rules never propose it;
-  - every suggestion except keeping a marketplace channel → shows the closest VPBank card, a comparison, the conditions under which VPBank is better, and a dated fee source or [Assumption]; sandbox fees are not used;
+  - every suggestion → shows the closest VPBank card, a comparison, the conditions under which VPBank is better, and a dated fee source or [Assumption]; sandbox fees are not used;
   - API error → shows an error state, and does **not** substitute an example.
-- Real example: given MCH-018, when the owner opens "Kênh thanh toán" (Payment channels), three suggestions appear for WEB (add prepaid QR: 10 of 32 orders are COD, 2 not remitted; keep the gateway: 1 false payment success, effective fee 2.56%; add per-order QR: 2 manual transfers), each with a VPBank option, and POS shows no suggestion (27 orders, 0 exceptions). For marketplace channels (Shopee, TikTok Shop) the app shows the fee and penalty facts and says keep; it offers no VPBank option, because the marketplace collects the money itself. Example MCH-011: Shopee (effective fee 9.97%) and TikTok Shop (11.99%), both keep. The closest VPBank service (Case §6.3) is MerchantQR for orders on the shop's own website: 0.3% list fee before VAT [S1], money almost in real time [S3]. The two are not like for like, because the marketplace fee also pays for traffic and buyers. MerchantQR is the better choice only for repeat buyers who order on the shop's own website and pay in advance. This comparison, and the one for POS of MCH-018, is in README §7.3, not on the app card. MCH-005: 5 POS orders paid by manual transfer → add per-order QR (MerchantQR); SFOOD marketplace channel → keep.
+- Real example: given MCH-018, when the owner opens "Kênh thanh toán" (Payment channels), four suggestions appear: three for WEB (add prepaid QR: 10 of 32 orders are COD, 2 not remitted; keep the gateway: 1 false payment success, gateway fee 1.73%; add per-order QR: 2 manual transfers), and one for POS (keep: 27 orders, 0 exceptions, effective fee 0.77%), each with a VPBank comparison. For marketplace channels (Shopee, TikTok Shop) the app shows the fee and penalty facts and says keep, because the marketplace collects the money itself. Example MCH-011: Shopee (effective fee 9.97%) and TikTok Shop (11.99%), both keep. The closest VPBank service (Case §6.3) is MerchantQR for orders on the shop's own website: 0.3% list fee before VAT [S1], money almost in real time [S3]. The two are not like for like, because the marketplace fee also pays for traffic and buyers. MerchantQR is the better choice only for repeat buyers who order on the shop's own website and pay in advance. The app card shows this comparison and its condition; README §7.3 has the full figures, also for POS of MCH-018. MCH-005: 5 POS orders paid by manual transfer → add per-order QR (MerchantQR); SFOOD marketplace channel → keep, with the same MerchantQR comparison.
 
 **UC-09 · Shop owner consents to sharing verified revenue**
 - *As a shop owner, I want to decide for myself when the bank can see my verified revenue, so I can apply for a credit limit and still be able to withdraw consent.*
@@ -529,7 +531,7 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
   - exactly VND 1,000,000, no books fix → 1 approver;
   - (BR-20) after approval the case stays tracked until the engine no longer finds the mismatch;
   - in a partial payment case the two proposals (collect the rest, or reduce the receivable) are alternatives: once one has an approval, the other can only be rejected;
-  - (BR-16) Rejecting with an empty reason field → no audit entry, shows "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì" (A rejection must include a reason so the proposer knows what to fix).
+  - (BR-16) Rejecting with an empty reason field → no audit entry, the page shows "Bạn cần ghi lý do từ chối." (You need to give a reason for the rejection). Every vote needs a confirmation dialog before it is saved.
 
 **UC-11 · Look up the audit log**
 - *As internal control, I want to know who did what, when, and based on which record.*

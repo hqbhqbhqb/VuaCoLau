@@ -33,7 +33,13 @@ import pytest
 from mra import api, config, linking, loader
 from mra.evaluate import classifier, rules_bank_cash_mkt
 from mra.evaluate.context import build_context
-from mra.evaluate.rules_bank_cash_mkt import DrawerDay, on_time
+from mra.evaluate.rules_bank_cash_mkt import (
+    DrawerDay,
+    ambiguous_chargebacks,
+    chargeback,
+    chargeback_candidates,
+    on_time,
+)
 
 AS_OF = date(2026, 12, 2)
 HOLIDAYS = {date(2026, 9, 2)}  # lịch sandbox của đề: T2–T6, trừ 02/09/2026
@@ -317,6 +323,47 @@ def test_debit_before_payout_is_not_a_chargeback(ds):
     assert classifier.case_for_order(other, "ORD-01219").primary_code != "CHARGEBACK"
 
 
+@pytest.mark.data
+def test_second_debit_does_not_hide_the_first_deadline(ds):
+    bank = ds.table("bank_statement")
+    again = bank[bank["statement_line_id"] == "BNK-000047"].assign(
+        statement_line_id="BNK-999999", bank_ref="TEST-999999",
+        booking_date=date(2026, 11, 28))
+    other = build_context(ds.replace(bank_statement=pd.concat([bank, again], ignore_index=True)))
+    facts = next(s for s in chargeback(other) if s.order_id == "ORD-01219").facts
+    assert len(facts["debits"]) == 2
+    first = date(2026, 11, 13) + timedelta(days=config.CHARGEBACK_RESPONSE_DAYS)
+    assert (facts["next_check_date"], facts["deadline_passed"]) == (first, True)
+
+
+@pytest.mark.data
+@pytest.mark.parametrize("dated", [True, False])
+def test_card_payment_without_an_order_still_makes_a_chargeback_ambiguous(ds, dated):
+    """Payment thẻ hỏng mã đơn vẫn là ứng viên: không được kết luận chắc cho đơn còn lại."""
+    line, (paid,) = next(
+        item for item in chargeback_candidates(build_context(ds)).items() if len(item[1]) == 1
+    )
+    rows = ds.table("payments").copy()
+    other = min(
+        p["payment_id"] for p in ds.records("payments")
+        if p["merchant_id"] == paid["merchant_id"] and p["method_code"] == "CARD"
+        and p["status"] == "success" and p["payment_id"] != paid["payment_id"]
+        and p["completed_at"] < paid["completed_at"]
+    )
+    broken = rows["payment_id"] == other
+    rows.loc[broken, "order_id"] = "ORD-MISSING"
+    rows.loc[broken, "provider_order_ref"] = None
+    rows.loc[broken, "amount_vnd"] = paid["amount_vnd"]
+    if not dated:
+        rows.loc[broken, ["completed_at", "initiated_at"]] = None
+    ctx = build_context(ds.replace(payments=rows))
+    order = ctx.links.order_of_payment(paid["payment_id"])
+    assert {p["payment_id"] for p in chargeback_candidates(ctx)[line]} == {
+        paid["payment_id"], other}
+    assert ambiguous_chargebacks(ctx)[order] == (line,)
+    assert order not in {s.order_id for s in chargeback(ctx)}
+
+
 # ORDER_MAPPING_ERROR (D-07) -------------------------------------------------------------
 MAPPING_PAIRS = [
     # (A theo OMS, B theo mã cổng, merchant, exposure A, bằng chứng B — QA-04)
@@ -468,6 +515,18 @@ def test_other_cash_orders_are_matched_against_the_drawer(ctx, by_code):
     for order_id in set(cash_orders) - shorts:
         case = by_code["NONE"][order_id]
         assert any(e.startswith("cash_drawer_daily:") for e in case.evidence_ids), order_id
+
+
+@pytest.mark.data
+def test_drawer_shortage_needs_a_person_when_a_payment_has_no_order(ds):
+    rows = ds.table("payments").copy()
+    broken = rows["payment_id"] == "PAY-000922"
+    rows.loc[broken, "order_id"] = "ORD-MISSING"
+    rows.loc[broken, "provider_order_ref"] = None
+    case = classifier.case_for_order(build_context(ds.replace(payments=rows)), "ORD-00914")
+    assert (case.primary_code, case.exposure_vnd, case.needs_review) == (
+        "CASH_DRAWER_SHORT", 80000, True)
+    assert "PAY-000922" in case.missing_evidence[0]
 
 
 @pytest.mark.data

@@ -124,5 +124,13 @@ def test_audit_page_lists_and_filters(rapi, component):
 def test_approver_role_is_kept_out(rapi, component):
     props, _ = component
     for page in ("6_Audit.py", "7_Dong_y.py"):
+        props.clear()
         at = _run(page, "approver", "payment_ops")
-        assert not at.exception and not props
+        assert not at.exception
+        assert props["screen"] == "approval"  # Redirect vào khung chung của đội duyệt.
+        assert "events" not in props and "permission" not in props
+        assert all(
+            a["team"] == "Vận hành thanh toán" and a["done"] == 0
+            for row in props["queue"]
+            for a in row["actions"]
+        )

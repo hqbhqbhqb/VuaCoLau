@@ -12,7 +12,13 @@ import pytest
 
 from mra import api, cli, loader
 from mra.contracts import Contract
-from mra.forecast import check_practice, contract_money, forecast_all, read_practice
+from mra.forecast import (
+    check_practice,
+    contract_money,
+    forecast_all,
+    practice_path,
+    read_practice,
+)
 from mra.linking import build_links
 from mra.types import ScopeError
 
@@ -125,8 +131,6 @@ def test_orders_without_successful_capture_are_blank(forecasts, order_id):
 
 @pytest.mark.data
 def test_practice_set_50_of_50(forecasts):
-    from mra.forecast import practice_path
-
     path = practice_path()
     if not path.is_file():
         pytest.skip("Thiếu practice_t2_payouts.csv (chạy make setup)")
@@ -188,6 +192,8 @@ def test_api_forecast_rejects_other_merchant(live_api):
 
 @pytest.mark.data
 def test_cli_forecast_check_practice(db_path, tmp_path, capsys):
+    if not practice_path().exists():
+        pytest.skip("Thiếu practice_t2_payouts.csv (chạy make setup)")
     out = tmp_path / "forecast.csv"
     started = time.perf_counter()
     status = cli.main(["--db", str(db_path), "forecast", "--check-practice", "--out", str(out)])

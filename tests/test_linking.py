@@ -6,6 +6,8 @@ Số kỳ vọng lấy từ brief DEV-05, bảng D-07 (03 §5.2) và docs/qa/die
 import pytest
 
 from mra import loader
+from mra.evaluate.context import build_context
+from mra.evaluate.rules_bank_cash_mkt import drawer_days
 from mra.linking import build_links, clean_key, links_for
 
 pytestmark = pytest.mark.data
@@ -111,6 +113,35 @@ def test_cod_order_not_remitted_has_no_money(links):
 
 def test_links_are_cached_per_dataset(ds):
     assert links_for(ds) is links_for(ds)
+
+
+def test_payment_pointing_at_another_shop_is_isolated(ds, links, caplog):
+    """Mã đơn OMS của shop khác: không nối, không lập ca xung đột giữa hai shop."""
+    conflicted = {c.payment_id for c in links.mapping_conflicts}
+    matched = {
+        p for p, o in links.payment_order.items()
+        if links.payments[p]["order_id"] == o and p not in conflicted
+        and links.order_by_ref.get((links.payments[p]["merchant_id"],
+                                    clean_key(links.payments[p]["provider_order_ref"]))) == o
+    }
+    keyed = min(p for p in matched if links.payments[p]["method_code"] == "CARD")
+    shop = links.payments[keyed]["merchant_id"]
+    foreign = min(o for o, row in links.orders.items() if row["merchant_id"] != shop)
+    cash = min(p for p, row in links.payments.items()
+               if row["method_code"] == "CASH" and row["merchant_id"] == shop)
+    rows = ds.table("payments").copy()
+    rows.loc[rows["payment_id"].isin([keyed, cash]), "order_id"] = foreign
+    rows.loc[rows["payment_id"] == cash, "provider_order_ref"] = None
+    broken = ds.replace(payments=rows)
+    other = build_links(broken)
+    assert other.payment_order[keyed] == links.payment_order[keyed]  # mã cổng vẫn đúng shop
+    assert cash not in other.payment_order
+    assert other.payments_by_order.get(foreign) == links.payments_by_order.get(foreign)
+    assert other.mapping_conflicts == links.mapping_conflicts
+    assert keyed in caplog.text and cash in caplog.text
+    # Két tiền mặt vẫn đủ tổng của ngày, dù chưa biết khoản đó thuộc đơn nào.
+    before, after = drawer_days(build_context(ds)), drawer_days(build_context(broken))
+    assert {k: d.paid_vnd for k, d in after.items()} == {k: d.paid_vnd for k, d in before.items()}
 
 
 def test_shuffled_rows_give_identical_links(ds, links):

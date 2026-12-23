@@ -133,6 +133,7 @@ def pending_actions(merchant_id: Merchant) -> list[dict[str, Any]]:
 @app.post("/actions/{action_id}/approve")
 def approve(action_id: str, body: Decision, merchant_id: Merchant) -> dict[str, Any]:
     """Ghi quyết định duyệt/từ chối (``decision``) của ``approver``; từ chối phải có ``comment``."""
+    api.pending_actions(merchant_id)  # đồng bộ trước: đề xuất engine đã đổi hoặc rút thì chặn
     return api.approve(action_id, body.approver, merchant_id, body.decision, body.comment)
 
 

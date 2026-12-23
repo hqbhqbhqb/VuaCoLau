@@ -33,13 +33,17 @@ TAG = "v1.0.0-round2"
 GUARDRAILS = (
     ("G1", "Mã chính và mã phụ nằm trong `catalogue` và `rule_result.candidate_codes`",
      "Bỏ mã phụ lạ; mã chính lạ thay bằng mã của rule; `human_review`"),
-    ("G2", "Mọi ID trích dẫn có trong gói (đúng merchant); `evidence_requests` trong danh mục",
-     "Bỏ ID lạ, bỏ cả bước suy luận có ID lạ; `human_review`"),
-    ("G3", "`exposure_vnd` bằng số engine; số tiền trong `draft_text_vi` thuộc tập số của "
-     "`rule_result`, `forecast`, `facts`; số tiền ở mọi trường chữ khác phải có trong gói; không "
+    ("G2", "Mọi ID trích dẫn có trong gói (đúng merchant); mã bản ghi viết trong câu chữ (regex "
+     "`_CODE`) cũng phải có trong gói; `evidence_requests` trong danh mục",
+     "Bỏ ID lạ, bỏ cả bước suy luận có ID lạ; mã lạ trong câu chữ thì thay đề xuất bằng mẫu soạn "
+     "sẵn; `human_review`"),
+    ("G3", "`exposure_vnd` bằng số engine; số tiền trong `draft_text_vi` thuộc các số tiền của "
+     "`rule_result`, `forecast`, `facts`; số tiền ở mọi trường chữ khác phải có trong gói. Chỉ "
+     "trường `*_vnd` và dòng bút toán là số tiền, không tính số người duyệt, số ngày, bps. Không "
      "viết tắt hay làm tròn như \"5 triệu\", \"999k\" (regex `_SHORT_MONEY`)",
      "Ghi đè exposure; thay đề xuất bằng mẫu soạn sẵn"),
-    ("G4", "Không có ngôn từ đã thực thi (regex `_EXECUTED`)", "Thay đề xuất bằng mẫu soạn sẵn"),
+    ("G4", "Không có câu nói việc đã làm xong, như \"đã hoàn\", \"vừa gửi\", \"hoàn tiền thành "
+     "công\" (regex `_EXECUTED`)", "Thay đề xuất bằng mẫu soạn sẵn"),
     ("G5", "Không có PII: tên gốc theo danh bạ cục bộ (`find_leaks`), số tài khoản (`_ACCOUNT`)",
      "Thay đề xuất bằng mẫu soạn sẵn"),
     ("G6", "Số người duyệt của AI ≥ số engine tính", "Ghi đè bằng số của engine"),
@@ -48,19 +52,21 @@ GUARDRAILS = (
     ("G8", "Kết quả đúng hình dạng schema (từ chối, JSON hỏng, timeout, `max_tokens` → None)",
      "Dùng mẫu của rule, client ghi lỗi vào `ai_runs.error`"),
     ("G9", "IN_TRANSIT/NONE: hành động `wait`, ngày kiểm lại của engine, không có chữ "
-     "\"mất\"/\"thất thoát\" (regex `_LOSS`), không đề nghị đòi, khiếu nại hay hoàn tiền (regex "
-     "`_CLAIM`)", "Thay đề xuất bằng `wait`; `human_review`"),
+     "\"mất\"/\"thất thoát\" (regex `_LOSS`), không có lời đòi, khiếu nại hay hoàn tiền "
+     "(regex `_CLAIM`), trừ lời khuyên chưa đòi (regex `_NO_CLAIM`)",
+     "Thay đề xuất bằng `wait`; `human_review`"),
 )
 
 # Kiểm của tóm tắt cho chủ shop; mã S phải có trong owner_summary.py.
 SUMMARY_CHECKS = (
-    ("S1", "Mọi số tiền trong ba trường đều có trong đầu vào (so giá trị tuyệt đối), không viết "
-     "tắt hay làm tròn (regex `_SHORT_MONEY`, mục 7)"),
+    ("S1", "Mọi số tiền trong ba trường đều có trong các trường `*_vnd` của đầu vào (so giá trị "
+     "tuyệt đối), không viết tắt hay làm tròn (regex `_SHORT_MONEY`, mục 7); số đơn so riêng với "
+     "các trường `*_count` và số ca trong `top_actions`"),
     ("S2", "Không có ngôn từ đã thực thi (regex `_EXECUTED`, mục 7)"),
     ("S3", "Không có PII theo danh bạ cục bộ (`find_leaks`)"),
     ("S4", "Không có chữ \"mất\"/\"thất thoát\" (regex `_LOSS`, mục 7)"),
-    ("S5", "Mã đơn được nhắc phải nằm trong `top_actions`"),
-    ("S6", "Không nêu số người duyệt (regex `_PEOPLE`, không phân biệt hoa thường)"),
+    ("S5", "Mã đơn và mã bản ghi được nhắc (regex `_CODE`, mục 7) phải có trong đầu vào"),
+    ("S6", "Không nêu số người duyệt (regex `_PEOPLE`, và `_APPROVERS` ở mục 7)"),
 )
 
 # Mã lỗi của luồng AI; mỗi mã phải có trong client.py hoặc investigator.py.
@@ -293,10 +299,34 @@ def render() -> str:
             "\n".join(
                 f"{name} = {getattr(guardrails, name).pattern}"
                 for name in (
-                    "_EXECUTED", "_LOSS", "_CLAIM", "_ACCOUNT", "_MONEY", "_SHORT_MONEY"
+                    "_EXECUTED", "_LOSS", "_CLAIM", "_NO_CLAIM", "_CODE", "_ACCOUNT", "_MONEY",
+                    "_SHORT_MONEY", "_APPROVERS",
                 )
             )
         ),
+        "",
+        "**Số người duyệt trong câu chữ của AI.** Số áp dụng luôn là số engine tính và hiện ngay "
+        "cạnh câu chữ của AI. Trang Chi tiết ca ẩn câu của AI nêu số người duyệt không khớp với "
+        "hệ thống, hoặc không nói rõ cho việc nào (regex `_APPROVERS`, hàm `matching_approvals`), "
+        "và báo là đã ẩn. Trong 35 ca đã lưu có 5 ca bị ẩn một phần câu chữ: ORD-00010, ORD-00373, "
+        "ORD-01342, ORD-02050, ORD-02160. Không phải câu nào bị ẩn cũng sai. File trong "
+        "`ai_cache/` giữ nguyên, và API trả nguyên văn câu chữ đã lưu, không ẩn câu nào.",
+        "",
+        "**Giới hạn đã biết của regex.** Guardrail tìm theo mẫu chữ nên không bắt được mọi cách "
+        "nói. Vẫn lọt: \"Bút toán đã được ghi\", \"Hoàn tất hoàn tiền\", \"Nhắc hãng trả tiền "
+        "ngay\", \"Không cần tra soát, đòi hãng hôm nay hoặc ngày mai\", \"Tiền chưa có đề nghị "
+        "đòi ngay\", số người duyệt viết kiểu \"cần hai người kiểm tra và duyệt\" hoặc \"cần "
+        "người thứ hai duyệt\", chữ không dấu, mã viết không có gạch nối, số tiền có thật "
+        "trong ca nhưng gắn sai việc, và câu nói khoản hoàn tiền đã hoàn tất kèm một ngày "
+        "(ngày đó không được so với bản ghi hoàn tiền). Bị chặn nhầm ở ca chờ tiền (G9): "
+        "\"Nếu quá hạn thì mới khiếu nại\". G4 "
+        "cũng có thể chặn nhầm câu mô tả đúng một khoản hoàn tiền đã có trong hồ sơ: \"Cổng báo "
+        "hoàn tiền thành công nhưng sổ chưa ghi\", \"Hoàn tiền cho khách hoàn tất ngày 27/11 "
+        "nhưng sổ chưa ghi\". Khi bị chặn, trang không hiện phân tích AI, kết quả engine giữ "
+        "nguyên. Tóm tắt cho chủ shop (mục 10) dùng chung các regex này nên có cùng giới hạn; "
+        "kiểm số đơn chỉ đọc chữ số đứng ngay trước \"đơn\", không đọc số viết bằng chữ hay số "
+        "đứng trước \"ca\", \"việc\", \"giao dịch\". "
+        "Mọi đề xuất vẫn chờ người duyệt.",
         "",
         "## 8. Chế độ chạy và ca biên",
         "",

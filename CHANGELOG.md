@@ -20,7 +20,28 @@ Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). S
   lưu; không duyệt được cả hai phương án của ca thanh toán một phần (HTTP 422); quyết định trên đề xuất đã thay đổi
   hoặc hai quyết định cùng lúc thì chỉ một được nhận (HTTP 409).
 - #100 gồm các mục Tóm tắt AI, Guardrail, Luật và Duyệt ở trên; `make test` 602 passed.
-- 23/12: chỉ sửa tài liệu (README, BRD, Use Cases, API, Prompt Engineering, sơ đồ, mô hình tài chính); code không đổi so với `1045c13`.
+- 23/12, sau `1045c13` (rà soát lần cuối):
+  - Kênh thanh toán: mọi kênh của 40 shop có gợi ý kèm so sánh VPBank (151 gợi ý); thẻ cổng dùng phí của thẻ, ví và QR qua
+    cổng, không dùng phí cả kênh; thẻ EcomPay ghi đủ phí theo giao dịch và phí duy trì.
+  - #103 bố cục mới cho trang Chi tiết ca và trang Phê duyệt (Hiếu): mã lỗi nằm ở mục Bằng chứng, mỗi lần mở một đề xuất,
+    phiếu duyệt phải xác nhận trong hộp thoại; trang Phê duyệt chia Chờ duyệt, Theo dõi, Đã đóng và lọc theo mã đơn, bước duyệt.
+  - Điện thoại: menu mở bằng nút và trượt ra trên màn hình rộng tối đa 620 px.
+  - Chi tiết ca: tên lỗi tiếng Việt, AI có đồng ý với hệ thống không, số người duyệt theo từng đề xuất; ẩn câu AI nêu số
+    người duyệt không khớp.
+  - Guardrail: G2 kiểm cả mã viết trong câu chữ, G3 chỉ nhận trường tiền, G4 và G9 bắt thêm cách nói "hoàn tiền thành công",
+    "hãy đòi tiền ngay". 38 câu trả lời đã lưu cho kết quả như cũ.
+  - Luật: đơn trả nhiều lần mà lần đầu chưa đủ thì chuyển người kiểm, không đề xuất hoàn. Kết quả 2.400 đơn không đổi.
+  - Duyệt: sửa nháp, đổi bộ phận duyệt hay rút rồi lập lại đề xuất thì phiếu cũ mất hiệu lực hẳn, kể cả khi nội dung quay
+    về như cũ; nháp mở từ trước không ghi đè được đề xuất vừa đủ người duyệt; phiếu gửi
+    từ trang đã cũ (bộ phận duyệt hoặc người sửa nháp vừa đổi) bị từ chối. Mở file kết quả của bản cũ thì phiếu không
+    chắc còn đúng phải duyệt lại.
+  - Đề xuất bị rút: các trang danh sách và API cũng bỏ phiếu của đề xuất mà engine không còn đưa ra; chạy pipeline cho
+    một shop cũng vậy.
+  - Nối dữ liệu: thanh toán ghi mã đơn của shop khác thì không nối và báo cần kiểm tra.
+  - Tranh chấp thẻ: nhiều lần ghi nợ thì theo hạn sớm nhất; bộ lọc "Đã quá hạn" gồm cả ca quá hạn khiếu nại.
+  - Theo dõi: ca đã duyệt mà lần nạp dữ liệu sau đã khớp thì hiện "Đã đóng" (ngoại lệ ghi trong README). Đơn đã hoàn
+    tiền chỉ được coi là khớp khi sổ đã đảo đủ doanh thu và thuế GTGT; đơn hủy trả nhiều lần thì chuyển người kiểm.
+  - Câu chữ: bỏ nhãn "Cảnh báo AML", sửa câu về những gì ngân hàng thấy.
 
 ## 20/12/2026
 

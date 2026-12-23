@@ -32,7 +32,7 @@ test("Thiếu sao kê khác với đã nhận 0 đồng, chưa phân loại khá
   assert.equal(value(metric(0)),"0 đ");
 });
 
-test("Phân biệt ưu tiên xử lý và số ngày quá hạn, giữ cờ AML",()=>{
+test("Phân biệt ưu tiên xử lý và số ngày quá hạn, nhắc tiền chủ shop tự nạp",()=>{
   const data = sample();
   data.kpis.bank.aml_flags.value=1;
   data.queue.push(
@@ -45,7 +45,8 @@ test("Phân biệt ưu tiên xử lý và số ngày quá hạn, giữ cờ AML"
   const [title,advice]=guidance(data,"risk");
   assert.match(title,/40.000 đ/);
   assert.match(advice,/B, đã quá hạn 70 ngày/);
-  assert.match(advice,/AML/);
+  assert.match(advice,/1 dòng sao kê là tiền chủ shop tự nạp/);
+  assert.doesNotMatch(advice,/AML/);
   assert.deepEqual(tiles.map(t=>data.queue.filter(t.match).length),[1,1,0,1]);
 });
 

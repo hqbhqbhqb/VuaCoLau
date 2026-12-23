@@ -2,7 +2,8 @@
 
 Luật minh bạch trên số đếm của chính cửa hàng (phương thức thanh toán, mã ca, KPI theo kênh).
 Không dùng phí hợp đồng sandbox để so với VPBank. Xếp hạng theo mức ảnh hưởng tới tiền của
-shop, không ưu tiên VPBank: kênh sàn được khuyên "giữ" và không gắn thẻ VPBank.
+shop, không ưu tiên VPBank: kênh sàn và kênh đang ổn được khuyên "giữ"; thẻ VPBank trên đó chỉ để
+so sánh và nói rõ khi nào mới phù hợp hơn.
 """
 
 from __future__ import annotations
@@ -14,11 +15,12 @@ from typing import Any
 
 import yaml
 
+from mra.analyze import GATEWAY_METHODS
+
 CATALOG = Path(__file__).with_name("vpbank_catalog.yaml")
 # Giả định của đội: từ 1/5 số đơn của kênh là COD thì đáng thử QR trả trước.
 COD_SHARE_MIN = 0.2
 MARKETPLACE_METHOD = "ESCROW"
-GATEWAY_METHODS = {"CARD", "QR_GATEWAY", "EWALLET"}
 GATEWAY_ERRORS = {
     "DUPLICATE_CAPTURE": "trừ tiền hai lần",
     "FALSE_PAYMENT_SUCCESS": "báo thành công nhưng không có tiền",
@@ -59,6 +61,7 @@ def recommend(channels: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """
     found: list[tuple[int, dict[str, Any]]] = []  # (điểm ảnh hưởng, đề xuất)
     for code, facts in sorted(channels.items()):
+        before = len(found)
         orders = max(int(facts["orders"]), 1)
         methods: Counter = facts["methods"]
         codes: Counter = facts["codes"]
@@ -76,7 +79,8 @@ def recommend(channels: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
                     f"bị phạt, {issues} ca lệch phí/khấu trừ/payout. Giữ kênh, nhưng mỗi kỳ đối "
                     "soát hoa hồng, khấu trừ và phạt với báo cáo của sàn."
                 ),
-                "vpbank_option": None,  # tiền sàn trả qua ví sàn, VPBank không thay được
+                # Tiền sàn trả qua ví sàn, VPBank không thay được; chỉ so cho đơn ngoài sàn.
+                "vpbank_option": _vpbank("merchantqr_repeat"),
             }))
             continue
 
@@ -117,12 +121,13 @@ def recommend(channels: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
             kinds = ", ".join(
                 f"{codes[c]} ca {name}" for c, name in GATEWAY_ERRORS.items() if codes[c]
             )
-            fee = (kpi.get("effective_fee_pct") or {}).get("value")
+            fee = (kpi.get("gateway_fee_pct") or {}).get("value")
             found.append((10 * errors, {
                 "channel": code,
                 "action": "switch" if errors >= 2 else "keep",
                 "reason_vi": (
-                    f"Kênh {code} có lỗi cổng thanh toán: {kinds}; phí hiệu dụng {_pct(fee)}. "
+                    f"Kênh {code} có lỗi cổng thanh toán: {kinds}; phí thẻ, ví và "
+                    f"QR qua cổng {_pct(fee)}. "
                     + (
                         "Lỗi lặp lại: nên so cổng thay thế."
                         if errors >= 2
@@ -131,6 +136,18 @@ def recommend(channels: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
                 ),
                 # Bán tại quầy so với SoftPOS; bán online so với cổng thẻ EcomPay.
                 "vpbank_option": _vpbank("softpos" if code == "POS" else "ecompay"),
+            }))
+
+        if len(found) == before:
+            fee = (kpi.get("effective_fee_pct") or {}).get("value")
+            found.append((-1, {
+                "channel": code,
+                "action": "keep",
+                "reason_vi": (
+                    f"Kênh {code}: {orders} đơn, phí hiệu dụng {_pct(fee)}. Chưa thấy lỗi cổng "
+                    "thanh toán, COD trễ hay chuyển khoản tay cần xử lý. Giữ nguyên cách đang làm."
+                ),
+                "vpbank_option": _vpbank("softpos_compare" if code == "POS" else "ecompay"),
             }))
 
     found.sort(key=lambda item: (-item[0], item[1]["channel"]))

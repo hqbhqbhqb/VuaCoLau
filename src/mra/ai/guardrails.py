@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, get_args
@@ -30,8 +31,9 @@ _CURRENCY = r"(?:VND|VNĐ|đồng|[₫đ])"
 _AMOUNT = (
     r"-?(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)"
 )
+# "hợp đồng 150 bps" không phải 150 đồng.
 _MONEY = re.compile(
-    rf"(?<!\w){_CURRENCY}\s*(?P<prefix>{_AMOUNT})(?![\w.,]\d|\d)"
+    rf"(?<!\w)(?<!hợp\s){_CURRENCY}\s*(?P<prefix>{_AMOUNT})(?![\w.,]\d|\d)"
     rf"|(?<![\w.,])(?P<suffix>{_AMOUNT})\s*{_CURRENCY}(?!\w)",
     re.IGNORECASE,
 )
@@ -44,13 +46,55 @@ _SHORT_MONEY = re.compile(
 # "trả lại" chỉ tính khi nói về tiền: "khách đã trả lại hàng" là chuyện của khách, được phép.
 _EXECUTED = re.compile(
     r"\b(?:đã|vừa)\s+(?:được\s+)?(?:hoàn|gửi|hạch\s+toán|chuyển|khiếu\s+nại|xóa|xoá|ghi\s+sổ|"
-    r"thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh|"
-    r"trả\s+lại\s+(?:(?:số\s+)?tiền|(?:cho\s+)?khách|\d[\d.]*\s*đ))\b",
+    r"thu\s+hồi|thực\s+hiện|sửa\s+sổ|điều\s+chỉnh|đòi(?!\s+hỏi)|đảo\s+bút\s+toán|"
+    r"trả\s+lại\s+(?:(?:số\s+)?tiền|(?:cho\s+)?khách|\d[\d.]*\s*đ))\b"
+    # Báo xong mà không có "đã": "Hoàn tiền thành công". Điều kiện, việc cần làm và khoản hoàn có
+    # ngày trong hồ sơ ("khoản hoàn tiền hoàn tất ngày 27/11") không phải lời báo xong.
+    # shortcut: không so ngày đó với bản ghi hoàn tiền; cần chặt hơn thì so với gói bằng chứng.
+    r"|(?<!chưa\s)(?<!không\s)(?<!khi\s)(?<!nếu\s)(?<!cần\s)(?<!nên\s)(?<!để\s)(?<!chờ\s)"
+    r"(?!(?:(?<=lệnh\s)|(?<=khoản\s)|(?<=giao\sdịch\s)|(?<=khách\s)|(?<=khách\sđược\s)|"
+    r"(?:(?<=đề\snghị\s)|(?<=đề\sxuất\s))(?=(?:hạch\s+toán|ghi\s+sổ)\s+khoản\s+hoàn\s))"
+    r"[^.;\n]{0,60}(?:thành\s+công|hoàn\s+tất)\s+(?:(?:vào|từ)\s+)?(?:ngày|lúc)\s+\d)"
+    r"\b(?:hoàn\s+(?:(?:lại|trả)\s+)?(?:tiền|cho|khách|\d)|được\s+hoàn\b|trả\s+lại\s+tiền|"
+    r"đòi|khiếu\s+nại|thu\s+hồi|hạch\s+toán|(?:ghi|sửa|điều\s+chỉnh)\s+sổ|"
+    r"gửi\s+(?:yêu\s+cầu|hồ\s+sơ)|"
+    r"chuyển\s+(?:(?:tiền|trả|lại|\d[\d.]*\s*đ)\s+)*cho\s+khách)"
+    r"(?:(?!\b(?:giao|thanh|thu|báo|xác|khi|nếu|sau|trước|để|và|chưa|không|trạng\s+thái)\b)"
+    r"(?:[^.,;:!?\n]|[.,](?=\d))){0,60}?\s(?:thành\s+công|hoàn\s+tất|xong)\b",
     re.IGNORECASE,
 )
-# Lời đòi hoặc hoàn tiền trong ca còn chờ tiền về (G9); "không/chưa đề nghị đòi" là đúng.
+# Lời đòi hoặc hoàn tiền trong ca còn chờ tiền về (G9), kể cả khi không có chữ "đề nghị".
 _CLAIM = re.compile(
-    r"(?<!không\s)(?<!chưa\s)\bđề\s+nghị\s+(?:khiếu\s+nại|đòi|truy\s+thu|hoàn)\b",
+    r"\b(?:đòi(?!\s+hỏi)|khiếu\s+nại|truy\s+thu|(?:đề\s+nghị|hãy|cần|nên|phải)\s+hoàn"
+    r"|đề\s+nghị\s+(?:(?!(?:chờ|kiểm|khoản|lệnh|tạm|dừng|ngừng|khoan|hoãn)\b)\w+\s+){1,2}?"
+    r"hoàn\s+(?:lại|trả|tiền|cho|\d+)"
+    r"|hoàn\s+(?:(?:lại\s+)?tiền\b|\d)(?:[^.;!?\n]|\.(?=\d)){0,40}\bngay"
+    r"|yêu\s+cầu\s+(?:\w+\s+){0,4}?(?:nộp|hoàn|chuyển\s+tiền|trả(?!\s+hàng))"
+    # Phải có người trả tiền: "yêu cầu cổng thanh toán xác nhận" không phải lời đòi.
+    r"|yêu\s+cầu\s+(?:bên\s+)?(?:hãng(?:\s+vận\s+chuyển)?|sàn|shop|khách|ngân\s+hàng|J&T|GHN|GHTK|"
+    r"Shopee|TikTok|VNPAY|MoMo)\s+thanh\s+toán)\b",
+    re.IGNORECASE,
+)
+# Lời khuyên chưa đòi là đúng nên bỏ ra trước khi tìm _CLAIM: "chưa cần đối soát hay đòi tiền".
+_NO_CLAIM = re.compile(
+    r"\b(?:không|chưa|đừng|tránh)\s+"
+    # "nên" chỉ đi liền sau chữ phủ định: "tiền chưa đến nên đòi ngay" vẫn là lời đòi.
+    r"(?:(?:cần|nên|phải|được|(?:có\s+)?thể|vội)\s+)*"
+    r"(?:(?:có|để|hay|hoặc|quá\s+hạn|(?:đến|tới)\s+(?:hạn|ngày)|đến\s+mức|(?:(?:tới|đến)\s+)?lúc|"
+    r"(?:đủ\s+)?(?:căn\s+cứ|cơ\s+sở|lý\s+do)|(?:gì|khoản(?:\s+nào)?)(?:\s+(?:cần|phải))?|"
+    r"(?:đề\s+nghị|đề\s+xuất|thực\s+hiện|phát\s+sinh|gửi|lập|hồ\s+sơ|yêu\s+cầu|liên\s+hệ|"
+    r"tranh\s+chấp|đối\s+soát|tra\s+soát|đòi|khiếu\s+nại|truy\s+thu|hoàn)"
+    # Dấu phẩy chỉ nối danh sách có "hay/hoặc", hoặc đúng "khiếu nại, đòi tiền" ở cuối câu:
+    # "không cần tra soát, đòi hãng ngay" là lời đòi.
+    r"(?:\s+(?:tiền|khách|shop|hãng(?:\s+vận\s+chuyển)?|sàn))?"
+    r"(?:,(?=[^.;!?\n]{0,60}\s(?:hay|hoặc)\s"
+    r"|(?<=khiếu\snại,)\s+đòi\s+tiền\s*(?:[.;!?\n]|$)))?)\s+)*"
+    r"(?:đòi|khiếu\s+nại|truy\s+thu|hoàn|yêu\s+cầu)\b",
+    re.IGNORECASE,
+)
+# Mã bản ghi viết trong câu chữ (G2). Token che tên khách ("KH-3K7F") không thuộc nhóm này.
+_CODE = re.compile(
+    r"\b(?:ORD|PAY|TXN|STL|BNK|CTR|JNL|MCH|SHP|RFD|TKT)[-\u2010-\u2015]\d+(?:[-\u2010-\u2015]\d+)*",
     re.IGNORECASE,
 )
 _LOSS = re.compile(r"\b(?:mất|thất\s+thoát)\b", re.IGNORECASE)
@@ -60,6 +104,30 @@ _ACCOUNT = re.compile(
     r"\s*(?:là\s+)?[:#]?\s*(?:\d[ .-]?){7,}\d\b",
     re.IGNORECASE,
 )
+# Số người duyệt nêu trong câu chữ; "không cần ai duyệt" là 0 người.
+_APPROVERS = re.compile(
+    r"\bkhông\s+cần(?:\s+(?!thứ\b)[^\W\d]+){0,3}?\s+duyệt\b(?!\s+thứ\b)"
+    r"|(?<!không\scần\s)(?<!chưa\scần\s)\bngười\s+(?:phê\s+)?duyệt\s+thứ\s+"
+    r"(?P<nth>\d+|hai|ba|bốn)\b"
+    r"|\b(?P<before>\d+|một|hai|ba|bốn)\s+"
+    r"(?:(?:người|cấp|bước|chữ\s+ký)"
+    # "một người kiểm tra và duyệt" nói về người kiểm tra, không phải số người duyệt.
+    r"(?:\s+(?!(?:người|chờ|rồi|thì|để|trước|khi|và)\b)[^\W\d]+){0,4}?|lượt|lần|phê)"
+    r"\s+duyệt\b"
+    r"|\bduyệt(?:\s+(?:bởi|của|từ|đủ|cần|là|qua|theo))*\s*:?\s*(?P<after>\d+|một|hai|ba|bốn)\s+"
+    # Không nhận "lần": "tránh duyệt hai lần" nói về duyệt trùng.
+    r"(?:người|cấp|bước|lượt|chữ\s+ký)\b",
+    re.IGNORECASE,
+)
+_COUNT = {"một": 1, "hai": 2, "ba": 3, "bốn": 4}
+# Chữ chỉ từng loại đề xuất, để biết câu nêu số người duyệt đang nói về việc nào.
+_ACTION_WORDS = {
+    "book_correction": r"\bsổ\b|bút\s+toán|công\s+nợ|hạch\s+toán|\bNợ\s+\d{3}\b",
+    "refund": r"\bhoàn\b(?!\s+(?:tất|thành))|trả\s+lại\s+(?:tiền|khách)",
+    "claim": r"\bđòi\b|khiếu\s+nại|tra\s+soát|yêu\s+cầu",
+    "collect": r"thu\s+(?:lại|thêm)|truy\s+thu",
+    "investigate": r"kiểm\s+tra|tra\s+soát|đối\s+chiếu|xác\s+minh",
+}
 _REVIEW_TEXT = "Đề nghị người phụ trách kiểm tra bằng chứng cùng kết quả đối soát."
 _WAIT_TEXT = "Chờ đến mốc kiểm tra của hệ thống và kiểm tra lại tiền về."
 
@@ -77,15 +145,62 @@ def _money_in(text: str) -> Iterator[int]:
         yield int(re.sub(r"[^\d-]", "", value))
 
 
-def _numbers(value: Any) -> Iterator[int]:
+def _numbers(value: Any, money: bool = False) -> Iterator[int]:
+    """Số tiền trong trường ``*_vnd`` và dòng bút toán; bỏ số người duyệt, số ngày, bps."""
     if type(value) is int:
-        yield value
+        if money:
+            yield value
     elif isinstance(value, Mapping):
-        for field in value.values():
-            yield from _numbers(field)
+        for key, field in value.items():
+            yield from _numbers(field, key.endswith("_vnd") or key == "journal_lines")
     elif isinstance(value, (list, tuple)):
         for item in value:
-            yield from _numbers(item)
+            yield from _numbers(item, money)
+
+
+def _codes(text: str) -> set[str]:
+    return {re.sub(r"[\u2010-\u2015]", "-", code).upper() for code in _CODE.findall(text)}
+
+
+def matching_approvals(text: str, actions: Iterable[Mapping[str, Any]]) -> str:
+    """Bỏ câu nêu số người duyệt khác với số của hệ thống cho việc mà câu đó nói tới (M3).
+
+    Câu không nói rõ việc nào ("các việc này") thì số phải đúng với mọi đề xuất của ca.
+    """
+    actions = list(actions)
+
+    def needed(part: str) -> set[int]:
+        return {
+            action["required_approvals"]
+            for action in actions
+            if re.search(_ACTION_WORDS.get(action["type"], r"(?!)"), part, re.IGNORECASE)
+        }
+
+    other = re.compile(r"\b(?:riêng|còn)\b", re.IGNORECASE)
+    every = {action["required_approvals"] for action in actions} or {0}
+
+    def agrees(sentence: str) -> bool:
+        start = 0
+        mentions = list(_APPROVERS.finditer(sentence))
+        for index, match in enumerate(mentions):
+            stop = mentions[index + 1].start() if index + 1 < len(mentions) else len(sentence)
+            # "hai người duyệt trước khi sửa sổ": việc đứng sau; còn lại lấy việc đứng trước.
+            after = other.split(sentence[match.end() : stop])[0]
+            tail = after if re.match(r"\s+(?:trước\s+khi|để|khi)\s", after) else ""
+            head = other.split(sentence[start : match.start()])[-1]
+            count = (match["before"] or match["after"] or match["nth"] or "0").lower()
+            system = needed(tail) or needed(head) or every
+            if system != {_COUNT.get(count) or int(count)}:
+                return False
+            start = match.end()
+        return True
+
+    parts = re.split(r"((?<=[.!?;])\s+|\n+)", unicodedata.normalize("NFC", text))
+    pairs = list(zip(parts[::2], [*parts[1::2], ""], strict=True))
+    kept = [sentence + gap for sentence, gap in pairs if agrees(sentence)]
+    if len(kept) == len(pairs):
+        return text
+    return re.sub(r";$", ".", "".join(kept).strip())
 
 
 def _allowed_ids(pack: Mapping[str, Any]) -> set[str]:
@@ -251,9 +366,7 @@ def check(
         if code not in allowed_codes:
             final["primary_root_cause"] = rule_code
 
-    if not _clean_citations(final, _allowed_ids(evidence_pack)):
-        violations.append("G2")
-
+    cited = _clean_citations(final, _allowed_ids(evidence_pack))
     text = unicodedata.normalize(
         "NFC",
         " ".join(
@@ -266,6 +379,9 @@ def check(
             ]
         ),
     )
+    foreign_code = bool(_codes(text) - _codes(json.dumps(evidence_pack, ensure_ascii=False)))
+    if foreign_code or not cited:
+        violations.append("G2")
     amounts = set(
         _numbers([rule_result, evidence_pack.get("forecast"), evidence_pack.get("facts")])
     )
@@ -298,10 +414,10 @@ def check(
         or final["status"] not in ("wait", "human_review")
         or action["next_check_date"] != rule_result.get("next_check_date")
         or _LOSS.search(text)
-        or _CLAIM.search(text)
+        or _CLAIM.search(_NO_CLAIM.sub("", text))
     ):
         violations.append("G9")
-    if any(code in violations for code in ("G3", "G4", "G5", "G9")):
+    if foreign_code or any(code in violations for code in ("G3", "G4", "G5", "G9")):
         safe_action = _review_action(rule_result, waiting)
         safe_action["required_approvals"] = action["required_approvals"]
         final.update(

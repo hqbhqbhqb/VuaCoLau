@@ -110,12 +110,19 @@ meter::-moz-meter-bar{background:var(--text)}
   #replies{grid-template-columns:repeat(4,1fr)}
   #replies button{font-size:12px}
 }
+@media(max-width:620px){
+  #consult:not(.started) #advisor{min-height:calc(100dvh - 184px)}
+}
 @media(max-width:590px){
   #consult:not(.started) #advisor{padding:42px 12px 20px}
+  .started #advisor{flex-flow:row wrap;gap:10px 12px}
+  .started #speech{flex:1 1 0}
+  .started #replies{flex:1 1 100%}
   #speech{font-size:14px;width:100%}
   #speech strong{font-size:24px}
   #replies{grid-template-columns:repeat(2,1fr);gap:5px}
   #findings h2{font-size:17px}
+  #matrix thead th{letter-spacing:0;text-transform:none;padding:0 2px}
   #matrix tbody button{font-size:12px}
   #matrix tbody tr{grid-template-columns:1.15fr 1fr 1fr}
   #matrix tbody :is(th,td){padding-inline:2px}

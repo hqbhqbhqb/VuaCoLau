@@ -163,8 +163,6 @@
   .due{max-width:118px}
 }
 @media(max-width:400px){
-  header{gap:3px}
-  .date{width:100%}
   #filters label.lookup i,#hero .questions i{display:none}
   #filters input{padding-left:9px}
   .money{font-size:13px}

@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
@@ -213,6 +214,142 @@ def test_edited_draft_survives_recompute_until_the_engine_changes(tmp_path):
     events = [e["event"] for e in store.audit_events("MCH-011", "CASE-ORD-9")]
     assert events == ["approve", "draft_edited", "action_reset"]
     assert all(audit.problems(e) == [] for e in store.audit_events("MCH-011"))
+
+
+def _cast(store, approver="Ops thanh toán 1", new_status="approved_1"):
+    store.record_decision(
+        action=store.action("CASE-ORD-9-A1"), approver=approver, role="payment_ops",
+        decision="approve", comment="", new_status=new_status, source_ids=["PAY-9"],
+    )
+
+
+def _edit(store, text, row=None):
+    store.edit_draft(
+        action=row or store.action("CASE-ORD-9-A1"), editor="Kế toán trưởng MCH-011",
+        role="ke_toan_truong", draft_text=text, source_ids=["PAY-9"],
+    )
+
+
+def test_old_votes_never_come_back(tmp_path):
+    """Phiếu cũ hết hiệu lực hẳn, kể cả khi nội dung quay về như lúc được duyệt."""
+    store = Store(tmp_path / "r.sqlite")
+    votes = lambda: len(store.approvals("CASE-ORD-9-A1"))  # noqa: E731
+    store.sync_case(_case())
+    _cast(store)
+    store.sync_case(_case())  # tính lại y hệt → giữ phiếu
+    assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (1, "approved_1")
+    _edit(store, "nháp khác")  # A → B → A
+    _edit(store, "nháp engine")
+    assert votes() == 0
+    _cast(store)
+    assert votes() == 1  # phiếu mới sau lần sửa vẫn tính
+    moved = _case()
+    moved.actions = [replace(moved.actions[0], owner_team="carrier_ops")]
+    store.sync_case(moved)  # đổi bộ phận duyệt
+    assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (0, "proposed")
+    matched = replace(moved, primary_code="NONE", actions=[])
+    for withdraw in (  # đề xuất bị rút rồi xuất hiện lại y hệt: cả ba đường ghi
+        lambda: store.sync_cases([matched], prune=True),
+        lambda: store.sync_cases([matched]),
+        lambda: store.sync_case(matched),
+    ):
+        _cast(store, new_status="ready_manual")
+        withdraw()
+        assert store.action("CASE-ORD-9-A1") is None
+        store.sync_case(moved)
+        assert (votes(), store.action("CASE-ORD-9-A1")["status"]) == (0, "proposed")
+        event = store.audit_events("MCH-011")[-1]  # follow-up đọc trạng thái cuối từ đây
+        assert (event["event"], event["after"]) == ("action_reset", {"status": "proposed"})
+        assert audit.problems(event) == []
+    assert len(store.approvals("CASE-ORD-9-A1", current_only=False)) == 5  # còn để tra
+
+
+@pytest.mark.parametrize("change", ["team", "maker"])
+def test_a_vote_on_an_old_page_is_refused(tmp_path, change):
+    store = Store(tmp_path / "r.sqlite")
+    store.sync_case(_case())
+    seen = store.action("CASE-ORD-9-A1")
+    if change == "team":
+        moved = _case()
+        moved.actions = [replace(moved.actions[0], owner_team="carrier_ops")]
+        store.sync_case(moved)
+    else:  # lưu nháp không đổi chữ: người lưu thành maker
+        _edit(store, "nháp engine")
+    with pytest.raises(RuntimeError):
+        store.record_decision(
+            action=seen, approver="Ops thanh toán 1", role="payment_ops", decision="approve",
+            comment="", new_status="approved_1", source_ids=["PAY-9"],
+        )
+
+
+@pytest.mark.parametrize(
+    ("status", "team", "expected"),
+    [("proposed", "payment_ops", ("proposed", 0)), ("approved_1", "carrier_ops", ("proposed", 0)),
+     ("approved_1", "payment_ops", ("approved_1", 1))],
+)
+def test_votes_revived_by_the_old_version_are_dropped_on_upgrade(tmp_path, status, team, expected):
+    path = tmp_path / "r.sqlite"
+    store = Store(path)
+    store.sync_case(_case())
+    _cast(store)
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE actions SET status = ?, owner_team = ?", (status, team))
+        conn.execute("ALTER TABLE actions DROP COLUMN votes_after")
+    conn.close()
+    store = Store(path)
+    row = store.action("CASE-ORD-9-A1")
+    assert (row["status"], len(store.approvals("CASE-ORD-9-A1"))) == expected
+
+
+def test_upgrade_resets_an_approval_whose_draft_was_edited_after_the_first_vote(tmp_path):
+    path = tmp_path / "r.sqlite"
+    store = Store(path)
+    store.sync_case(_case())
+    _cast(store)
+    row = store.action("CASE-ORD-9-A1")
+    _edit(store, "nháp khác")
+    with sqlite3.connect(path) as conn:  # bản cũ: nháp quay về như cũ thì phiếu đầu sống lại
+        conn.execute(
+            "UPDATE actions SET status = 'ready_manual', content_hash = ?, draft_override = NULL",
+            (row["content_hash"],),
+        )
+        conn.execute("ALTER TABLE actions DROP COLUMN votes_after")
+    conn.close()
+    with ThreadPoolExecutor(8) as pool:  # nhiều phiên cùng mở file cũ
+        stores = list(pool.map(lambda _: Store(path), range(8)))
+    assert stores[0].action("CASE-ORD-9-A1")["status"] == "proposed"
+    assert stores[0].approvals("CASE-ORD-9-A1") == []
+    last = stores[0].audit_events("MCH-011")
+    assert last[-1]["source_ids"]
+    assert [e["event"] for e in last] == ["approve", "draft_edited", "action_reset"]
+
+
+def test_withdraw_missing_only_touches_the_given_merchant(tmp_path):
+    store = Store(tmp_path / "r.sqlite")
+    store.sync_case(_case())
+    _cast(store)
+    assert store.withdraw_missing("MCH-012", []) == 0
+    assert store.withdraw_missing("MCH-011", [_case()]) == 0
+    with ThreadPoolExecutor(4) as pool:  # ca đã tách hoặc không còn phân loại được; bốn trang mở
+        gone = list(pool.map(lambda _: store.withdraw_missing("MCH-011", []), range(4)))
+    assert sum(gone) == 1
+    events = [e["event"] for e in store.audit_events("MCH-011")]
+    assert events == ["approve", "action_withdrawn"]
+    store.sync_case(_case())
+    assert store.action("CASE-ORD-9-A1")["status"] == "proposed"
+    assert store.approvals("CASE-ORD-9-A1") == []
+
+
+def test_a_stale_draft_cannot_reopen_a_decided_action(tmp_path):
+    store = Store(tmp_path / "r.sqlite")
+    store.sync_case(_case())
+    _cast(store)
+    seen = store.action("CASE-ORD-9-A1")  # phiên khác đọc lúc còn 1/2 người
+    _cast(store, "Kế toán dịch vụ 1", "ready_manual")
+    with pytest.raises(RuntimeError, match="vừa thay đổi"):
+        _edit(store, "nháp cũ", row=seen)
+    assert store.action("CASE-ORD-9-A1")["status"] == "ready_manual"
+    assert [e["event"] for e in store.audit_events("MCH-011")] == ["approve", "approve"]
 
 
 @pytest.fixture()

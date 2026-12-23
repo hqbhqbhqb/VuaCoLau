@@ -1,6 +1,6 @@
-# HANDOVER — cập nhật 22/12/2026
+# HANDOVER — cập nhật 23/12/2026
 
-> Cập nhật sau khi chốt `v1.0.0-rc1` (tag tại `85583fb`). Số ở mục 2 đo lại ngày 22/12/2026 trên code dự thi, máy có dữ liệu.
+> Cập nhật sau khi chốt `v1.0.0-rc1` (tag tại `85583fb`). Số ở mục 2 đo lại ngày 23/12/2026 trên code dự thi, máy có dữ liệu.
 > Từ rc1 không thêm tính năng, chỉ sửa lỗi, giao diện và tài liệu (`docs/SCOPE_FREEZE.md`, README §7.1). Hướng dẫn đầy đủ cho người dùng ở `README.md`; file này dành cho người tiếp quản code.
 
 ## 1. Trạng thái 1 dòng
@@ -8,7 +8,7 @@
 - **Engine:** đủ 22 mã nguyên nhân. `make pipeline` chạy 2.400 đơn trong dưới 1 giây: 0 đơn UNCLASSIFIED, 4 ca `needs_review`, 469 đề xuất (257 có đổi sổ).
 - **AI:** Claude `claude-opus-5-5` qua `src/mra/ai/`: gói bằng chứng đã che theo merchant, guardrail G1–G9, cache `ai_cache/` 38 file. Eval holdout 21 ca: mã chính và số tiền giữ nguyên theo engine ở cả 21 ca, 0 vi phạm guardrail; mỗi ca chỉ có một mã ứng viên nên đây là kiểm tra an toàn, không phải độ chính xác (`docs/ai_eval.md`).
 - **App:** Streamlit, trang chào chọn vai trò và cửa hàng, cùng 7 trang: Tổng quan, Việc cần xử lý, Chi tiết ca, Kênh thanh toán, Phê duyệt, Nhật ký hoạt động, Quyền chia sẻ. Có thêm server FastAPI (`make api`).
-- **Kiểm thử:** 602 test. QA-10 lượt đầu 15/16, mục 02 đạt khi kiểm lại. QA-11 hồi quy từ clone sạch tại rc1 đạt, luồng bấm 16/16 (trước khi đổi giao diện ngày 21–22/12).
+- **Kiểm thử:** 810 test. QA-10 lượt đầu 15/16, mục 02 đạt khi kiểm lại. QA-11 hồi quy từ clone sạch tại rc1 đạt, luồng bấm 16/16 (trước khi đổi giao diện ngày 21–22/12).
 
 ## 2. Chạy từ đầu (máy trống)
 
@@ -31,13 +31,13 @@ make demo-slice
 make run
 ```
 
-Kết quả mong đợi trên code dự thi (đo 22/12/2026):
+Kết quả mong đợi trên code dự thi (đo 23/12/2026):
 
 | Lệnh | Kỳ vọng |
 |---|---|
 | `make setup` | In `18/18 file khớp md5 + số dòng`. Dữ liệu chỉ nằm trong `data/raw/` và `data/work/` (bị ignore) |
-| `make test` | `602 passed`, khoảng 2 phút. Máy chưa có dữ liệu: `309 passed, 244 skipped` |
-| `make test-unit` | `309 passed, 293 deselected` (đúng phần CI chạy) |
+| `make test` | `810 passed`, khoảng 2 phút |
+| `make test-unit` | `479 passed, 331 deselected` (đúng phần CI chạy) |
 | `make lint` | `All checks passed!` |
 | `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` |
 | `make pipeline` | Xem chi tiết ngay dưới bảng |

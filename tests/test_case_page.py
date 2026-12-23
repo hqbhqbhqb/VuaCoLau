@@ -7,11 +7,14 @@ tên người duyệt mô phỏng lấy từ config/users.yaml.
 from __future__ import annotations
 
 import py_compile
+import sqlite3
 from datetime import datetime
 from types import SimpleNamespace
 from typing import get_args
 
+import overview
 import pytest
+from case_ui import STALE, decide, detail_session, load_detail
 from session import Scope
 from streamlit.testing.v1 import AppTest
 
@@ -196,6 +199,19 @@ def test_case_tickets_of_a_two_order_case_are_scoped(rapi):
         rapi.case_tickets("ORD-00219", "MCH-018")
 
 
+@pytest.fixture
+def component(monkeypatch):
+    props, clicks = {}, []
+
+    def render(**kwargs):
+        props.update(kwargs)
+        if clicks:
+            return clicks.pop(0)
+
+    monkeypatch.setattr(overview, "overview", render)
+    return props, clicks
+
+
 def _case_page(merchant_id, order_id, role="owner", team=None):
     at = AppTest.from_file(str(config.ROOT / "app" / "Home.py"), default_timeout=60)
     at.session_state["scope"] = Scope(merchant_id, role, team)
@@ -204,57 +220,140 @@ def _case_page(merchant_id, order_id, role="owner", team=None):
 
 
 @pytest.mark.data
-def test_case_page_lists_tickets_and_warns_against_a_duplicate_claim(rapi):
-    at = _case_page("MCH-001", "ORD-01219")  # ca có đề xuất chờ duyệt và ticket đang mở
-    assert not at.exception
-    assert any(m.value == "#### Yêu cầu hỗ trợ liên quan" for m in at.markdown)
-    assert any("yêu cầu đòi tiền trùng" in i.value for i in at.info)
-
-    at = _case_page("MCH-018", "ORD-00047")  # ca demo không có ticket
-    assert not at.exception
-    assert any("Chưa có yêu cầu hỗ trợ" in c.value for c in at.caption)
+def test_selected_proposal_comes_first_without_changing_rights(rapi, component):
+    at = AppTest.from_file(str(config.ROOT / "app" / "Home.py"), default_timeout=60)
+    at.session_state["scope"] = Scope("MCH-011", "owner")
+    entries = rapi.pending_actions("MCH-011")
+    target = _of_order(entries, "ORD-00373")["book_correction"]["action_id"]
+    at.query_params.update(order="ORD-00373", source="approval", proposal=target)
+    page = at.switch_page("pages/3_Chi_tiet_ca.py").run()
+    assert not page.exception
+    view = component[0]["detail"]
+    assert view["selected"] == target
+    proposals = view["actions"]
+    assert proposals[0]["label"] == "Điều chỉnh sổ"
+    assert len(proposals) == 3
+    assert not any(a["names"] for a in proposals)
 
 
 @pytest.mark.data
-def test_case_page_says_the_system_approver_count_applies(rapi, monkeypatch):
+def test_case_page_lists_tickets_and_warns_against_a_duplicate_claim(rapi, component):
+    at = _case_page("MCH-001", "ORD-01219")  # ca có đề xuất chờ duyệt và ticket đang mở
+    assert not at.exception
+    assert component[0]["detail"]["tickets"]
+    assert component[0]["detail"]["duplicate_warning"]
+
+    at = _case_page("MCH-018", "ORD-00047")  # ca demo không có ticket
+    assert not at.exception
+    assert not component[0]["detail"]["tickets"]
+    assert not component[0]["detail"]["duplicate_warning"]
+
+
+@pytest.mark.data
+def test_case_page_says_the_system_approver_count_applies(rapi, monkeypatch, component):
     result = {
         "primary_root_cause": "DUPLICATE_CAPTURE", "status": "ok", "questions_for_human": [],
-        "owner_summary_vi": "Các việc này chờ hai người duyệt.", "reasoning_steps": [],
-        "proposed_action": {"draft_text_vi": ""},
+        "owner_summary_vi": "Khách bị thu hai lần. Các việc này chờ hai người duyệt.",
+        "reasoning_steps": [
+            {"text_vi": "Hoàn tiền cần hai người duyệt.", "evidence_ids": ["ORD-00373"]}
+        ],
+        "proposed_action": {"draft_text_vi": "Việc sửa sổ cần hai người duyệt."},
     }
     monkeypatch.setattr(api, "ai_analysis", lambda *_: {
         "result": result, "violations": [], "round": 1, "requested": [], "added": [],
     })
     at = _case_page("MCH-011", "ORD-00373")
     assert not at.exception
-    assert "Số người duyệt của từng việc xem ở mục Đề xuất. Số của hệ thống là số áp dụng." in [
-        c.value for c in at.caption
-    ]
+    view = component[0]["detail"]
+    # Câu trái với số của hệ thống bị ẩn và có báo; câu đúng vẫn hiện.
+    ai = view["analysis"]
+    assert (ai["summary"], ai["steps"][0]["text_vi"], ai["draft"], ai["hidden"]) == (
+        "Khách bị thu hai lần.", "(câu đã ẩn)", "Việc sửa sổ cần hai người duyệt.", True
+    )
+    assert ai["approvers"] == (
+        "Hoàn tiền cho khách 1 người · Điều chỉnh sổ 2 người · Đòi tiền 1 người"
+    )
+    assert ai["name"] == "Bị trừ tiền hai lần"
+    assert [a["required_approvals"] for a in view["actions"]] == [1, 2, 1]
 
 
 @pytest.mark.data
-def test_case_page_shows_a_concurrent_change_instead_of_crashing(rapi, monkeypatch):
+@pytest.mark.parametrize(("exc", "text"), [
+    (RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi duyệt"), "vừa thay đổi"),
+    (sqlite3.OperationalError("database is locked"), "Chưa lưu được quyết định"),
+])
+def test_case_page_shows_a_failed_vote_instead_of_crashing(
+    rapi, monkeypatch, component, exc, text
+):
     def changed(*_, **__):
-        raise RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi duyệt")
+        raise exc
 
     monkeypatch.setattr(api, "approve", changed)
     at = _case_page("MCH-011", "ORD-00373", "approver", "payment_ops")
-    next(b for b in at.button if b.label == "Duyệt").click().run()
+    props, clicks = component
+    action = props["detail"]["actions"][0]
+    clicks.append(dict(action="decision", ticket=props["detail_key"], decision="approve",
+                       name=action["names"][0], proposal=action["action_id"]))
+    at.run()
     assert not at.exception
-    assert any("vừa thay đổi" in e.value for e in at.error)
+    assert props["notice"]["error"] and text in props["notice"]["text"]
 
 
 @pytest.mark.data
-def test_case_page_after_approval_reads_in_plain_words(rapi):
+def test_detail_cannot_reuse_another_team_or_merchants_case(rapi):
+    for scope in (Scope("MCH-011", "approver", "carrier_ops"), Scope("MCH-018", "owner")):
+        with pytest.raises(ScopeError):
+            load_detail(scope, "ORD-00373")
+
+
+@pytest.mark.data
+def test_decision_requires_the_viewed_proposal_and_valid_actor(rapi):
+    state = {}
+    scope = Scope("MCH-011", "approver", "payment_ops")
+    view = load_detail(scope, "ORD-00373")
+    target = view["actions"][0]
+    event = dict(proposal=target["action_id"], name=target["names"][0], decision="approve")
+    for change in ({"name": "không hợp lệ"}, {"proposal": "CASE-ORD-00047-A1"},
+                   {"decision": "reject", "comment": "  "}):
+        event["ticket"] = detail_session(scope, "ORD-00373", view, state)["ticket"]
+        assert decide(scope, event | change, state)["error"]
+    assert not rapi.audit_log(scope.merchant_id, view["case"]["case_id"])
+
+    event["ticket"] = detail_session(scope, "ORD-00373", view, state)["ticket"]
+    assert decide(Scope("MCH-011", "owner"), event, state) is None
+    assert decide(scope, event | {"ticket": "old"}, state) is None
+    assert not decide(scope, event, state)["error"]
+    assert decide(scope, event, state) is None
+    assert len(rapi.audit_log(scope.merchant_id, view["case"]["case_id"])) == 1
+
+
+@pytest.mark.data
+def test_detail_uses_original_snapshot_when_another_user_approved(rapi):
+    state = {}
+    scope = Scope("MCH-018", "approver", "carrier_ops")
+    view = load_detail(scope, "ORD-00047")
+    session = detail_session(scope, "ORD-00047", view, state)
+    [target] = view["actions"]
+    name = target["names"][0]
+    rapi.approve(target["action_id"], name, scope.merchant_id)
+    detail_session(scope, "ORD-00047", load_detail(scope, "ORD-00047"), state)
+    event = dict(ticket=session["ticket"], proposal=target["action_id"], name=name,
+                 decision="reject", comment="Kiểm tra lại")
+    assert decide(scope, event, state) == {"error": True, "text": STALE}
+
+
+@pytest.mark.data
+def test_case_page_after_approval_reads_in_plain_words(rapi, component):
     [action] = rapi.case("ORD-00047", "MCH-018")["actions"]
     [name, *_] = rapi.eligible_approvers(action["action_id"], "MCH-018")
     rapi.approve(action["action_id"], name, "MCH-018")
 
     page = _case_page("MCH-018", "ORD-00047")
-    recheck = next(m.value for m in page.metric if m.label == "Kiểm lại")
-    assert recheck == "11/12/2026"  # cùng ngày với dòng "Đang theo dõi"
-    [trail] = [c.value for c in page.caption if name in c.value]
+    assert not page.exception
+    view = component[0]["detail"]
+    assert view["case"]["follow_up"]["recheck_date"] == "2026-12-11"
+    [trail] = view["actions"][0]["history"]
     assert trail.startswith(f"Đã duyệt đề xuất: {name} (vận hành vận chuyển), lúc ")
-    [row] = page.dataframe[-1].value.to_dict("records")
-    assert row["Việc"] == "Đã duyệt đề xuất"
-    assert row["Trước → sau"] == "Chờ duyệt → Sẵn sàng xử lý thủ công"
+    [row] = view["history"]
+    assert row["label"] == "Đã duyệt đề xuất"
+    assert row["change"] == "Chờ duyệt → Sẵn sàng xử lý thủ công"

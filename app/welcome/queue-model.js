@@ -44,7 +44,7 @@ export function selectCases(queue,f){
     (!key || row.order_ids.some(id=>id.includes(key))) &&
     (!f.code || row.primary_code===f.code) &&
     (!f.team || row.owner_team===f.team) &&
-    (!f.age || (f.age==="overdue" ? row.days_overdue>0 : row.aging_bucket===f.age))
+    (!f.age || (f.age==="overdue" ? overdue(row) : row.aging_bucket===f.age))
   );
   const counts = {"":matches.length};
   for(const r of matches) counts[r.priority] = (counts[r.priority] || 0) + 1;
@@ -67,7 +67,8 @@ export function deadline(row){
   return row.days_overdue===0 ? "Trong hạn" : "Chưa có hạn";
 }
 
-export const late = row => row.days_overdue>0 || ["passed","soon"].includes(row.chargeback_deadline?.level);
+export const overdue = row => row.days_overdue>0 || row.chargeback_deadline?.level==="passed";
+export const late = row => overdue(row) || row.chargeback_deadline?.level==="soon";
 
 export function locAdvice(rows,f,summary){
   if (!rows.length) {

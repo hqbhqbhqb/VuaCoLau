@@ -16,6 +16,7 @@ Mọi phép nối đều trong cùng merchant. Kết quả không phụ thuộc 
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -24,6 +25,8 @@ from typing import Any
 
 from mra import config
 from mra.loader import Dataset
+
+log = logging.getLogger(__name__)
 
 SUCCESS_STATUSES = config.SUCCESS_STATUSES
 _FAR_FUTURE = datetime.max.replace(tzinfo=config.TZINFO)
@@ -190,6 +193,10 @@ def build_links(ds: Dataset) -> Links:
         ref = clean_key(payment.get("provider_order_ref"))
         gateway_order = order_by_ref.get((payment["merchant_id"], ref)) if ref else None
         oms_order = payment.get("order_id")
+        # Mã đơn OMS không có hoặc thuộc shop khác: không nối, tránh lẫn tiền hai shop.
+        if oms_order and orders.get(oms_order, {}).get("merchant_id") != payment["merchant_id"]:
+            log.warning("%s: mã đơn OMS %s không thuộc shop, cần kiểm tra", payment_id, oms_order)
+            oms_order = None
         target = gateway_order or oms_order
         if target is None:
             continue

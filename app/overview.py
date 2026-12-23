@@ -12,7 +12,7 @@ overview = components.declare_component(
 
 
 def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -> dict | None:
-    """Khung chung cho các trang của chủ shop và kế toán."""
+    """Khung chung. Phiên đội vận hành chỉ mở Phê duyệt và Chi tiết ca."""
     merchant = scope.merchant_id
     st.markdown(
         """<style>
@@ -28,7 +28,7 @@ def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -
         screen=screen,
         queue=queue,
         role=ROLES[scope.role],
-        key=f"{screen}-{merchant}-{scope.role}",
+        key=f"{screen}-{merchant}-{scope.role}" + props.get("detail_key", ""),
         default=None,
         **props,
     )
@@ -38,16 +38,29 @@ def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -
     if action == "home":
         reset()
         st.switch_page("Home.py")
-    if action == "approval":
+    if screen == "detail" and action in ("lookup", "decision", "back"):
+        return event
+    if action == "approval" and screen != "approval":
+        st.session_state.pop("approval_filters", None)
         st.switch_page("pages/5_Phe_duyet.py")
-    if action == "audit" and screen != "audit":
-        st.switch_page("pages/6_Audit.py")
     if action == "case":
         order = event.get("order")
-        if not any(order in row["order_ids"] for row in queue):
+        row = next((r for r in queue if order in r["order_ids"]), None)
+        if row is None:
             st.error("Ca này không có trong danh sách của cửa hàng.")
             return
         params = {"order": order, "merchant": merchant}
+        if screen == "approval":
+            params["source"] = "approval"
+            proposal = event.get("proposal")
+            if proposal is not None:
+                if not any(a["action_id"] == proposal for a in row["actions"]):
+                    st.error("Đề xuất không còn trong danh sách. Hãy kiểm tra lại ca.")
+                    return
+                params["proposal"] = proposal
+            filters = event.get("filters")
+            if isinstance(filters, dict):
+                st.session_state["approval_filters"] = filters
         if screen == "audit":
             params["source"] = "audit"
         if screen == "queue":
@@ -55,9 +68,12 @@ def render_workspace(scope: Scope, queue: list[dict], *, screen: str, **props) -
             filters = event.get("filters")
             if isinstance(filters, dict):
                 st.session_state["queue_filters"] = filters
+        st.session_state.pop("detail_session", None)
         st.switch_page("pages/3_Chi_tiet_ca.py", query_params=params)
     if scope.role not in ("owner", "accountant"):
         return
+    if action == "audit" and screen != "audit":
+        st.switch_page("pages/6_Audit.py")
     if action == "consent" and screen != "consent":
         st.switch_page("pages/7_Dong_y.py")
     if action == "channels" and screen != "channels":

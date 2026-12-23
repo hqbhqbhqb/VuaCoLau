@@ -40,7 +40,7 @@ engine: forecast + rule_result (mã ứng viên, exposure, owner, số người 
    → model trả InvestigationResult (có cấu trúc)
    → guardrails.check(result, pack, rule_result)
    → lưu ai_results (+ ai_cache/*.json nếu live)
-   → UI: hiện kết luận rule và AI cạnh nhau, người duyệt bấm duyệt
+   → UI: hiện kết luận rule và AI trên cùng trang, người duyệt bấm duyệt
 ```
 
 ## 4. Gói bằng chứng (evidence pack)

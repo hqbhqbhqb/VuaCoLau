@@ -25,7 +25,7 @@ make pipeline   # 2,400 orders, UNCLASSIFIED 0
 make run        # http://localhost:8501, no API key needed
 ```
 
-Short on time? Read 7.2 (four situations), 7.3 (two merchant views) and 8 (limitations). The video shows commit 1045c13; the submitted tag has the same application code, only documents changed (check in section 9).
+Short on time? Read 7.2 (four situations), 7.3 (two merchant views) and 8 (limitations). The video shows commit 1045c13; some screens changed after it (see section 9).
 
 ## 1. Introduction
 
@@ -214,7 +214,7 @@ docs/                  API.md, PROMPT_ENGINEERING.md (prompts from code + notes)
 
 ### 7.1 How to run and measured results
 
-Measured on 22/12/2026 on the submission code, on macOS, Python 3.11, with full data (`data/raw/` + `data/work/`),
+Measured on 23/12/2026 on the submission code, on macOS, Python 3.11, with full data (`data/raw/` + `data/work/`),
 `AI_MODE=off`. An earlier full run from a clean clone at tag `v1.0.0-rc1` (`85583fb`, 19/12/2026) took 290 seconds from
 clone to the end of the table (record: [`docs/qa/QA-11.md`](docs/qa/QA-11.md) (Vietnamese)).
 
@@ -226,27 +226,33 @@ Code changes since `v1.0.0-rc1`:
   the reason, for a person to check instead of counting it as matched. On the supplied dataset the codes, amounts and proposals of all 2,400 orders are unchanged;
   only the draft for ORD-01090 has one more sentence (the refund is VND 100,000 more than the customer paid, so check it
   with the marketplace).
-- **AI guardrails:** G3 now also checks the amounts in the explanation, not only in the draft, and blocks shortened amounts
-  such as "5 triệu" (5 million). G4 catches more "already done" wording, such as "vừa hoàn" (just refunded). G9 also
-  blocks wording that proposes a claim or refund while money is still in transit.
+- **AI guardrails:** G2 also checks record codes written in the text, not only the cited IDs. G3 also checks the amounts in
+  the explanation, not only in the draft, accepts only real money fields (not approver counts, days or rates), and blocks
+  shortened amounts such as "5 triệu" (5 million). G4 catches more "already done" wording, such as "vừa hoàn" (just
+  refunded) and "Hoàn tiền thành công" (refund successful); it can also wrongly block a correct
+  description of a refund that is in the records. G9 also blocks wording that claims or refunds money while it is
+  still in transit, such as "Hãy đòi tiền ngay" (claim the money now). These checks look for word patterns and do not catch
+  every wording; the known limits are in [`docs/en/PROMPT_ENGINEERING.md`](docs/en/PROMPT_ENGINEERING.md) section 7.
 - **AI summary for the shop owner:** prompt version 3 keeps two figures apart: the refund proposed to customers, and the
-  customer money the shop holds after fees, which is smaller when fees apply. S1 also blocks shortened amounts, and the new check S6
+  customer money the shop holds after fees, which is smaller when fees apply. S1 also blocks shortened amounts and an order count
+  written as money, and the new check S6
   blocks any stated number of approvers. The 3 cached summaries were built again.
 - **Approvals:** a rejected side proposal no longer takes the case out of follow-up; buyer names, phone numbers and
   emails in approval comments are masked before they are stored; the two alternatives of a partial payment case cannot
   both be approved; a decision based on a proposal that has since changed is refused.
-- **App:** a new dark design, a shorter welcome page, a phone layout fix, and the default Streamlit page menu is hidden.
-  The case page shows approvals in plain Vietnamese and states that the number of approvers is the one shown on each
-  proposal.
+- **App:** a new dark design, a shorter welcome page, and the default Streamlit page menu is hidden. The case page and
+  the approvals page have a new layout. The case page names the problem in plain Vietnamese; the rule code is under
+  "Bằng chứng" (Evidence). Proposals open one at a time, each with its own number of approvers, and a vote is saved only
+  after a confirmation dialog. On screens up to 620 px wide, the menu slides in from a menu button.
 - **Other:** an internal note was removed from the MerchantQR card text on the channels page, the version number is
   1.0.0, and the shared AI design skills used during development were removed from the repo.
 
 | Command | Result |
 |---|---|
-| `make test` | `602 passed` (about 2–3 minutes) |
-| `make oracle` | `109 passed, 493 deselected` |
-| `make test-unit` | `309 passed, 293 deselected` (the part CI runs, no data needed) |
-| `node --test tests/*.mjs` | `pass 19, fail 0` (JS UI logic) |
+| `make test` | `810 passed` (about 2–3 minutes) |
+| `make oracle` | `109 passed, 701 deselected` |
+| `make test-unit` | `479 passed, 331 deselected` (the part CI runs, no data needed) |
+| `node --test tests/*.mjs` | `pass 31, fail 0` (JS UI logic) |
 | `make lint` | `All checks passed!` |
 | `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` (Checked 38 cache files, 0 errors.) (35 cases + 3 shop owner summaries) |
 | `python -m mra.cli forecast --check-practice` | `practice match: 50/50` |
@@ -356,7 +362,7 @@ Page 1 "Tổng quan" (Overview) and page 4 "Kênh thanh toán" (Payment channels
 How to read these figures:
 
 - **Match rate.** It is strict: an order whose payout date has passed but which is still inside the one-business-day grace counts as not yet matched. It is not an exception and not a loss. MCH-018 has 5 such orders (3 POS, 2 WEB) and MCH-011 has 2. Without them the rate is 88.24% (45 of 51) for MCH-018 and 86.79% (46 of 53) for MCH-011. MCH-018 POS is then 100% (23 of 23), which is why it shows 88.46% with 0 exceptions.
-- **Gateway fee.** The 2.56% (MCH-018) and 1.19% (MCH-011) on the gateway card are the effective fee of the whole WEB channel, including COD carrier fees and fee-free VietQR and transfers. Card, e-wallet and gateway QR alone cost 1.73% for MCH-018 (VND 61,405 on 3,559,000) and 1.50% for MCH-011 (VND 152,531 on 10,175,000). Compare these with EcomPay: domestic debit 0.7% plus VND 1,500 per transaction; international cards issued in Vietnam 1.4%–2.2% plus VND 2,500–3,000 per transaction and VND 700,000 a month (before VAT; the app card leaves out these last two costs). On settled card payments alone the shops pay 2.15% (MCH-018, 8 payments) and 2.20% (MCH-011, 3 payments). If all of these were domestic debit cards, EcomPay would cost about 1.28% and 0.93%, so it can be cheaper for domestic cards. Our advice is still to keep the current gateway for now: each shop had only one gateway error, and the VND 700,000 monthly fee for international cards alone is more than all the gateway fees of either shop in the data.
+- **Gateway fee.** The gateway card shows the fee on card, e-wallet and gateway QR payments only: 1.73% for MCH-018 (VND 61,405 on 3,559,000) and 1.50% for MCH-011 (VND 152,531 on 10,175,000). The channel table shows a different figure, the effective fee of the whole WEB channel (2.56% and 1.19%), which also covers COD carrier fees and fee-free VietQR and transfers. Compare these with EcomPay: domestic debit 0.7% plus VND 1,500 per transaction; international cards issued in Vietnam 1.4%–2.2% plus VND 2,500–3,000 per transaction and VND 700,000 a month (before VAT). The app card lists all of these costs. On settled card payments alone the shops pay 2.15% (MCH-018, 8 payments) and 2.20% (MCH-011, 3 payments). If all of these were domestic debit cards, EcomPay would cost about 1.28% and 0.93%, so it can be cheaper for domestic cards. Our advice is still to keep the current gateway for now: each shop had only one gateway error, and the VND 700,000 monthly fee for international cards alone is more than all the gateway fees of either shop in the data.
 - **Prepaid QR.** Both shops already take some web payments by VietQR (MCH-018: 3 of 32 orders, MCH-011: 8 of 28). "Add prepaid QR" means offering it first to buyers who now choose COD. VietQR and transfers carry no fee in the shops' settlements today, while VietQR Pay is listed at 0.3%. The change pays off when it replaces COD (carrier fee 8.92% of settled COD sales for MCH-018, 2.55% for MCH-011) or removes manual matching, not when it replaces a free transfer that already matches.
 
 More to look at in the app:
@@ -376,17 +382,19 @@ Points worth noting:
   1 payout penalty line of VND 15,000 (ORD-00655).
 - **Channel suggestions + VPBank option:** page 4 "Kênh thanh toán" (Payment channels) computes and ranks them from the
   shop's own figures (`api.channel_recommendations`). Re-run: `pytest tests/test_channels.py -q`.
-  - **MCH-018, three suggestions, all on WEB:** #1 add prepaid QR (10 of 32 orders are COD, 2 not remitted) → VPBank
-    MerchantQR; #2 keep the gateway (1 false payment success, effective fee 2.56%), compared with VPBank EcomPay; #3 add
-    per-order QR (2 manual transfers) → VPBank MerchantQR. POS (27 orders, 0 exceptions) gets no suggestion.
+  - **MCH-018, four suggestions:** #1 WEB, add prepaid QR (10 of 32 orders are COD, 2 not remitted) → VPBank
+    MerchantQR; #2 WEB, keep the gateway (1 false payment success, gateway fee 1.73%), compared with VPBank EcomPay; #3 WEB,
+    add per-order QR (2 manual transfers) → VPBank MerchantQR; #4 POS, keep (27 orders, effective fee 0.77%, no gateway
+    error, late COD or manual transfer), compared with VPBank SoftPOS.
   - **MCH-011, five suggestions:** #1 WEB, add prepaid QR (5 of 28 orders are COD, 1 not remitted) → VPBank MerchantQR;
-    #2 WEB, keep the gateway (1 double capture, effective fee 1.19%), compared with VPBank EcomPay; #3 Shopee, keep
-    (11 orders, effective fee 9.97%, 1 penalty); #4 TikTok Shop, keep (20 orders, effective fee 11.99%); #5 WEB, add
+    #2 WEB, keep the gateway (1 double capture, gateway fee 1.50%), compared with VPBank EcomPay; #3 Shopee, keep
+    (11 orders, effective fee 9.97%, 1 penalty); #4 TikTok Shop, keep (20 orders, effective fee 11.99%), both compared with VPBank
+    MerchantQR for repeat buyers who order outside the marketplace; #5 WEB, add
     per-order QR (1 manual transfer) → VPBank MerchantQR.
   - **When the VPBank option is better** (written on each card): prepaid QR when buyers agree to pay in advance; EcomPay
-    only when gateway errors repeat and its total fee is not higher than the effective fee the shop pays now; per-order QR
+    only when gateway errors repeat and its total fee, monthly upkeep included, is not higher than the gateway fee the shop pays now; per-order QR
     only if VPBank can issue a dynamic QR per order or a virtual account to the shop.
-- **Channels we keep without a VPBank card in the app, and the closest VPBank service (Case §6.3).** The app shows no VPBank card for marketplaces, because the marketplace collects the money itself, and no card for POS of MCH-018, because it has no COD order, no manual transfer and no gateway error. The comparison is given here:
+- **Channels we keep, and the closest VPBank service (Case §6.3).** Every channel of all 40 shops has a suggestion with a VPBank comparison in the app (151 suggestions, none without one). For the channels we keep, the app shows a short comparison and its condition; the table gives the full figures:
 
 | Shop, channel | Our choice | Closest VPBank service | How it compares | When VPBank becomes the better choice |
 |---|---|---|---|---|
@@ -479,9 +487,9 @@ every relevant record of each exception case. In 3 of the 35 saved cases Claude 
 new record, so no second call ran; round 2 is covered by tests only.
 
 **AI summary for the shop owner:** a dedicated prompt `owner_summary_v3.md` (version `owner-v3`); the input is only the already
-computed aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount must
-appear in the input and be written in full, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
-lost, S5 order IDs must belong to the shop's task list, S6 no number of approvers stated (each proposal has its own
+computed aggregate figures of one shop. Before saving and before showing, `ai/owner_summary.py` checks S1 every amount, and every order count
+written as digits before "đơn" (orders), must appear in the input, with amounts written in full, S2 no wording as if already done, S3 no personal data exposed, S4 money in transit is not called
+lost, S5 order IDs and record codes must be in the input, S6 no number of approvers stated (each proposal has its own
 number, shown by the app on each proposal). If it fails, it is not saved; the UI uses a pre-written template
 and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's cat mascot) rather than calling it AI.
 
@@ -503,22 +511,33 @@ and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's
   in transit. There is only one consent purpose (sharing with the bank, simulated); the summary is not sent anywhere.
 - **Simulated approvers** in `config/users.yaml`; there is no real sign-in.
 - **Follow-up after approval:** a case is only "Đã đóng" (Closed) when the engine re-runs and no longer sees a difference; approval
-  is not the same as done. Re-check date = the date the engine schedules, or if none, cut-off date + 7 business days
+  is not the same as done. An approved case shows as closed when a later data load matches it; this was tested with two loads
+  on a late settlement. Duplicate-payment, card-dispute (`CHARGEBACK`) and cash-shortage
+  (`CASH_DRAWER_SHORT`) cases stay in follow-up even after the refund or the books entry. Some other cases leave the list
+  without showing as closed. Order pairs linked to the wrong payment (`ORDER_MAPPING_ERROR`) are checked as two
+  separate orders once the books are corrected. An order whose refund was deducted on a settlement goes to a person as
+  UNCLASSIFIED. No closing date is shown.
+  Re-check date = the date the engine schedules, or if none, cut-off date + 7 business days
   (claims, refunds) or 1 day (fixing the books, investigation) — assumption `FOLLOW_UP_BUSINESS_DAYS`. Rejected
   proposals are left out; if every proposal is rejected, the case is not followed up. A
   "sắp hết hạn" (expiring soon) warning for card dispute claims when ≤ 3 days remain (`CHARGEBACK_WARN_DAYS`, assumption).
 - **Bank credit check:** the comparison between a bank credit and the settlement net runs only for orders with no other
   signal. If an order already has a root cause code, a wrong credit amount is not reported separately.
 - **Orders paid in parts:** not fully supported. The contract fee is computed from the first payment only, so an order
-  settled in two or more parts can stay UNCLASSIFIED. If the payments exceed the amount due, every payment after the first
-  is treated as surplus. Check such orders by hand. The supplied dataset has no order paid in several successful parts.
+  settled in two or more parts can stay UNCLASSIFIED. If the first payment is less than the amount due and the payments
+  together exceed it, the case goes to a person for a manual check, with no refund proposal. If the first payment already
+  covers the amount due, every later payment is treated as surplus. A cancelled order paid in several
+  parts also goes to a person, for the full amount paid. Check such orders by hand.
+  The supplied dataset has no order paid in several successful parts.
 - **Signals for the bank:** computed from the classified bank statement and the engine's cases. The card is for the
   shop's side only (shop owner or accountant); the bank RM screen does not show it. Owner top-ups are a source-of-funds signal; this is not an AML alert or a suspicion. Money of unknown source is
   an item for the shop owner to explain, not a conclusion. The package a bank receives with the owner's consent holds only
   the verified order count and the verified net amount (total and by month), with the shop ID, date, purpose, definition,
   consent ID and audit ID. It contains none of these signals.
-- **Known wording errors in the app:** the card says the bank sees these signals after consent, the Report page labels owner top-ups 'Cảnh báo AML' (AML warning), and the advice from Lộc on the Overview page uses the same words. It is a classification, not an AML alert. All three texts will be corrected in the next round, and before any pilot, because a bank must not signal an AML review to a customer. The gateway card on the channels page also quotes the fee of the whole WEB channel, not of the gateway alone (figures in 7.3).
-- **Known AI wording error:** in the saved AI text for ORD-00373, the summary says all the tasks wait for two approvers. The correct numbers are the ones on each proposal: refund 1, books entry 2, fee claim 1. Guardrail G6 checks the number field and only blocks a number that is too low, so it did not catch the sentence. The number that applies always comes from the rules.
+- **Approver counts in the AI text:** the case page (not the API) hides an AI sentence whose approver count does not match the
+  system, or does not say which task it is about, and says that it did so. This affects 5 of the 35 saved cases, including
+  ORD-00373. Not all hidden sentences were wrong. The system's count for each proposal is shown next to the AI text and is
+  the one that applies (ORD-00373: refund 1, books entry 2, fee claim 1). The API returns the saved text unfiltered.
 - **AI:** `ai_cache/` holds results that passed the guardrails for 14 eval cases (including the 4 demo cases), 21 holdout cases and
   summaries for the 3 demo shops. Other cases in
   `AI_MODE=cache` show "Chưa có phân tích AI" (No AI analysis yet) with the rule evidence and proposals. With
@@ -540,7 +559,7 @@ and shows "Lộc soạn theo mẫu" (written from a template by Lộc, the app's
   Video: the voice is an English AI voice (Kokoro 82M) generated on the team's computer; no online voice or subtitle service is used. Sound effects come from a Creative Commons Zero (CC0) library. Music: 'Fluxxwave' by Clovis Reyes, chosen by the team leader. The team has not bought a licence for it, so the video is for the judges only and must not be published. The quiet jazz under the demo was composed by the team and played with the instruments built into macOS. Fonts: Be Vietnam Pro (Open Font License).
 - **Technical limitations:** one machine, SQLite, Streamlit. The HTTP API (FastAPI) uses the `X-Merchant-Id` header
   as a simulated scope, with no real authentication yet: run it only locally. The
-  2,400-order dataset runs in under 1 second on macOS, 2.7–4.7 seconds on Windows; not yet tried with large data.
+  2,400-order dataset ran in under 1 second on the team's macOS computer, 2.4 seconds in a later run on the same computer, and 2.7–4.7 seconds on Windows. The time depends on the computer and its load; not yet tried with large data.
 
 ## 9. Submission
 
@@ -554,6 +573,6 @@ The same hash is in `Vua Cỏ Lau_Source Code.txt` in the submission package.
 
 How to read the video: Claude Opus 5.5 wrote the AI texts before the recording and the app reads them from `ai_cache/`; no screen calls Claude. "Rules and AI agree" means the AI kept the rule's code; it had one candidate code, so this is not an independent check. "Misses none" means every one of the 2,400 orders got a result; the rules engine flags 4 cases for human review (card with unclear route). These are not the same 4 cases that Claude sent to a person in 7.5; 2 are in both lists.
 
-The app in the video and in the screenshots was recorded on commit 1045c13. Later commits change documents only; `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` prints nothing.
+The video was recorded on commit 1045c13. After it, the case page and the approvals page got a new layout, the channels page compares every channel with VPBank, a phone menu was added and review findings were fixed; the four situations, their amounts and their approval steps are the same. The changes can be seen with `git diff --stat 1045c13 v1.0.0-round2`. The screenshots in the Wireframe show the submitted layout.
 
 The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change.

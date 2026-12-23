@@ -1,6 +1,6 @@
-import {$, esc, go, icon, icons, nav, setup} from "./workspace.js";
+import {$, esc, go, icon, icons, nav, setup, titled, unbroken} from "./workspace.js";
 import {amount,reason} from "./guide.js";
-import {ages,deadline,filters,groups,late,locAdvice,orderFor,rowMoney,selectCases,suggestedCase,transit} from "./queue-model.js";
+import {ages,deadline,filters,groups,late,locAdvice,orderFor,overdue,rowMoney,selectCases,suggestedCase,transit} from "./queue-model.js";
 
 const controls = `
   <button id="filterButton" aria-controls="groups choices" aria-expanded="false">${icon("list-filter")}Bộ lọc <b></b></button>
@@ -41,7 +41,7 @@ function renderRow(r,index,teams) {
     r.action_count ? `${r.action_count} đề xuất` : ""].filter(Boolean).join(" · ");
   return `<button class="line item" data-index="${index}" title="Xem chi tiết ${esc(orders)}">
     <span class="badge ${esc(r.priority)}" aria-label="${esc(r.priority+" · "+groups[r.priority])}">${esc(r.priority)}</span>
-    <span class="issue">${esc(reason(r))}<small>${esc(meta)}</small></span>
+    <span class="issue">${titled(r)}<small>${esc(meta)}</small></span>
     <span class="money">${rowMoney(r)}</span>
     <span class="due ${late(r)?"late":transit(r)?"ontime":""}">${esc(deadline(r))}</span>
     <span class="owner">${esc(team)}</span>
@@ -73,7 +73,7 @@ export function init(data) {
   options("code","Mọi loại",[...codes].map(([code,label])=>[code,label+" · "+code]));
   options("team","Mọi bộ phận",[...teamKeys].map(team=>[team,teams[team]||team]));
   options("age","Mọi tuổi nợ",Object.entries(ages));
-  const lateCount = queue.filter(r=>r.is_exception && r.days_overdue>0).length;
+  const lateCount = queue.filter(r=>r.is_exception && overdue(r)).length;
 
   function openCase(row) {
     go("case",{order:orderFor(row,state.search),filters:state});
@@ -84,7 +84,7 @@ export function init(data) {
     const first = suggestedCase(rows);
     const [title,advice] = locAdvice(rows,state,summary);
     $("headline").textContent = title;
-    $("advice").textContent = advice;
+    $("advice").innerHTML = unbroken(advice);
     const edited = Object.values(state).some(Boolean);
     const quick = $("startCase");
     quick.innerHTML = first ? icon("arrow-up-right")+"Xem "+esc(orderFor(first,state.search)) :

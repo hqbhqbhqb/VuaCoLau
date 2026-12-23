@@ -1,6 +1,6 @@
 import {showReport} from "./report.js";
-import {amount, value, tiles, guidance, reason, date, bankCard} from "./guide.js";
-import {$,esc,go,icon,icons,nav,setup} from "./workspace.js";
+import {amount, value, tiles, guidance, date, bankCard} from "./guide.js";
+import {$,esc,go,icon,icons,nav,setup,titled,unbroken} from "./workspace.js";
 
 let closeReport;
 export function init(data){
@@ -38,7 +38,7 @@ export function init(data){
         (r.exposure_vnd>0?"+":"") + amount(r.exposure_vnd);
       return `<button class="row" data-index="${i}">
         <span class="badge ${esc(r.priority)}">${esc(r.priority)}</span>
-        <span class="reason">${esc(reason(r))}<small>${esc(r.order_ids.join(" · "))}</small></span>
+        <span class="reason">${titled(r)}<small>${esc(r.order_ids.join(" · "))}</small></span>
         <span class="when">${esc(when)}</span>
         <span class="sum">${money}<small>${transit?"Đang về":"Chênh lệch"}</small></span>
         ${icon("chevron-right")}</button>`;
@@ -62,8 +62,11 @@ export function init(data){
     // EXT-06: chữ của AI chỉ hiện khi đã qua kiểm số; các nút khác là mẫu soạn sẵn.
     const [title,description]= id==="ai" ? [ai.title_vi, ai.summary_vi+" "+ai.first_step_vi] :
       guidance(data,id);
-    $("headline").textContent=title;
-    $("advice").textContent=description;
+    $("headline").innerHTML=unbroken(title);
+    $("advice").innerHTML=unbroken(description);
+    // The AI summary is long: phones show the first lines and a button for the rest.
+    $("advice").classList.toggle("clamp",id==="ai");
+    $("unfold").hidden = id!=="ai";
     $("author").textContent = id==="ai" ?
       "Claude viết từ số liệu của cửa hàng · đã kiểm số tiền, mã đơn và từ ngữ trước khi hiện" :
       "Lộc soạn theo mẫu từ số liệu hệ thống";
@@ -73,6 +76,10 @@ export function init(data){
     list(id==="risk" && s.at_risk_count ? "at_risk" : "top");
   }
   for(const id of topics) $(id).onclick=()=>ask(id);
+  $("unfold").onclick=()=>{
+    $("advice").classList.remove("clamp");
+    $("unfold").hidden = true;
+  };
   function open(screen){
     closeReport?.();
     closeReport = showReport(screen==="report", k);

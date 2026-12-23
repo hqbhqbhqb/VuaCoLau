@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -19,7 +20,15 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from mra import api, config
 from mra.ai import cache
 from mra.ai import config as ai
-from mra.ai.guardrails import _EXECUTED, _LOSS, _SHORT_MONEY, _money_in, _numbers
+from mra.ai.guardrails import (
+    _APPROVERS,
+    _EXECUTED,
+    _LOSS,
+    _SHORT_MONEY,
+    _codes,
+    _money_in,
+    _numbers,
+)
 from mra.evaluate.classifier import merchant_cases
 from mra.evaluate.context import context_for
 from mra.governance.masking import Directory, directory_for, find_leaks
@@ -30,9 +39,12 @@ PROMPT_VERSION = "owner-v3"
 CACHE_SUBDIR = "owner_summary"
 EFFORT = "low"
 MAX_TOKENS = 2000
-_ORDER = re.compile(r"\bORD-\d{5}\b")
+# Số đơn so với các trường ``*_count``, tách khỏi số tiền: có 2 đơn không có nghĩa là có 2 đ.
+_ORDER_COUNT = re.compile(
+    r"(?<![\w.,/-])(\d{1,3}(?:\.\d{3})+|\d+)\s+đơn\b(?!\s+vị\b)", re.IGNORECASE
+)
 # Số người duyệt thuộc từng đề xuất; tóm tắt cấp cửa hàng không nêu được đúng nên cấm hẳn.
-_PEOPLE = re.compile(r"\b(?:\d+|một|hai|ba)\s*người\b", re.IGNORECASE)
+_PEOPLE = re.compile(r"\b(?:\d+|một|hai|ba|bốn)\s*(?:người|chữ\s+ký)\b", re.IGNORECASE)
 _OVERVIEW = (
     "as_of",
     "order_count",
@@ -117,19 +129,25 @@ def facts(merchant_id: str) -> dict[str, Any]:
 def check(
     result: dict[str, Any], data: dict[str, Any], directory: Directory | None
 ) -> tuple[str, ...]:
-    """S1 số tiền không có trong đầu vào hoặc viết tắt · S2 lời như đã thực thi · S3 lộ thông tin
-    cá nhân · S4 nói mất tiền · S5 mã đơn ngoài danh sách việc · S6 nêu số người duyệt."""
-    text = " ".join(str(result[key]) for key in ("title_vi", "summary_vi", "first_step_vi"))
-    allowed = {abs(number) for number in _numbers(data)}
-    orders = {row["order_id"] for row in data["top_actions"]}
+    """S1 số tiền hoặc số đơn không có trong đầu vào, tiền viết tắt · S2 lời như đã thực thi ·
+    S3 lộ thông tin cá nhân · S4 nói mất tiền · S5 mã bản ghi ngoài đầu vào · S6 nêu số người
+    duyệt."""
+    # Nối bằng dấu chấm để chữ cuối trường trước không đổi nghĩa câu đầu trường sau.
+    text = unicodedata.normalize(
+        "NFC", ". ".join(str(result[key]) for key in ("title_vi", "summary_vi", "first_step_vi"))
+    )
+    amounts = {abs(number) for number in _numbers(data)}
+    counts = {value for key, value in data.items() if key.endswith("_count")}
+    counts.add(len(data["top_actions"]))
     failed = {
-        "S1": any(abs(amount) not in allowed for amount in _money_in(text))
+        "S1": any(abs(amount) not in amounts for amount in _money_in(text))
+        or any(int(n.replace(".", "")) not in counts for n in _ORDER_COUNT.findall(text))
         or bool(_SHORT_MONEY.search(text)),
         "S2": bool(_EXECUTED.search(text)),
         "S3": bool(find_leaks(result, directory)),
         "S4": bool(_LOSS.search(text)),
-        "S5": any(order not in orders for order in _ORDER.findall(text)),
-        "S6": bool(_PEOPLE.search(text)),
+        "S5": bool(_codes(text) - _codes(json.dumps(data))),
+        "S6": bool(_PEOPLE.search(text) or _APPROVERS.search(text)),
     }
     return tuple(code for code, bad in failed.items() if bad)
 

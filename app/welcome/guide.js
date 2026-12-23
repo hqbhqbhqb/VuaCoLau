@@ -27,6 +27,18 @@ const friendlyNames = {
   WITHHOLDING_NOT_ACCRUED:"Sổ chưa ghi khoản khấu trừ",
   IN_TRANSIT:"Đang chờ tiền về",
 };
+
+// Keep a short, complete title on phones rather than truncating the cause.
+export const shortTitles = {
+  COD_NOT_REMITTED:"Đã thu COD, chưa chuyển về",
+  CANCEL_NOT_REFUNDED:"Đơn hủy chưa hoàn tiền",
+  FALSE_PAYMENT_SUCCESS:"POS báo nhận, tiền chưa về",
+  PAYOUT_NETTING:"Giao đúng hạn vẫn bị phạt",
+  REFUND_NOT_SYNCED:"Hoàn tiền chưa đảo sổ",
+  TRANSFER_UNMATCHED:"Báo có chưa gắn đơn",
+  STALE_FEE_SCHEDULE:"Đang dùng biểu phí cũ",
+  COMMISSION_NOT_ACCRUED:"Chưa ghi hoa hồng sàn",
+};
 export const reason = row => friendlyNames[row.primary_code] ?? row.primary_name;
 
 function firstTask(row) {
@@ -45,7 +57,7 @@ function firstTask(row) {
 }
 const available = m => m?.value != null && m.status !== "missing_data";
 const warning = bank => bank.aml_flags.value ?
-  ` Bạn nhớ xem thêm ${value(bank.aml_flags)} sao kê có cảnh báo AML nhé.` : "";
+  ` Có ${value(bank.aml_flags)} sao kê là tiền chủ shop tự nạp, Lộc không tính vào doanh thu nhé.` : "";
 
 export function guidance({summary:s,kpis:k,queue},topic) {
   const first = s.top_actions[0];
@@ -119,7 +131,7 @@ export function bankCard({signals,consent_active}) {
       source:`Từ ${m.records} ${noun}`,review:reviewed.includes(key) && m.records>0};
   });
   const consent = consent_active ?
-    "Bạn đã đồng ý chia sẻ. Đây là những số ngân hàng sẽ thấy, bạn có thể thu hồi ở trang Quyền chia sẻ." :
-    "Ngân hàng chưa nhận các số này. Ngân hàng chỉ thấy khi bạn đồng ý ở trang Quyền chia sẻ.";
+    "Bạn đã đồng ý chia sẻ doanh thu đã xác minh. Các số dưới đây không nằm trong gói đó." :
+    "Ngân hàng chưa nhận các số này. Khi bạn đồng ý ở trang Quyền chia sẻ, ngân hàng chỉ thấy doanh thu đã xác minh.";
   return {lines,consent};
 }

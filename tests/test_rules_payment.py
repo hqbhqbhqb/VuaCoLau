@@ -25,6 +25,7 @@ import pytest
 from mra import api, loader
 from mra.evaluate import classifier, rules_payment
 from mra.evaluate.context import build_context
+from mra.fmt import vnd
 from mra.recommend.actions import PROPOSAL_NOTICE, balanced, make_action
 from mra.types import CaseResult, ScopeError
 
@@ -275,6 +276,115 @@ def test_split_payment_up_to_the_amount_due_is_not_a_duplicate(ds, second, dupli
         payments.loc[payments["provider_txn_id"] == txn, "amount_vnd"] = amount
     found = rules_payment.duplicate_capture(build_context(ds.replace(payments=payments)))
     assert ("ORD-00373" in {s.order_id for s in found}) is duplicated
+
+
+def _paid_twice(ds, first, second, **order_fields):
+    """ORD-00373 phải trả 100.000, hai lần thu ``first`` rồi ``second``."""
+    payments, orders = ds.payments.copy(), ds.table("sales_orders").copy()
+    for txn, amount in (("TXN-000362", first), ("TXN-000363", second)):
+        payments.loc[payments["provider_txn_id"] == txn, "amount_vnd"] = amount
+    for column, value in {"customer_payable_vnd": 100_000, **order_fields}.items():
+        orders.loc[orders["order_id"] == "ORD-00373", column] = value
+    return build_context(ds.replace(payments=payments, sales_orders=orders))
+
+
+@pytest.mark.data
+def test_two_payments_that_add_up_to_the_amount_due_are_not_a_duplicate(ds):
+    found = rules_payment.duplicate_capture(_paid_twice(ds, 60_000, 40_000))
+    assert "ORD-00373" not in {s.order_id for s in found}
+
+
+@pytest.mark.data
+@pytest.mark.parametrize(
+    ("refunded", "exposure"), [(0, -10_000), (4_000, -6_000), (50_000, 0)]
+)
+def test_overpaid_in_parts_goes_to_a_person_without_a_refund(ds, refunded, exposure):
+    changed = _paid_twice(ds, 60_000, 50_000)
+    if refunded:
+        changed = _with_refund(changed, "ORD-00373", refunded, "completed", "PAY-000369")
+    case = _case_of(changed, "ORD-00373")
+    assert (case.primary_code, case.exposure_vnd) == ("DUPLICATE_CAPTURE", exposure)
+    assert case.needs_review and "10.000 đ" in case.missing_evidence[0]
+    assert ("RFD-TEST" in case.missing_evidence[-1]) is bool(refunded)
+    (action,) = case.actions
+    assert (action.type, action.amount_vnd, action.changes_books) == ("investigate", 10_000, False)
+    # Nháp nêu đủ hai lần thu, không coi cả 50.000 của lần sau là tiền phải hoàn.
+    assert "TXN-000362 60.000 đ, TXN-000363 50.000 đ" in action.draft_text
+    assert "thu thừa cần hoàn" not in action.draft_text
+    # Người chỉ đọc nháp cũng phải thấy khoản đã hoàn, để không hoàn hai lần.
+    paid_back = f"Đơn đã có RFD-TEST {refunded:,} đ".replace(",", ".")
+    assert (paid_back in action.draft_text) is bool(refunded)
+
+
+@pytest.mark.data
+@pytest.mark.parametrize(
+    ("first", "second"), [(60_000, 50_000), (60_000, 40_000), (100_000, 50_000)]
+)
+@pytest.mark.parametrize("refunded", [0, 4_000])
+def test_cancelled_order_paid_in_parts_asks_a_person_about_all_the_money(
+    ds, first, second, refunded
+):
+    changed = _paid_twice(ds, first, second, fulfillment_status="cancelled")
+    if refunded:
+        changed = _with_refund(changed, "ORD-00373", refunded, "completed", "PAY-000369")
+    case = _case_of(changed, "ORD-00373")
+    paid = first + second
+    assert case.primary_code == "CANCEL_NOT_REFUNDED"
+    # Mọi khoản khách đã trả đều phải được xem, không chỉ phần vượt hay số phải trả.
+    check, books = case.actions
+    assert (check.type, check.amount_vnd, check.changes_books) == ("investigate", paid, False)
+    for part in ("TXN-000362 ", "TXN-000363 ", "Đơn đã hủy", vnd(paid)):
+        assert part in check.draft_text
+    assert ("RFD-TEST 4.000 đ" in check.draft_text) is bool(refunded)
+    assert books.type == "book_correction"
+    assert ("chưa có trong bút toán này" in books.draft_text) is (paid > 100_000)
+
+
+@pytest.mark.data
+@pytest.mark.parametrize("unsettled", [("TXN-000362", "TXN-000363"), ("TXN-000362",)])
+@pytest.mark.parametrize("refunded", [0, 931_000])
+def test_cancelled_order_paid_twice_never_keeps_the_first_payment(ds, unsettled, refunded):
+    """Đơn hủy thu 931.000 x 2, lần đầu chưa quyết toán: mã chính là DUPLICATE_CAPTURE."""
+    lines = ds.table("settlement_lines")
+    late = ds.replace(settlement_lines=lines[~lines["provider_txn_id"].isin(unsettled)])
+    changed = _paid_twice(
+        late, 931_000, 931_000, customer_payable_vnd=931_000, fulfillment_status="cancelled"
+    )
+    if refunded:
+        changed = _with_refund(changed, "ORD-00373", refunded, "completed", "PAY-000369")
+    case = _case_of(changed, "ORD-00373")
+    assert case.primary_code == "DUPLICATE_CAPTURE"
+    (check,) = case.actions
+    assert (check.type, check.amount_vnd, check.changes_books) == ("investigate", 1_862_000, False)
+    for part in ("TXN-000362 931.000 đ", "TXN-000363 931.000 đ", "Đơn đã hủy", "1.862.000 đ"):
+        assert part in check.draft_text
+    assert "Giữ lần" not in check.draft_text
+    assert ("RFD-TEST 931.000 đ" in check.draft_text) is bool(refunded)
+
+
+@pytest.mark.data
+def test_completed_refund_without_revenue_reversal_is_never_a_match(ctx):
+    """ORD-00700 đã hoàn đủ, sổ còn nguyên doanh thu: để người xem, không kết luận đã khớp."""
+    done = _with_refund(ctx, "ORD-00700", 923_000, "completed", None)
+    cases, unclassified = classifier.classify_all(done)
+    assert "ORD-00700" in unclassified and "CASE-ORD-00700" not in cases
+    reason = classifier.needs_human_reason(done, "ORD-00700")
+    assert "RFD-TEST nhưng sổ chưa đảo doanh thu" in reason
+    # Đơn tiền mặt đi đường kết luận riêng nhưng cũng không được lọt.
+    cash = next(
+        c.order_ids[0] for c in classifier.classify_all(ctx)[0].values()
+        if c.primary_code == "NONE"
+        and ctx.links.successful_payments(c.order_ids[0])[0]["method_code"] == "CASH"
+    )
+    assert cash in classifier.classify_all(_with_refund(ctx, cash, 1_000, "completed", None))[1]
+
+
+@pytest.mark.data
+@pytest.mark.parametrize("second", [100_000, 50_000])
+def test_later_payment_is_all_surplus_when_the_first_covers_the_order(ds, second):
+    case = _case_of(_paid_twice(ds, 100_000, second), "ORD-00373")
+    assert case.primary_code == "DUPLICATE_CAPTURE" and not case.needs_review
+    assert [a.amount_vnd for a in case.actions if a.type == "refund"] == [second]
 
 
 @pytest.mark.data

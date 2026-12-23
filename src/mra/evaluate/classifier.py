@@ -16,8 +16,8 @@ gom ``missing_evidence``; mã chính vẫn giữ nguyên theo bảng, không ép
 Luật: COD (DEV-07), nhóm A thanh toán (DEV-08), nhóm B phí & sổ (DEV-09), nhóm C ngân hàng,
 tiền mặt, sàn (DEV-10). Đơn tiền mặt: NONE khi ngày quỹ đối chiếu được và sổ khớp. Đơn có dấu hiệu
 mà luật chưa kết luận được (ghi nợ tranh chấp nhiều ứng viên, chuyển khoản chưa có báo có, phạt khi
-giao trễ, báo có khác net settlement…) không bao giờ thành NONE: để ``UNCLASSIFIED`` kèm lý do
-(``needs_human_reason``).
+giao trễ, báo có khác net settlement, đã hoàn tiền mà sổ chưa đảo doanh thu…) không bao giờ thành
+NONE: để ``UNCLASSIFIED`` kèm lý do (``needs_human_reason``).
 """
 
 from __future__ import annotations
@@ -183,6 +183,24 @@ def needs_human_reason(ctx: EvalContext, order_id: str) -> str | None:
     Đơn có các dấu hiệu dưới đây không bao giờ được kết luận NONE: luật chưa đủ bằng chứng để
     chọn, người phải xem.
     """
+    refunds = [r for r in ctx.refunds_by_order.get(order_id, ()) if r["status"] == "completed"]
+    if refunds:
+        refunded = sum(r["amount_vnd"] for r in refunds)
+        ar = ctx.ar_by_order.get(order_id)
+        needed = min(refunded, ar["invoice_ar_vnd"]) if ar else refunded
+        # shortcut: chỉ cộng bên Nợ, bút toán đảo bị ghi ngược lại vẫn được tính; cần chặt hơn thì
+        # tách bút toán bán hàng gốc rồi trừ bên Có.
+        reversed_vnd = sum(
+            line["debit_vnd"]
+            for line in ctx.journals_by_order.get(order_id, ())
+            if line["account_code"] in (rules_fees_books.REVENUE_ACCOUNT, "3331")
+        )
+        if reversed_vnd < needed or not rules_fees_books.revenue_reversed(ctx, order_id):
+            return (
+                f"đã hoàn tiền {', '.join(r['refund_id'] for r in refunds)} nhưng sổ chưa đảo "
+                f"doanh thu và thuế GTGT đủ (Nợ 511 + Nợ 3331 của đơn mới có {vnd(reversed_vnd)}, "
+                f"cần {vnd(needed)})"
+            )
     cash = rules_bank_cash_mkt.cash_issue(ctx, order_id)
     if cash:
         return cash
@@ -241,10 +259,10 @@ def matched_signal(ctx: EvalContext, order_id: str) -> Signal | None:
     fc = ctx.forecast(order_id)
     if fc.payment_id is None or fc.contractual_net_vnd is None:
         return None
-    if ctx.links.payments[fc.payment_id]["method_code"] == CASH_METHOD:
-        return rules_bank_cash_mkt.cash_matched(ctx, order_id)
     if needs_human_reason(ctx, order_id):
         return None
+    if ctx.links.payments[fc.payment_id]["method_code"] == CASH_METHOD:
+        return rules_bank_cash_mkt.cash_matched(ctx, order_id)
     received = ctx.links.received_for_order(order_id, ctx.as_of)
     if received != fc.contractual_net_vnd or not books_match(ctx, order_id, received):
         return None

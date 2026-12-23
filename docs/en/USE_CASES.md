@@ -72,8 +72,8 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 **UC-07 · Investigate a case with an AI explanation**
 - *As a shop owner or outsourced accountant, I want a short explanation with evidence, so I can trust the conclusion without tracing every file myself.*
 - When "Chi tiết ca" (Case detail) is opened. Then:
-  - the engine conclusion and the AI explanation are shown side by side; every reasoning step cites a record ID that is in the pack;
-  - AI differs from the engine (primary code, exception, loss stage) → both are shown with the warning "AI và hệ thống chưa đồng thuận. Kết luận hệ thống là mặc định." (AI and the system disagree; the system's conclusion is the default);
+  - the engine conclusion and the AI explanation are on the same page; the error code is under "Bằng chứng" (Evidence); every reasoning step cites a record ID that is in the pack;
+  - AI differs from the engine (primary code, exception, loss stage) → both are shown with the warning "AI và hệ thống chưa đồng thuận" (AI and the system disagree), which names both conclusions and puts the system's first;
   - any other guardrail failure (G1–G9), for example a code outside the engine's candidate list (G1) → the AI text is not shown; the engine's result stays; status `human_review`;
   - AI error or no cache → the engine conclusion is shown, and no template is shown as if it were an AI result;
   - no real buyer names in content sent to the model, logs or cache;
@@ -87,12 +87,12 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 - When "Kênh thanh toán" (Payment channels) is opened. Then:
   - each channel shows order count, share, effective fee, settlement speed, error rate;
   - each suggestion has an action, a reason from KPIs, and a rank; dropping a channel is left to the owner, the current rules never propose it;
-  - every suggestion except keeping a marketplace channel → shows the closest VPBank card, a comparison, the conditions under which VPBank is better, and a dated fee source or [Assumption]; sandbox fees are not used;
+  - every suggestion → shows the closest VPBank card, a comparison, the conditions under which VPBank is better, and a dated fee source or [Assumption]; sandbox fees are not used;
   - API error → shows an error state, and does **not** substitute an example.
 - Real examples [Dataset]:
-  - Given MCH-018. When the owner opens "Kênh thanh toán" (Payment channels). Then three suggestions appear for WEB (add prepaid QR: 10 of 32 orders are COD, 2 not remitted; keep the gateway: 1 false payment success, effective fee 2.56%; add per-order QR: 2 manual transfers), each with a VPBank option, and POS shows no suggestion (27 orders, 0 exceptions).
-  - For marketplace channels (Shopee, TikTok Shop) the app shows the fee and penalty facts and says keep; it offers no VPBank option, because the marketplace collects the money itself. Example: MCH-011, Shopee (effective fee 9.97%) and TikTok Shop (11.99%) → keep, no VPBank option on the card. The closest VPBank service (Case §6.3) is MerchantQR for orders on the shop's own website: 0.3% list fee before VAT, better only for repeat buyers who order there and pay in advance. The full comparison, also for POS of MCH-018, is in README §7.3.
-  - MCH-005 #1 — 5 POS orders paid by manual transfer, 2 payments already received but not yet linked to an order → add per-order QR (VPBank MerchantQR card); SFOOD marketplace channel → keep, no VPBank card.
+  - Given MCH-018. When the owner opens "Kênh thanh toán" (Payment channels). Then four suggestions appear: three for WEB (add prepaid QR: 10 of 32 orders are COD, 2 not remitted; keep the gateway: 1 false payment success, gateway fee 1.73%; add per-order QR: 2 manual transfers), and one for POS (keep: 27 orders, 0 exceptions, effective fee 0.77%), each with a VPBank comparison.
+  - For marketplace channels (Shopee, TikTok Shop) the app shows the fee and penalty facts and says keep, because the marketplace collects the money itself. Example: MCH-011, Shopee (effective fee 9.97%) and TikTok Shop (11.99%) → keep, compared with the closest VPBank service (Case §6.3), MerchantQR for orders on the shop's own website: 0.3% list fee before VAT, better only for repeat buyers who order there and pay in advance. The full comparison, also for POS of MCH-018, is in README §7.3.
+  - MCH-005 #1 — 5 POS orders paid by manual transfer, 2 payments already received but not yet linked to an order → add per-order QR (VPBank MerchantQR card); SFOOD marketplace channel → keep, with the same MerchantQR comparison.
 
 **UC-09 · Shop owner consents to sharing verified revenue**
 - *As a shop owner, I want to decide for myself when the bank can see my verified revenue, so I can apply for a credit limit and still be able to withdraw consent.*
@@ -110,7 +110,7 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
   - exactly VND 1,000,000, no books fix → 1 approver;
   - (BR-20) after approval the case stays tracked until the engine no longer finds the mismatch;
   - in a partial payment case the two proposals (collect the rest, or reduce the receivable) are alternatives: once one has an approval, the other can only be rejected;
-  - (BR-16) Rejecting with an empty reason field → no audit entry, shows "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì" (A rejection must include a reason so the proposer knows what to fix).
+  - (BR-16) Rejecting with an empty reason field → no audit entry, the page shows "Bạn cần ghi lý do từ chối." (You need to give a reason for the rejection). Every vote needs a confirmation dialog before it is saved.
 
 **UC-11 · Look up the audit log**
 - *As internal control, I want to know who did what, when, and based on which record.*
