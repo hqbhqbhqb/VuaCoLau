@@ -2,7 +2,7 @@
 
 > The prompt texts, SHA256 values, parameters, schemas and regexes are generated from the code by `tools/export_prompt_doc.py`; the English text is a hand translation of `docs/PROMPT_ENGINEERING.md`. Both files also hold notes written by hand (mainly sections 1, 2, 5, 7, 8 and 9). When the prompts change, run the tool with `--out` to a new file and copy the changed blocks, so that these notes are kept.
 
-- Submitted version: tag `v1.0.0-round2`; the full commit hash is in the submitted file `Vua Cỏ Lau_Source Code.txt`. The app in the video and in the screenshots was recorded on commit 1045c13. Later commits change documents only; `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` prints nothing. Check the prompt files against the SHA256 values in section 3.
+- Submitted version: tag `v1.0.0-round2`; the full commit hash is in the submitted file `Vua Cỏ Lau_Source Code.txt`. The video was recorded on commit 1045c13. After it, the case page and the approvals page got a new layout, the channels page compares every channel with VPBank, a phone menu was added and review findings were fixed; the four situations, their amounts and their approval steps are the same. The changes can be seen with `git diff --stat 1045c13 v1.0.0-round2`. The screenshots in the Wireframe show the submitted layout. Check the prompt files against the SHA256 values in section 3.
 - Case investigation: prompt version `v1`, schema version `v1`
 - Owner summary: prompt version `owner-v3`, schema version `v1`
 

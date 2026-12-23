@@ -157,7 +157,7 @@ Làn AI chỉ có mũi tên "đọc" và "đề xuất". Mũi tên "thực hiệ
 Dữ liệu chỉ đọc → forecast → evaluate (22 mã, 1 mã chính/đơn) → recommend
  → evidence.build_pack (chỉ bản ghi của merchant trong phiên, đã che PII)
  → AI (AI_MODE live | cache | off) → guardrails G1–G9
- → UI: kết luận engine và giải thích AI cạnh nhau
+ → UI: kết luận engine và giải thích AI trên cùng trang
  → duyệt bước 1 (đội phụ trách) → [> 1.000.000 đ hoặc sửa sổ] duyệt bước 2
  → ready_manual + dòng audit → con người thực hiện ngoài hệ thống
 ```
@@ -209,7 +209,7 @@ AI lỗi hoặc bị chặn → hiện kết quả engine kèm ghi chú "Chưa c
 | NFR-06 · Tiền nguyên | Mọi số tiền là `int` VND; làm tròn phí nửa lên; từ chối số thực |
 | NFR-07 · Tái lập | Đổi thứ tự dòng không đổi kết quả. Quy tắc không dựa vào nội dung mô tả, mã định danh hay thứ tự dòng [Đề tr.7] |
 | NFR-08 · Hiệu năng | 2.400 đơn dưới 60 giây (đo được: 0,85 giây trên macOS tại `v1.0.0-rc1`, `docs/qa/QA-11.md`; 2,7–4,7 giây trên Windows ở lượt chạy trước đó, `docs/qa/QA-10.md`) |
-| NFR-09 · Phiên bản | `run_summary.json` ghi commit hash. Ứng dụng trong video và trong ảnh chụp màn hình được ghi ở commit 1045c13. Các commit sau chỉ sửa tài liệu; lệnh `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` không in ra gì. File `reports/run_summary.json` trong repo được tạo ở commit 410e2ae ngày 13/12/2026 và giữ làm bản đối chiếu. Chạy `make pipeline` trên commit nộp cho cùng số ca và số tiền; chỉ `generated_at`, `commit` và thời gian chạy thay đổi. |
+| NFR-09 · Phiên bản | `run_summary.json` ghi commit hash. Video quay ở commit 1045c13. Sau đó trang Chi tiết ca và trang Phê duyệt có bố cục mới, trang Kênh thanh toán so sánh mọi kênh với VPBank, app có thêm menu trên điện thoại và các lỗi tìm thấy khi rà soát đã được sửa; bốn tình huống, số tiền và các bước duyệt của chúng không đổi. Xem các thay đổi bằng lệnh `git diff --stat 1045c13 v1.0.0-round2`. Ảnh chụp trong Wireframe là giao diện của bản nộp. File `reports/run_summary.json` trong repo được tạo ở commit 410e2ae ngày 13/12/2026 và giữ làm bản đối chiếu. Chạy `make pipeline` trên commit nộp cho cùng số ca và số tiền; chỉ `generated_at`, `commit` và thời gian chạy thay đổi. |
 | NFR-10 · Dữ liệu mật | Không commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
 ---
@@ -496,8 +496,8 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
 **UC-07 · Điều tra một ca có giải thích AI**
 - *Là chủ shop hoặc kế toán dịch vụ, tôi muốn lời giải thích ngắn kèm bằng chứng, để tin kết luận mà không tự lần từng file.*
 - When mở Chi tiết ca. Then:
-  - kết luận engine và giải thích AI hiện cạnh nhau; mỗi bước suy luận trích mã bản ghi có trong gói;
-  - AI khác engine (mã chính, ngoại lệ, loss stage) → hiện cả hai kèm cảnh báo "AI và hệ thống chưa đồng thuận. Kết luận hệ thống là mặc định.";
+  - kết luận engine và giải thích AI ở trên cùng trang; mã lỗi nằm ở mục Bằng chứng; mỗi bước suy luận trích mã bản ghi có trong gói;
+  - AI khác engine (mã chính, ngoại lệ, loss stage) → hiện cả hai kèm cảnh báo "AI và hệ thống chưa đồng thuận", nêu cả hai kết luận và ưu tiên kết luận của hệ thống;
   - guardrail khác (G1–G9) bị vi phạm, ví dụ mã nằm ngoài danh sách ứng viên của engine (G1) → không hiện lời AI; kết quả engine giữ nguyên; trạng thái `human_review`;
   - AI lỗi hoặc không có cache → hiện kết luận engine, không hiện mẫu như kết quả AI;
   - không có tên thật người mua trong nội dung gửi model, log, cache;
@@ -531,7 +531,7 @@ Miễn phí cho merchant của VPBank; chi phí AI tính vào dự án [Chuyên 
   - đúng 1.000.000 đ, không sửa sổ → 1 người;
   - (BR-20) sau khi duyệt, ca vẫn được theo dõi cho tới khi engine không còn thấy lệch;
   - ca thanh toán một phần có hai đề xuất thay thế nhau (thu nốt, hoặc giảm công nợ): một đề xuất đã có phiếu duyệt thì đề xuất kia chỉ từ chối được;
-  - (BR-16) Từ chối khi ô lý do trống → không ghi audit, hiện "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì".
+  - (BR-16) Từ chối khi ô lý do trống → không ghi audit, trang hiện "Bạn cần ghi lý do từ chối.". Mọi phiếu phải xác nhận trong hộp thoại trước khi lưu.
 
 **UC-11 · Tra nhật ký audit**
 - *Là kiểm soát nội bộ, tôi muốn biết ai làm gì, lúc nào, dựa trên bản ghi nào.*

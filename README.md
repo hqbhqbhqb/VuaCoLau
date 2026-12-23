@@ -25,7 +25,7 @@ make pipeline   # 2,400 orders, UNCLASSIFIED 0
 make run        # http://localhost:8501, no API key needed
 ```
 
-Short on time? Read 7.2 (four situations), 7.3 (two merchant views) and 8 (limitations). The video shows commit 1045c13; the submitted tag has the same application code, only documents changed (check in section 9).
+Short on time? Read 7.2 (four situations), 7.3 (two merchant views) and 8 (limitations). The video shows commit 1045c13; some screens changed after it (see section 9).
 
 ## 1. Introduction
 
@@ -240,9 +240,10 @@ Code changes since `v1.0.0-rc1`:
 - **Approvals:** a rejected side proposal no longer takes the case out of follow-up; buyer names, phone numbers and
   emails in approval comments are masked before they are stored; the two alternatives of a partial payment case cannot
   both be approved; a decision based on a proposal that has since changed is refused.
-- **App:** a new dark design, a shorter welcome page, a phone layout fix, and the default Streamlit page menu is hidden.
-  The case page shows approvals in plain Vietnamese and states that the number of approvers is the one shown on each
-  proposal.
+- **App:** a new dark design, a shorter welcome page, and the default Streamlit page menu is hidden. The case page and
+  the approvals page have a new layout. The case page names the problem in plain Vietnamese; the rule code is under
+  "Bằng chứng" (Evidence). Proposals open one at a time, each with its own number of approvers, and a vote is saved only
+  after a confirmation dialog. On screens up to 620 px wide, the menu slides in from a menu button.
 - **Other:** an internal note was removed from the MerchantQR card text on the channels page, the version number is
   1.0.0, and the shared AI design skills used during development were removed from the repo.
 
@@ -572,6 +573,6 @@ The same hash is in `Vua Cỏ Lau_Source Code.txt` in the submission package.
 
 How to read the video: Claude Opus 5.5 wrote the AI texts before the recording and the app reads them from `ai_cache/`; no screen calls Claude. "Rules and AI agree" means the AI kept the rule's code; it had one candidate code, so this is not an independent check. "Misses none" means every one of the 2,400 orders got a result; the rules engine flags 4 cases for human review (card with unclear route). These are not the same 4 cases that Claude sent to a person in 7.5; 2 are in both lists.
 
-The app in the video and in the screenshots was recorded on commit 1045c13. Later commits change documents only; `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` prints nothing.
+The video was recorded on commit 1045c13. After it, the case page and the approvals page got a new layout, the channels page compares every channel with VPBank, a phone menu was added and review findings were fixed; the four situations, their amounts and their approval steps are the same. The changes can be seen with `git diff --stat 1045c13 v1.0.0-round2`. The screenshots in the Wireframe show the submitted layout. The voice says "the exact build we submitted"; it means commit 1045c13, and the submitted tag is newer.
 
 The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change.

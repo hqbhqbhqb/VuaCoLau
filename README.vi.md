@@ -25,7 +25,7 @@ make pipeline   # 2.400 đơn, UNCLASSIFIED 0
 make run        # http://localhost:8501, không cần khóa API
 ```
 
-Ít thời gian? Đọc 7.2 (bốn tình huống), 7.3 (hai merchant view) và 8 (giới hạn). Video quay trên commit 1045c13; tag nộp có cùng code ứng dụng, chỉ tài liệu thay đổi (cách kiểm ở mục 9).
+Ít thời gian? Đọc 7.2 (bốn tình huống), 7.3 (hai merchant view) và 8 (giới hạn). Video quay trên commit 1045c13; một số màn hình đã đổi sau đó (xem mục 9).
 
 ## 1. Giới thiệu
 
@@ -234,8 +234,10 @@ Code đổi từ `v1.0.0-rc1`:
 - **Duyệt:** từ chối một đề xuất phụ không còn làm ca rời khỏi danh sách theo dõi; tên người mua, số điện thoại và
   email trong ghi chú duyệt được che trước khi lưu; hai phương án của ca thanh toán một phần không thể cùng được
   duyệt; quyết định dựa trên đề xuất đã thay đổi thì bị từ chối.
-- **App:** giao diện tối mới, trang chào ngắn hơn, sửa bố cục trên điện thoại, ẩn menu trang mặc định của Streamlit.
-  Trang Chi tiết ca hiện phiếu duyệt bằng tiếng Việt dễ đọc và ghi rõ số người duyệt áp dụng là số ở từng đề xuất.
+- **App:** giao diện tối mới, trang chào ngắn hơn, ẩn menu trang mặc định của Streamlit. Trang Chi tiết ca và trang Phê duyệt
+  có bố cục mới. Trang Chi tiết ca gọi tên vấn đề bằng tiếng Việt dễ hiểu; mã lỗi nằm ở mục Bằng chứng. Mỗi lần chỉ mở một
+  đề xuất, mỗi đề xuất ghi số người duyệt của nó, và phiếu chỉ được lưu sau khi xác nhận trong hộp thoại. Trên màn hình
+  rộng tối đa 620 px, menu trượt ra khi bấm nút menu.
 - **Khác:** bỏ ghi chú nội bộ khỏi chữ của thẻ MerchantQR ở trang Kênh thanh toán, số phiên bản là 1.0.0, và bỏ khỏi
   repo bộ skill thiết kế AI dùng chung khi phát triển.
 
@@ -563,6 +565,6 @@ Cùng hash này nằm trong `Vua Cỏ Lau_Source Code.txt` của bộ hồ sơ n
 
 Cách hiểu video: Claude Opus 5.5 viết các nội dung AI trước khi quay và app đọc lại từ `ai_cache/`; không màn hình nào gọi Claude. "Rules and AI agree" (quy tắc và AI đồng ý) nghĩa là AI giữ nguyên mã của quy tắc; AI chỉ có một mã ứng viên, nên đây không phải kiểm chứng độc lập. "Misses none" (không bỏ sót đơn nào) nghĩa là cả 2.400 đơn đều có kết quả; engine quy tắc gắn cờ 4 ca cần người xem lại (thẻ chưa rõ tuyến). Đây không phải đúng 4 ca Claude chuyển cho người xem ở mục 7.5; chỉ 2 ca nằm ở cả hai danh sách.
 
-Ứng dụng trong video và trong ảnh chụp màn hình được ghi ở commit 1045c13. Các commit sau chỉ sửa tài liệu; lệnh `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` không in ra gì.
+Video quay ở commit 1045c13. Sau đó trang Chi tiết ca và trang Phê duyệt có bố cục mới, trang Kênh thanh toán so sánh mọi kênh với VPBank, app có thêm menu trên điện thoại và các lỗi tìm thấy khi rà soát đã được sửa; bốn tình huống, số tiền và các bước duyệt của chúng không đổi. Xem các thay đổi bằng lệnh `git diff --stat 1045c13 v1.0.0-round2`. Ảnh chụp trong Wireframe là giao diện của bản nộp. Lời đọc nói "the exact build we submitted" (đúng bản đã nộp); câu này chỉ commit 1045c13, tag nộp mới hơn.
 
 File `reports/run_summary.json` trong repo được tạo ở commit 410e2ae ngày 13/12/2026 và giữ làm bản đối chiếu. Chạy `make pipeline` trên commit nộp cho cùng số ca và số tiền; chỉ `generated_at`, `commit` và thời gian chạy thay đổi.

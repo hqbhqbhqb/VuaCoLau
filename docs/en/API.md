@@ -72,7 +72,7 @@ whose refund was deducted on a settlement goes to a person as UNCLASSIFIED. Dupl
 
 2 approvers are needed when the amount is **above** VND 1,000,000 or the books change. All approvals in place → `ready_manual`: "sẵn sàng thực
 hiện thủ công ngoài hệ thống" (ready to be carried out manually outside the system). If the proposal's content or
-status changed after it was read (edited in another session, or two people deciding at the same time) → `RuntimeError`, nothing is recorded, and the UI asks the user to reopen the case.
+status changed after it was read (edited in another session, or two people deciding at the same time) → `RuntimeError`, nothing is recorded, and the UI asks the user to look at the proposal again.
 
 `comment` is masked before it is stored in the approval slip and the audit log: buyer names become `KH-XXXX` tokens; emails and
 runs of 9 or more digits (phone and account numbers) that are not attached to a letter or to an ID prefix such as `ORD-` become `[đã ẩn]` (hidden). Amounts of VND 100,000,000 or more written in a comment are therefore hidden too.

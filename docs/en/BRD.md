@@ -157,7 +157,7 @@ The AI lane has only "read" and "propose" arrows. "Execute" arrows start only fr
 Read-only data → forecast → evaluate (22 codes, 1 primary code/order) → recommend
  → evidence.build_pack (only records of the session's merchant, PII masked)
  → AI (AI_MODE live | cache | off) → guardrails G1–G9
- → UI: engine conclusion and AI explanation side by side
+ → UI: engine conclusion and AI explanation on the same page
  → step-1 approval (owning team) → [> VND 1,000,000 or books edited] step-2 approval
  → ready_manual + audit row → a person executes outside the system
 ```
@@ -209,7 +209,7 @@ AI error or blocked → the engine's result is shown with the note "Chưa có ph
 | NFR-06 · Integer money | Every amount is `int` VND; fees rounded half up; floats rejected |
 | NFR-07 · Reproducibility | Reordering rows does not change the result. Rules do not rely on description text, identifiers or row order [Case p.7] |
 | NFR-08 · Performance | 2,400 orders in under 60 seconds (measured: 0.85 seconds on macOS at `v1.0.0-rc1`, `docs/qa/QA-11.md`; 2.7–4.7 seconds on Windows in an earlier run, `docs/qa/QA-10.md`) |
-| NFR-09 · Versioning | `run_summary.json` records the commit hash. The app in the video and in the screenshots was recorded on commit 1045c13. Later commits change documents only; `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` prints nothing. The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change. |
+| NFR-09 · Versioning | `run_summary.json` records the commit hash. The video was recorded on commit 1045c13. After it, the case page and the approvals page got a new layout, the channels page compares every channel with VPBank, a phone menu was added and review findings were fixed; the four situations, their amounts and their approval steps are the same. The changes can be seen with `git diff --stat 1045c13 v1.0.0-round2`. The screenshots in the Wireframe show the submitted layout. The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change. |
 | NFR-10 · Confidential data | Never commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
 ---
@@ -496,8 +496,8 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 **UC-07 · Investigate a case with an AI explanation**
 - *As a shop owner or outsourced accountant, I want a short explanation with evidence, so I can trust the conclusion without tracing every file myself.*
 - When "Chi tiết ca" (Case detail) is opened. Then:
-  - the engine conclusion and the AI explanation are shown side by side; every reasoning step cites a record ID that is in the pack;
-  - AI differs from the engine (primary code, exception, loss stage) → both are shown with the warning "AI và hệ thống chưa đồng thuận. Kết luận hệ thống là mặc định." (AI and the system disagree; the system's conclusion is the default);
+  - the engine conclusion and the AI explanation are on the same page; the error code is under "Bằng chứng" (Evidence); every reasoning step cites a record ID that is in the pack;
+  - AI differs from the engine (primary code, exception, loss stage) → both are shown with the warning "AI và hệ thống chưa đồng thuận" (AI and the system disagree), which names both conclusions and puts the system's first;
   - any other guardrail failure (G1–G9), for example a code outside the engine's candidate list (G1) → the AI text is not shown; the engine's result stays; status `human_review`;
   - AI error or no cache → the engine conclusion is shown, and no template is shown as if it were an AI result;
   - no real buyer names in content sent to the model, logs or cache;
@@ -531,7 +531,7 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
   - exactly VND 1,000,000, no books fix → 1 approver;
   - (BR-20) after approval the case stays tracked until the engine no longer finds the mismatch;
   - in a partial payment case the two proposals (collect the rest, or reduce the receivable) are alternatives: once one has an approval, the other can only be rejected;
-  - (BR-16) Rejecting with an empty reason field → no audit entry, shows "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì" (A rejection must include a reason so the proposer knows what to fix).
+  - (BR-16) Rejecting with an empty reason field → no audit entry, the page shows "Bạn cần ghi lý do từ chối." (You need to give a reason for the rejection). Every vote needs a confirmation dialog before it is saved.
 
 **UC-11 · Look up the audit log**
 - *As internal control, I want to know who did what, when, and based on which record.*

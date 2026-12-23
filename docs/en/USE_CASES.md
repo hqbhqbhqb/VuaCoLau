@@ -72,8 +72,8 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
 **UC-07 · Investigate a case with an AI explanation**
 - *As a shop owner or outsourced accountant, I want a short explanation with evidence, so I can trust the conclusion without tracing every file myself.*
 - When "Chi tiết ca" (Case detail) is opened. Then:
-  - the engine conclusion and the AI explanation are shown side by side; every reasoning step cites a record ID that is in the pack;
-  - AI differs from the engine (primary code, exception, loss stage) → both are shown with the warning "AI và hệ thống chưa đồng thuận. Kết luận hệ thống là mặc định." (AI and the system disagree; the system's conclusion is the default);
+  - the engine conclusion and the AI explanation are on the same page; the error code is under "Bằng chứng" (Evidence); every reasoning step cites a record ID that is in the pack;
+  - AI differs from the engine (primary code, exception, loss stage) → both are shown with the warning "AI và hệ thống chưa đồng thuận" (AI and the system disagree), which names both conclusions and puts the system's first;
   - any other guardrail failure (G1–G9), for example a code outside the engine's candidate list (G1) → the AI text is not shown; the engine's result stays; status `human_review`;
   - AI error or no cache → the engine conclusion is shown, and no template is shown as if it were an AI result;
   - no real buyer names in content sent to the model, logs or cache;
@@ -110,7 +110,7 @@ Common conditions: official data, `AI_MODE=cache`, cut-off date 02/12/2026.
   - exactly VND 1,000,000, no books fix → 1 approver;
   - (BR-20) after approval the case stays tracked until the engine no longer finds the mismatch;
   - in a partial payment case the two proposals (collect the rest, or reduce the receivable) are alternatives: once one has an approval, the other can only be rejected;
-  - (BR-16) Rejecting with an empty reason field → no audit entry, shows "Từ chối phải ghi lý do để người làm đề xuất biết cần sửa gì" (A rejection must include a reason so the proposer knows what to fix).
+  - (BR-16) Rejecting with an empty reason field → no audit entry, the page shows "Bạn cần ghi lý do từ chối." (You need to give a reason for the rejection). Every vote needs a confirmation dialog before it is saved.
 
 **UC-11 · Look up the audit log**
 - *As internal control, I want to know who did what, when, and based on which record.*

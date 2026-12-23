@@ -71,7 +71,7 @@ UNCLASSIFIED. Ca thu trùng, `CHARGEBACK` và `CASH_DRAWER_SHORT` vẫn là `dan
 
 Cần 2 người khi số tiền **trên** 1.000.000 đ hoặc đổi sổ. Đủ người → `ready_manual`: "sẵn sàng thực
 hiện thủ công ngoài hệ thống". Đề xuất đã đổi nội dung hoặc trạng
-thái từ lúc được đọc (sửa ở phiên khác, hoặc hai người quyết định cùng lúc) → `RuntimeError`, không ghi gì, UI yêu cầu mở lại ca.
+thái từ lúc được đọc (sửa ở phiên khác, hoặc hai người quyết định cùng lúc) → `RuntimeError`, không ghi gì, UI yêu cầu xem lại đề xuất.
 
 `comment` được che trước khi lưu vào phiếu duyệt và audit: tên người mua thành token `KH-XXXX`; email và dãy từ 9 chữ số
 (điện thoại, tài khoản) không dính liền chữ cái hay tiền tố mã như `ORD-` thành `[đã ẩn]`. Số tiền từ 100.000.000 đ viết trong ghi chú vì thế cũng bị ẩn.
