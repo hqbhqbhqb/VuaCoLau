@@ -1,7 +1,8 @@
 # DEV-20 · Biên bản rà code theo checklist 04 §8
 
 **12/12 mục đạt tại `main` `0a16fee` (19/12/2026, sau #82).** Không có P0. Người rà: Bảo (làm thay Đức Anh), chờ Đức Anh và Hiếu xem lại.
-Lượt 1 (18/12, trước các tính năng mở rộng): `docs/review/DEV-20_ra_soat.md` (#63). Rà lại một lần nữa tại tag `v1.0.0-round2` nếu có commit code sau `0a16fee`.
+Lượt 1 (18/12, trước các tính năng mở rộng): `docs/review/DEV-20_ra_soat.md` (#63). 
+**Rà lại ngày 23/12/2026 tại `1045c13`:** chạy lại mục 1–10 và 12, vẫn đạt (mục 8: 44 passed; mục 9: 38 file, 0 lỗi). Khác bảng dưới ở hai chỗ: mục 1 có thêm một dòng chú thích ở `governance/masking.py:129`, không phải điều kiện logic; mục 7 `api.dataset()` nay ở `permissions_ui.py:42`. Mục 11: clone sạch gần nhất là tại rc1.
 
 | # | Mục | Lệnh / cách kiểm | Kết quả |
 | --- | --- | --- | --- |

@@ -204,5 +204,5 @@ Căn cứ: đề yêu cầu che dữ liệu người mua trong prompt, log và v
 ## 11. Phạm vi v1, mục để sau và việc chưa chốt
 
 - **Không có trong v1:** lượt 2 tự động theo `evidence_requests` (EXT-01); AI tóm tắt (EXT-06).
-- **Chưa chốt:** câu trả lời Q&A #13 (có được gửi gói bằng chứng đã che lên API không). Nếu không, chuyển sang model chạy trên máy theo ADR-003 và cập nhật tài liệu này, Prompt doc và `config.py`.
+- **Đã chốt (12/12/2026):** Q15 trong `docs/business/qa_questions.md`. BTC trả lời quy định chỉ cấm để lộ dataset cho người ngoài. Đội giữ Claude API và chỉ gửi gói bằng chứng đã che của đúng merchant.
 - **Việc kế tiếp:** AI-01 (prompt v1 + 3 ví dụ), AI-02 (`masking.py`), AI-03 (guardrail), AI-04 (client), AI-05 (gói bằng chứng), AI-06 (tích hợp), AI-07 (eval).

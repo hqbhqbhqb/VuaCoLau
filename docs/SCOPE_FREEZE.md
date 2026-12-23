@@ -46,4 +46,4 @@ Ngày 15/12, Đức Anh tiếp tục engine; Hiếu theo dõi QA/UI và Minh x�
 
 **Mốc chung:** Demo đủ điều kiện 19/12 22:00. Chỉ sửa lỗi P0 sau khi chốt rc1 ngày 20/12. Gắn tag dự thi 21/12 19:00, nghiệm thu ZIP 22/12, Go/No-Go 23/12 12:00 và Bảo nộp trước 15:00. Mốc giờ dùng GMT+7.
 
-[Nguồn quyết định phạm vi và giao thức blocker](https://github.com/hqbhqbhqb/VuaCoLau/blob/plan/plan/01_MASTER_PLAN.md) · [Nhật ký Q&A](business/qa_questions.md) · [Thông báo định dạng nộp bài](https://github.com/hqbhqbhqb/VuaCoLau/blob/plan/plan/07_THONG_BAO_BTC.md)
+[Nhật ký Q&A](business/qa_questions.md)

@@ -16,6 +16,7 @@ sequenceDiagram
     API->>ENG: merchant_cases(MCH)
     Note over ENG: Link the records of each order.<br/>Forecast net amount and payout date (Appendix A).<br/>Apply the rules, choose the main code, draft proposals
     ENG-->>API: Cases: main code, exposure,<br/>owner, priority, proposals
-    API-->>UI: 4 money tiles, KPIs, exception queue
+    API-->>UI: 4 Overview tiles, KPIs, exception queue
+    UI->>API: owner_summary(MCH): read the saved AI summary, no Claude call.<br/>If none is saved, the app hides the AI summary button
     UI-->>U: Queue with customer money (P1) first.<br/>Money in transit is not counted as a loss
     Note over API,SRC: make pipeline runs the same engine on all 2,400 orders<br/>and writes reports/run_summary.json

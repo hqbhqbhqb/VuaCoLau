@@ -2,30 +2,6 @@
 %% The MVP covers stages 3–7. Each lane (subgraph) is one role. AI and the approver sit in separate lanes.
 flowchart TB
 
-  subgraph ASIS["AS-IS · Manual reconciliation"]
-    direction TB
-    subgraph A_SHOP["Lane: Shop owner / cashier"]
-      A1["1. Sell and collect<br/>POS, KiotViet, Sapo, marketplaces<br/>Money sits in bank accounts, wallets, marketplace balances, carrier COD"]
-      A2["2. Close the day<br/>Count cash, check bank credit notices"]
-      A8["8. File taxes<br/>If books differ from cash, revenue and VAT are wrong"]
-    end
-    subgraph A_KT["Lane: Accountant"]
-      A3["3. Reconcile in Excel, weekly or monthly<br/>Match orders, payout reports, statements<br/>Batched payouts, mismatched references, changing fees"]
-      A4{"4. Difference found?"}
-      A4X["Cannot separate<br/>money in transit from money lost"]
-      A5["5. Call, message bank, gateway,<br/>marketplace, carrier to find the cause"]
-      A6["6. Handle via email, ticket, Zalo groups<br/>Claim, refund, fix invoice<br/>Collect documents by hand for each claim"]
-      A7["7. Track open cases<br/>Often abandoned before money is recovered"]
-    end
-    subgraph A_DT["Lane: Partners (gateways, carriers…)"]
-      A9["Slow replies, no order-level detail"]
-    end
-    A1 --> A2 --> A3 --> A4
-    A4 -- "Yes" --> A5 --> A9 --> A6 --> A7 --> A8
-    A4 -- "Unclear" --> A4X --> A8
-    A4 -- "No" --> A8
-  end
-
   subgraph TOBE["TO-BE · Reconciliation agent, approver decides"]
     direction TB
     subgraph T_SRC["Lane: Data sources (MVP: organisers' simulated files; real connectors = Phase 2, with agreement + consent)"]
@@ -33,7 +9,7 @@ flowchart TB
       S1["Sales software<br/>KiotViet, Sapo"]
       S2["Marketplace API<br/>orders, settlement, fees, deductions"]
       S3["File upload<br/>COD reports, statements, gateway settlement"]
-      S4["VPBank statement<br/>data the bank already holds"]
+      S4["Bank statement<br/>file from the shop; VPBank data<br/>only for VPBank accounts"]
       S0 --> S1 & S2 & S3 & S4
     end
     subgraph T_ENG["Lane: Deterministic engine (no AI)"]
@@ -46,24 +22,27 @@ flowchart TB
       E6["Queue: customer money first (P1)<br/>owner, age"]
       E7["Proposal: claim, refund, journal entry<br/>amount + number of approvers set by code"]
       OK["NONE: verified revenue"]
+      CH["Channel advice per shop (rules)<br/>keep, change or add a channel<br/>+ closest VPBank service<br/>(no VPBank option for marketplaces)"]
     end
     subgraph T_AI["Lane: AI (Claude, read-only)"]
-      AI1["PII-masked evidence pack<br/>for this merchant only"]
-      AI2["Explain the evidence chain<br/>rank candidates, draft in Vietnamese<br/>raise questions for the approver"]
+      AI1["PII-masked evidence pack<br/>for this merchant only<br/>(MVP: AI answers saved for 35 cases;<br/>others go on with the engine result)"]
+      AI2["Explain the evidence chain<br/>draft in Vietnamese<br/>raise questions for the approver"]
       AI3{"Guardrails G1–G9<br/>passed?"}
       AI4["Label: no AI analysis yet<br/>keep the rule's verdict and draft"]
     end
-    subgraph T_HUM["Lane: Approver (named)"]
-      H1["Approver 1<br/>in the proposal's owner team"]
+    subgraph T_HUM["Lane: People (approver 1, approver 2)"]
+      H1["Approver 1<br/>in the team that owns the proposal"]
       H2{"Over VND 1,000,000<br/>or books change?"}
       H3["Approver 2, not approver 1 or the draft editor<br/>shop owner, chief accountant, service accountant"]
       H4["Ready for manual action<br/>approver sends claim, refund, entry"]
       H5["Rejected"]
+      H7["Shop owner decides on channels<br/>the app changes nothing"]
+      H6["Track until closed<br/>recheck date set; closed only when<br/>the engine finds no difference"]
     end
     subgraph T_AUD["Lane: Audit and bank"]
       AU["Audit log: person, role, time,<br/>source record, before and after"]
-      CS{"Shop owner consented<br/>to share revenue?"}
-      RM["RM sees verified revenue only"]
+      CS{"Shop owner consented<br/>to share verified revenue?"}
+      RM["VPBank relationship manager (RM)<br/>sees verified revenue only"]
       NO["Locked, not shared"]
     end
 
@@ -73,19 +52,60 @@ flowchart TB
     E5 -- "No, still within" --> WAIT
     WAIT -. "on recheck date" .-> E3
     E5 -- "Yes, or not deadline-based" --> E6 --> E7
-    E7 --> AI1 --> AI2 --> AI3
-    AI3 -- "Passed, or only disagrees with rule" --> H1
-    AI3 -- "No, error, timeout" --> AI4 --> H1
+    E7 -- "read" --> AI1 --> AI2 --> AI3
+    AI3 -- "propose: passed, or only<br/>disagrees with rule" --> H1
+    AI3 -- "No, error, timeout" --> AI4 -- "propose" --> H1
     E7 --> H1
     H1 -- "Approve" --> H2
-    H1 -- "Reject" --> H5
-    H2 -- "Yes" --> H3 --> H4
+    H1 -- "Reject, with reason" --> H5
+    H2 -- "Yes" --> H3
+    H3 -- "Approve" --> H4
+    H3 -- "Reject, with reason" --> H5
     H2 -- "No" --> H4
     H4 --> AU
+    E3 -- "all orders of the shop" --> CH --> H7
+    H4 -- "execute: by hand,<br/>outside the system" --> H6
+    H6 -. "on recheck date" .-> E3
     H5 --> AU
     OK --> CS
     CS -- "Yes" --> RM --> AU
     CS -- "No or revoked" --> NO
   end
 
-  ASIS ~~~ TOBE
+  subgraph ASIS["AS-IS · Manual reconciliation"]
+    direction TB
+    subgraph A_SHOP["Lane: Shop owner / cashier"]
+      A1["1. Sell and collect<br/>POS, KiotViet, Sapo, marketplaces<br/>Money sits in bank accounts, wallets, marketplace balances, carrier COD"]
+      A2["2. Close the day<br/>Count cash, check bank credit notices"]
+      A8["8. File taxes<br/>If books differ from cash, revenue and VAT are wrong"]
+    end
+    subgraph A_KT["Lane: Owner or outsourced accountant"]
+      A3["3. Reconcile in Excel, weekly or monthly<br/>Match orders, payout reports, statements<br/>Batched payouts, mismatched references, changing fees"]
+      A4{"4. Difference found?"}
+      A4X["Cannot separate<br/>money in transit from money lost"]
+      A5["5. Call, message bank, gateway,<br/>marketplace, carrier to find the cause"]
+      A6["6. Handle via email, ticket, Zalo groups<br/>Claim, refund, fix invoice<br/>Collect documents by hand for each claim"]
+      A7["7. Track open cases<br/>Often abandoned before money is recovered"]
+    end
+    subgraph A_DT["Lane: Partners"]
+      A9["Slow replies, no order-level detail"]
+    end
+    A1 --> A2 --> A3 --> A4
+    A4 -- "Yes" --> A5 --> A9 --> A6 --> A7 --> A8
+    A4 -- "Unclear" --> A4X --> A8
+    A4 -- "No" --> A8
+  end
+
+  %% Colours: blue = fixed rules, cyan = AI, yellow = people, green = wait, purple = audit and bank.
+  classDef engine fill:#E8F1FB,stroke:#5B7FA6,color:#163856
+  classDef ai fill:#DDF5F6,stroke:#086E81,color:#163856
+  classDef people fill:#FFF0D2,stroke:#C98A1B,color:#163856
+  classDef wait fill:#C6F3ED,stroke:#057669,color:#163856
+  classDef bank fill:#ECE8FF,stroke:#6951B7,color:#163856
+  classDef old fill:#F1F3F6,stroke:#8A94A3,color:#163856
+  class A1,A2,A3,A4,A4X,A5,A6,A7,A8,A9 old
+  class E1,E2,E3,E4,E5,E6,E7,OK,CH engine
+  class AI1,AI2,AI3,AI4 ai
+  class H1,H2,H3,H4,H5,H6,H7 people
+  class WAIT wait
+  class AU,CS,RM,NO bank

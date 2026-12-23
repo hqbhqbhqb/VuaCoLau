@@ -1,6 +1,8 @@
 # merchant-revenue-assurance-agent
 Hack4Biz S1 Round 2 - Topic 2: AI Merchant Revenue Assurance Agent (MVP)
 
+English: [README.md](README.md)
+
 ## Mục lục
 
 1. [Giới thiệu](#1-giới-thiệu)
@@ -13,13 +15,25 @@ Hack4Biz S1 Round 2 - Topic 2: AI Merchant Revenue Assurance Agent (MVP)
 8. [Giả định và giới hạn](#8-giả-định-và-giới-hạn)
 9. [Bản dự thi](#9-bản-dự-thi)
 
+## Bắt đầu nhanh
+
+```bash
+git clone https://github.com/hqbhqbhqb/VuaCoLau.git && cd VuaCoLau
+make install
+make setup ZIP="<đường dẫn tuyệt đối tới ZIP chính thức>"
+make pipeline   # 2.400 đơn, UNCLASSIFIED 0
+make run        # http://localhost:8501, không cần khóa API
+```
+
+Ít thời gian? Đọc 7.2 (bốn tình huống), 7.3 (hai merchant view) và 8 (giới hạn). Video quay trên commit 1045c13; tag nộp có cùng code ứng dụng, chỉ tài liệu thay đổi (cách kiểm ở mục 9).
+
 ## 1. Giới thiệu
 
-Agent đối soát doanh thu cho merchant nhỏ: mỗi đơn hàng lẽ ra phải nhận bao nhiêu tiền, vào ngày nào;
-so với tiền thực về; chỉ ra đơn có vấn đề, ai xử lý và nên làm gì, kèm bằng chứng.
+MRA kiểm tra từng đơn hàng của shop nhỏ qua hợp đồng, thanh toán, quyết toán, ngân hàng và sổ sách, rồi cho chủ shop
+biết khi nào cần đòi tiền, khi nào cần trả lại tiền cho khách và khi nào chỉ cần chờ.
 
 - Mọi số tiền và ngày do code tất định tính (Phụ lục A của đề).
-- AI (Claude) chỉ giải thích và soạn đề xuất.
+- AI (Claude) chỉ giải thích bằng chứng, viết câu hỏi cho người duyệt và soạn nháp.
 - Con người duyệt; hệ thống **không** tự chuyển tiền hay sửa sổ.
 
 ## 2. Cài đặt
@@ -29,15 +43,25 @@ Cần:
 - Python 3.11 trở lên, GNU make, bash, git.
 - Node.js, chỉ cho test logic giao diện JS không bắt buộc (`node --test tests/*.mjs`); app không cần Node.js.
 - Đã chạy trên macOS (bash, Python 3.11) và Windows (PowerShell, gọi thẳng lệnh Python trong
-  `Makefile`, xem `docs/qa/QA-08.md`). Trên Windows nên dùng Git Bash hoặc WSL để có `make`.
+  `Makefile`, xem `docs/qa/QA-08.md`). Trên Windows nên dùng WSL có GNU make, hoặc chạy các lệnh Python trong
+  `Makefile` bằng PowerShell sau khi đặt `$env:PYTHONUTF8 = '1'` (Git Bash không có sẵn `make`).
 - Không cần khóa API: app, test và CI chạy với `AI_MODE=cache` hoặc `off`, không gọi mạng.
 
 ```bash
 git clone https://github.com/hqbhqbhqb/VuaCoLau.git
 cd VuaCoLau
-make install                                 # tạo .venv, cài gói + pytest, ruff
-make install PYTHON_BOOTSTRAP=python3.11     # khi python3 mặc định cũ hơn 3.11
+make install
 ```
+
+`make install` tạo `.venv`, cài gói cùng pytest và ruff. Lệnh dùng `python3.11` nếu có, không thì dùng `python3`. Nếu lệnh
+dừng vì `python3` đó cũ hơn 3.11 thì cài Python 3.11, rồi xóa môi trường cũ và chạy lại:
+
+```bash
+rm -rf .venv
+make install PYTHON_BOOTSTRAP=python3.11
+```
+
+`pyproject.toml` chỉ đặt phiên bản tối thiểu. Phiên bản trong môi trường macOS của đội ngày 23/12/2026: pandas 3.1.2, streamlit 1.68.0, pydantic 2.14.4, anthropic 2.22.0, PyYAML 6.0.5, python-dotenv 1.2.4, fastapi 0.168.3, uvicorn 0.58.0, pytest 9.2.0, ruff 0.17.8, httpx 0.29.0. Nếu phiên bản mới hơn gây lỗi thì cài đúng các phiên bản này.
 
 `make help` in danh sách lệnh. Lệnh nào cũng dùng `.venv/bin/python` nếu `.venv` đã có.
 
@@ -46,7 +70,7 @@ make install PYTHON_BOOTSTRAP=python3.11     # khi python3 mặc định cũ hơ
 Bộ dữ liệu là tài liệu mật của cuộc thi, **không** nằm trong repo. Đặt file ZIP chính thức trên máy rồi chạy:
 
 ```bash
-make setup ZIP="<đường dẫn ZIP chính thức>"
+make setup ZIP="<đường dẫn tuyệt đối tới ZIP chính thức, không dùng ~>"
 ```
 
 Lệnh này:
@@ -64,6 +88,10 @@ qua nếu thiếu.
 
 ## 4. Chạy
 
+Các lệnh dưới đây giả định đã có môi trường ảo `.venv` do `make install` tạo. Mọi lệnh `python …` và `pytest …` trong README
+này dùng Python của môi trường đó: chạy `source .venv/bin/activate` trước, hoặc gọi `.venv/bin/python -m mra.cli …` và
+`.venv/bin/python -m pytest …`. Các lệnh `make` tự tìm `.venv`.
+
 | Lệnh | Việc |
 |---|---|
 | `make test` | Toàn bộ pytest (test cần dữ liệu tự skip nếu thiếu) |
@@ -74,27 +102,25 @@ qua nếu thiếu.
 | `make pipeline` | Chạy 2.400 đơn (< 1 giây): `reports/run_summary.json` (số đơn theo mã chính và nhóm ưu tiên, exposure dương/âm, IN_TRANSIT, UNCLASSIFIED, commit), `reports/order_results.csv` (bị ignore) và bảng `cases`/`actions` trong `data/work/results.sqlite`. Thoát mã 1 nếu còn đơn UNCLASSIFIED |
 | `python -m mra.cli case <ORD> --merchant <MCH>` | In một ca: mã chính, exposure, owner, forecast, bằng chứng, đề xuất + nháp |
 | `make demo-slice` | In 3 ca demo: ORD-00047, ORD-02186 (MCH-018) và ORD-00373 (MCH-011) |
-| `make run` | Mở app Streamlit (`AI_MODE=cache`) |
+| `make run` | Mở app Streamlit (`AI_MODE=cache`). Không dùng AI: `AI_MODE=off make run` |
 | `python -m mra.cli ai --cases demo --mode live` | Điều tra bốn ca demo bằng Claude, ghi kết quả đã kiểm tra và cache. Cần key. |
 | `python -m mra.cli ai --cases demo --mode cache` | Đọc lại cache bốn ca demo và lưu kết quả vào SQLite. Thoát mã 1 nếu còn ca thiếu kết quả. |
 | `python -m mra.cli ai-summary --mode live` | AI tóm tắt cho chủ shop 3 cửa hàng demo (MCH-018, MCH-011, MCH-005), chỉ lưu bản qua kiểm S1–S6. Cần key |
 | `make api` | Server FastAPI ở `http://127.0.0.1:8000/docs` (chỉ đọc + duyệt, xem `docs/API.md` §6) |
 | `make ai-ping` | Thử khóa Claude bằng 1 request rất nhỏ, dưới 0,01 USD (cần khóa, xem mục 5) |
 | `make check-cache` | Kiểm `ai_cache/` khớp hash prompt và schema |
-| `make export-prompts` | Sinh `docs/PROMPT_ENGINEERING.md` từ code (prompt, SHA256, model, schema, guardrail, che PII, commit) |
-
-Lệnh `python -m mra.cli …` dùng Python trong `.venv` (`source .venv/bin/activate` hoặc gọi
-`.venv/bin/python -m mra.cli …`).
+| `make export-prompts` | Sinh `docs/PROMPT_ENGINEERING.md` từ code (prompt, SHA256, model, schema, guardrail, che PII, commit). Lệnh ghi đè các ghi chú viết tay trong file đó; muốn giữ thì dùng `python tools/export_prompt_doc.py --out <file mới>` |
 
 Lệnh AI cũng nhận `--cases hard` cho các mã khó và `--cases all` cho toàn bộ ca ngoại lệ. CLI
 in chi phí ước tính của lượt chạy. Trang chi tiết chỉ đọc cache hoặc kết quả đã lưu và vẫn hiện
 bằng chứng cùng đề xuất của hệ thống nếu thiếu phân tích AI.
 
-**App (`make run`).** Mở `http://localhost:8501`, chọn vai trò và merchant (phiên bị khóa vào merchant
+**App (`make run`).** Lần đầu chạy Streamlit, bấm Enter ở dòng hỏi `Email:`. Mở `http://localhost:8501`, chọn vai trò và merchant (phiên bị khóa vào merchant
 đó). Các trang: 1 Tổng quan (4 ô tiền, KPI, AI tóm tắt, thẻ Tín hiệu cho ngân hàng), 2 Ngoại lệ (hàng đợi), 3 Chi tiết ca (đường đi của tiền,
-bằng chứng, phân tích AI, ticket vận hành, hạn khiếu nại tranh chấp thẻ, duyệt, audit), 4 Kênh (KPI theo kênh, gợi ý kênh, phương án VPBank),
-5 Phê duyệt (đề xuất chờ duyệt, ca đang theo dõi đến khi đóng), 6 Nhật ký (audit, lọc theo ca/người/việc), 7 Quyền chia sẻ
+bằng chứng, phân tích AI, ticket vận hành, hạn khiếu nại tranh chấp thẻ, duyệt, audit), 4 Kênh thanh toán (KPI theo kênh, gợi ý kênh, phương án VPBank),
+5 Phê duyệt (đề xuất chờ duyệt, ca đang theo dõi đến khi đóng), 6 Nhật ký hoạt động (audit, lọc theo ca/người/việc), 7 Quyền chia sẻ
 (chủ shop ghi/thu hồi đồng ý; nút chia sẻ khóa khi chưa đồng ý).
+Phần "Báo cáo" bên trong Tổng quan cho thấy tỷ lệ khớp, thời gian tiền về, tuổi nợ, khấu trừ và số ca chưa xử lý của shop.
 
 **Demo lại từ đầu:** xóa `data/work/results.sqlite` rồi chạy `make pipeline` (mất mọi phiếu duyệt,
 audit và đồng ý). `make pipeline` ghi đè `reports/run_summary.json`; nếu chỉ đổi `generated_at`,
@@ -123,7 +149,7 @@ luôn thắng `.env`.
 |---|---|
 | `src/mra/config.py` | Tham số nghiệp vụ: ngày chốt 02/12/2026, ngày nghỉ 02/09, ân hạn 1 ngày làm việc, SLA COD 7 ngày, ngưỡng duyệt 1.000.000 đ, hạn phản hồi chargeback 7 ngày (giả định), thứ tự mã. Giải thích và nguồn: `docs/METHOD.md` §2 |
 | `src/mra/ai/config.py` | Tham số gọi Claude: model, effort, max_tokens, timeout, số lần thử lại, giá ước tính |
-| `config/users.yaml` | Người duyệt mô phỏng (tên chung chung): đội owner làm người duyệt 1; chủ shop, kế toán trưởng, kế toán dịch vụ làm người duyệt 2 |
+| `config/users.yaml` | Người duyệt mô phỏng (tên chung chung): đội vận hành phụ trách ca làm người duyệt 1; chủ shop, kế toán trưởng, kế toán dịch vụ làm người duyệt 2 |
 
 ### Khóa Claude API
 
@@ -175,7 +201,7 @@ scripts/               setup_data.py, qa_signals.py/.sql (đếm SQL độc lậ
 ai_cache/              kết quả AI đã qua guardrail (35 ca + owner_summary/ 3 shop), kiểm bằng make check-cache
 tools/                 export_prompt_doc.py
 reports/               run_summary.json (có commit); *.csv bị ignore
-docs/                  API.md, PROMPT_ENGINEERING.md (sinh tự động), AI_DESIGN.md, METHOD.md,
+docs/                  API.md, PROMPT_ENGINEERING.md (prompt từ code + ghi chú), AI_DESIGN.md, METHOD.md,
                        DECISIONS.md, SCOPE_FREEZE.md, HANDOVER.md, diagrams/, qa/, business/, ux/
   en/                  bản tiếng Anh: API.md, BRD.md, USE_CASES.md, PROMPT_ENGINEERING.md, video_script.md,
                        financial_model.xlsx, diagrams/, ux/
@@ -250,7 +276,7 @@ Kết quả: 3 ca `test_demo_case[...]` và 5 test cô lập (gồm `test_team_t
   `pending`, chưa có `remitted_at`); CTR-0211; JNL-00047 (AR mở 418.460 đ). Không có settlement, không
   có báo có ngân hàng.
 - **Kết luận:** COD_NOT_REMITTED, P2, `at_risk`, exposure **+418.460 đ**, owner `carrier_ops`, quá hạn
-  78 ngày. Đề xuất: claim gửi J&T Express **418.460 đ**, **1 người duyệt** (đội vận chuyển), không đổi sổ.
+  78 ngày. Đề xuất: đòi J&T Express **418.460 đ**, **1 người duyệt** (đội vận chuyển), không đổi sổ.
 - **Vì sao đúng:** 02/09 là ngày nghỉ → ngày gốc 03/09; COD cộng 7 ngày làm việc → payout 14/09 (khớp
   hạn nộp của hãng); hết ân hạn 15/09 < 02/12 → quá hạn. Phí = 436.000 × 150 bps + 11.000 = 17.540;
   net = 418.460 đ. Đề claim COD theo net sau phí hãng. Số tiền ≤ 1.000.000 đ và không đổi sổ → 1 người.
@@ -296,7 +322,7 @@ Kết quả: 3 ca `test_demo_case[...]` và 5 test cô lập (gồm `test_team_t
   CTR-0053. Bẫy bị loại: BNK-000212 (cùng shop, sai ngày và số tiền), BNK-001855 (thuộc **MCH-037**).
 - **Kết luận:** TRANSFER_UNMATCHED, P3, `unapplied`, exposure **0**, owner `bank_recon`. Đề xuất:
   bút toán ghi nhận báo có và cấn công nợ **Nợ 112 / Có 131 178.000 đ**, **2 người duyệt** (đổi sổ):
-  người 1 đội đối soát ngân hàng, người 2 chủ hộ hoặc kế toán dịch vụ. **Không** yêu cầu khách trả lại.
+  người 1 đội đối soát ngân hàng, người 2 chủ hộ hoặc kế toán dịch vụ. **Không** yêu cầu khách trả lần nữa.
 - **Vì sao đúng:** chưa có lần thu thành công → forecast để trống (đúng tập luyện tập). Ứng viên = báo
   có **cùng merchant**, đúng số khách phải trả, ngày trong cửa sổ [19/10; +3 ngày làm việc] → chỉ
   BNK-000234. Không dùng nội dung mô tả, mã hay thứ tự dòng. BNK-001855 của shop khác không bao giờ
@@ -306,20 +332,35 @@ Kết quả: 3 ca `test_demo_case[...]` và 5 test cô lập (gồm `test_team_t
 
 ### 7.3 Hai merchant view
 
-Trang 1 Tổng quan và 4 Kênh của app; số lấy từ `api.merchant_overview` và `api.merchant_kpis` tại
+Trang 1 Tổng quan và 4 Kênh thanh toán của app; số lấy từ `api.merchant_overview` và `api.merchant_kpis` tại
 02/12/2026. Chạy lại: `make run`, chọn merchant; hoặc `pytest tests/test_merchant_overview.py -v`.
 
 | Chỉ số | MCH-018 | MCH-011 |
 |---|---|---|
+| Loại hình trong bộ dữ liệu (ví dụ về hộ kinh doanh là MCH-005, tình huống 4) | công ty, quy mô nhỏ | công ty, quy mô vừa |
 | Kênh (số đơn) | POS 27, WEB 32 | SHOPEE 11, TIKTOK 20, WEB 28 |
 | Đơn / khớp đầu-cuối (NONE) | 59 / 45 | 59 / 46 |
-| Tỷ lệ khớp (đơn đến hạn) | 80,36% (45/56) | 83,64% (46/55) |
+| Tỷ lệ khớp (đơn có ngày payout không muộn hơn ngày chốt) | 80,36% (45/56) | 83,64% (46/55) |
 | Đang về (IN_TRANSIT) | 6 ca, 1.511.869 đ | 5 ca, 3.614.346 đ |
 | Có rủi ro (P2, exposure dương) | 7 ca, 1.853.890 đ | 3 ca, 1.838.585 đ |
 | Tiền của khách (P1) | 0 | 2 ca, 1.720.047 đ |
 | Sổ cần sửa (P4) | 1 ca | 3 ca |
 | Phí hiệu dụng / khấu trừ | 1,94% / 1,94% | 7,12% / 7,68% |
 | 3 việc đầu hàng đợi | ORD-00710 COD 743.510 đ; ORD-00047 COD 418.460 đ; ORD-01213 SETTLEMENT_LATE 335.920 đ | ORD-00373 thu trùng −922.807 đ; ORD-00700 hủy chưa hoàn −797.240 đ; ORD-00985 COD 1.723.585 đ |
+
+Cách đọc các số này:
+
+- **Tỷ lệ khớp.** Cách tính này chặt: đơn đã qua ngày payout nhưng còn trong một ngày làm việc ân hạn vẫn tính là chưa khớp. Đơn như vậy không phải ngoại lệ và không phải mất tiền. MCH-018 có 5 đơn như vậy (3 POS, 2 WEB), MCH-011 có 2 đơn. Không tính các đơn này thì tỷ lệ là 88,24% (45/51) với MCH-018 và 86,79% (46/53) với MCH-011. Khi đó POS của MCH-018 đạt 100% (23/23); vì vậy kênh này hiện 88,46% dù có 0 ngoại lệ.
+- **Phí cổng thanh toán.** Mức 2,56% (MCH-018) và 1,19% (MCH-011) trên thẻ gợi ý về cổng thanh toán là phí hiệu dụng của cả kênh WEB, gồm cả phí hãng vận chuyển thu hộ COD và các đơn VietQR, chuyển khoản không mất phí. Tính riêng thẻ, ví điện tử và QR qua cổng thì phí là 1,73% với MCH-018 (61.405 đ trên 3.559.000 đ) và 1,50% với MCH-011 (152.531 đ trên 10.175.000 đ). Hãy so hai mức này với EcomPay: thẻ ghi nợ nội địa 0,7% cộng 1.500 đ mỗi giao dịch; thẻ quốc tế phát hành tại Việt Nam 1,4%–2,2% cộng 2.500–3.000 đ mỗi giao dịch và 700.000 đ mỗi tháng (chưa gồm VAT; thẻ gợi ý trong app không ghi hai khoản sau cùng này). Tính riêng các khoản thẻ đã quyết toán, shop trả 2,15% (MCH-018, 8 khoản) và 2,20% (MCH-011, 3 khoản). Nếu tất cả đều là thẻ ghi nợ nội địa thì EcomPay tốn khoảng 1,28% và 0,93%, nên có thể rẻ hơn với thẻ nội địa. Đội vẫn khuyên tạm giữ cổng hiện tại: mỗi shop mới có một lỗi cổng, và riêng phí duy trì 700.000 đ mỗi tháng cho thẻ quốc tế đã cao hơn toàn bộ phí cổng của từng shop trong dữ liệu.
+- **QR trả trước.** Cả hai shop đã nhận một phần thanh toán trên web bằng VietQR (MCH-018: 3/32 đơn, MCH-011: 8/28 đơn). "Thêm QR trả trước" nghĩa là mời khách đang chọn COD dùng QR trước tiên. Trong dữ liệu quyết toán hiện nay của hai shop, VietQR và chuyển khoản không mất phí, còn VietQR Pay có phí niêm yết 0,3%. Thay đổi này có lợi khi QR thay cho COD (phí hãng vận chuyển bằng 8,92% doanh số COD đã quyết toán ở MCH-018, 2,55% ở MCH-011) hoặc khi bớt được việc khớp tay, không có lợi khi thay một khoản chuyển khoản miễn phí vốn đã khớp.
+
+Xem thêm trong app:
+
+| Nội dung | Số liệu | Xem ở đâu |
+|---|---|---|
+| P3 Tiền chưa xác định (cả 40 shop; MCH-018 và MCH-011 không có, MCH-005 có 2 ca) | 33 ca, 41 đơn, +7.419.000 đ | bộ lọc P3 "Chưa xác định" ở hàng đợi; không ô nào ở Tổng quan tính nhóm này |
+| Tỷ lệ khớp, thời gian tiền về (phần Báo cáo) | MCH-018 80,36% (45/56), trung vị 2 ngày làm việc; MCH-011 83,64% (46/55), trung vị 2 ngày làm việc | Tổng quan → "Báo cáo" |
+| Ca chưa xử lý (MCH-018 / MCH-011) | 8 / 8 | cùng phần Báo cáo |
 
 Điểm đáng chú ý:
 
@@ -328,22 +369,41 @@ Trang 1 Tổng quan và 4 Kênh của app; số lấy từ `api.merchant_overvie
 - **MCH-011:** hai ca tiền của khách đứng đầu dù số tiền nhỏ hơn ca COD 1.723.585 đ — đúng nguyên tắc
   "tiền của khách trước". Phí hiệu dụng ở sàn cao (SHOPEE 9,97%, TIKTOK 11,99%) so với WEB 1,19%;
   1 dòng phạt payout 15.000 đ (ORD-00655).
-- **Gợi ý kênh + phương án VPBank:** trang 4 Kênh tính từ số liệu của chính cửa hàng
-  (`api.channel_recommendations`). MCH-018 #1: 10/32 đơn WEB là COD, 2 ca hãng đã thu mà
-  chưa nộp → thêm QR trả trước, thẻ VPBank MerchantQR. MCH-011: kênh sàn SHOPEE, TIKTOK → giữ, không
-  gắn thẻ VPBank. Chạy lại: `pytest tests/test_channels.py -q`.
+- **Gợi ý kênh + phương án VPBank:** trang 4 Kênh thanh toán tính và xếp hạng từ số liệu của chính cửa hàng
+  (`api.channel_recommendations`). Chạy lại: `pytest tests/test_channels.py -q`.
+  - **MCH-018, ba gợi ý, đều ở WEB:** #1 thêm QR trả trước (10/32 đơn là COD, 2 ca chưa nộp tiền) → VPBank MerchantQR;
+    #2 giữ cổng thanh toán (1 ca báo thành công nhưng không có tiền, phí hiệu dụng 2,56%), so với VPBank EcomPay; #3 thêm
+    QR theo từng đơn (2 đơn chuyển khoản tay) → VPBank MerchantQR. POS (27 đơn, 0 ngoại lệ) không có gợi ý.
+  - **MCH-011, năm gợi ý:** #1 WEB, thêm QR trả trước (5/28 đơn là COD, 1 ca chưa nộp tiền) → VPBank MerchantQR; #2 WEB,
+    giữ cổng thanh toán (1 ca trừ tiền hai lần, phí hiệu dụng 1,19%), so với VPBank EcomPay; #3 Shopee, giữ (11 đơn, phí
+    hiệu dụng 9,97%, 1 lần phạt); #4 TikTok Shop, giữ (20 đơn, phí hiệu dụng 11,99%); #5 WEB, thêm QR theo từng đơn
+    (1 đơn chuyển khoản tay) → VPBank MerchantQR.
+  - **Khi nào phương án VPBank tốt hơn** (ghi trên từng thẻ): QR trả trước khi khách chịu trả trước; EcomPay chỉ khi lỗi
+    cổng lặp lại và tổng phí không cao hơn phí hiệu dụng shop đang trả; QR theo từng đơn chỉ khi VPBank cấp được QR động
+    theo đơn hoặc tài khoản định danh cho shop.
+- **Các kênh đội khuyên giữ mà app không có thẻ VPBank, và dịch vụ VPBank gần nhất (Đề §6.3).** App không hiện thẻ VPBank cho kênh sàn, vì sàn tự thu tiền, và không có thẻ cho POS của MCH-018, vì kênh này không có đơn COD, không có chuyển khoản tay và không có lỗi cổng thanh toán. Phần so sánh nằm ở đây:
+
+| Shop, kênh | Lựa chọn của đội | Dịch vụ VPBank gần nhất | So sánh | Khi nào VPBank là lựa chọn tốt hơn |
+|---|---|---|---|---|
+| MCH-011, Shopee (11 đơn) và TikTok Shop (20 đơn) | Giữ | MerchantQR (VietQR Pay) cho đơn shop nhận trên website riêng | Phí niêm yết 0,3% chưa gồm VAT, tiền về gần như theo thời gian thực, so với phí hiệu dụng 9,97% (Shopee) và 11,99% (TikTok Shop) trong dữ liệu mô phỏng. Hai mức phí này không so ngang nhau được: phí sàn còn trả cho lượt xem và nguồn khách mua, và MerchantQR không thu được tiền của đơn đặt trên sàn | Khách quen đặt hàng trên website riêng của shop và trả tiền trước |
+| MCH-018, POS (27 đơn) | Giữ: 0 ngoại lệ, phí hiệu dụng 0,77% (24.385 đ trên 3.169.000 đ đã quyết toán, trong đó 1.141.000 đ là VietQR không mất phí; tính riêng thẻ, ví điện tử và QR qua cổng là 1,20%; không gồm đơn tiền mặt) | SoftPOS, hoặc POS/SmartPOS | Thẻ ghi nợ nội địa 0,7%, thẻ quốc tế phát hành tại Việt Nam 1,2%–2,2%, cộng phí duy trì hoặc thuê máy: SoftPOS 50.000 đ/tháng (miễn khi doanh số từ 100 triệu đồng/tháng), POS 3G 160.000 đ hoặc SmartPOS 200.000 đ/tháng (cả hai miễn khi doanh số từ 60 triệu đồng/tháng). Với doanh số hiện tại, chỉ một tháng phí này đã cao hơn toàn bộ phí POS trong dữ liệu | Doanh số thẻ đạt mức được miễn phí, hoặc nhà cung cấp hiện tại bắt đầu trả tiền trễ hay để xảy ra lỗi |
+
+  Phí VPBank: biểu phí VPBank công bố ngày 24/07/2026, hiệu lực từ 01/08/2026, chưa gồm VAT. Tốc độ tiền về của MerchantQR: theo báo chí, 04/09/2026. Thời gian tiền về: POS của MCH-018 hiện có trung vị 1,5 ngày làm việc; T+1 ngày làm việc với POS và SoftPOS của VPBank là giả định của đội, vì không trang VPBank nào nêu. Nguồn: BRD Phụ lục A, S1 và S3.
 
 ### 7.4 Ca biên
 
 28 ca biên (31 đơn) do QA chốt trong `tests/oracle/edge_cases.yaml`. Tất cả khớp engine (`Edge orders:
-31/31`); E17, E21, E22, E24 là `tentative` (quy tắc tạm, chờ xác nhận nghiệp vụ). Chạy lại:
+31/31`). E17, E21, E22 và E24 được đánh dấu `tentative` (tạm): BA của đội đã xác nhận các quy tắc này ngày 19/12/2026,
+BTC chưa xác nhận (câu hỏi mở Q04 và Q11 trong `docs/business/qa_questions.md`, tài liệu nội bộ).
+
+Chạy lại bằng các lệnh dưới đây. Tùy chọn `--report /tmp/run_summary.json` giữ nguyên file `reports/run_summary.json` đã
+commit.
 
 ```bash
-export AI_MODE=off
 .venv/bin/python scripts/qa_signals.py --check
-.venv/bin/python -m mra.cli run --all --report /tmp/run_summary.json   # không ghi đè file có commit
-.venv/bin/python scripts/qa08_compare.py --report /tmp/run_summary.json
-.venv/bin/python -m pytest tests/test_rules_payment.py tests/test_rules_fees_books.py \
+AI_MODE=off .venv/bin/python -m mra.cli run --all --report /tmp/run_summary.json
+AI_MODE=off .venv/bin/python scripts/qa08_compare.py --report /tmp/run_summary.json
+AI_MODE=off .venv/bin/python -m pytest tests/test_rules_payment.py tests/test_rules_fees_books.py \
   tests/test_rules_bank_cash_mkt.py tests/test_forecast.py tests/test_pipeline.py -q
 ```
 
@@ -360,7 +420,7 @@ export AI_MODE=off
 | E09 | Ngày cuối biểu phí MoMo cũ, phí chưa ghi sổ | ORD-01193 | FEE_NOT_ACCRUED, 0, 2 người | test_rules_fees_books |
 | E10 | Tuyến thẻ quốc tế khớp phí | ORD-00049 | NONE, 0 | test_contracts, test_forecast |
 | E11 | Không xác định được tuyến thẻ | ORD-00223 | FEE_OVERCHARGE, +20.000, 1 người, cần xem lại | test_rules_fees_books |
-| E12 | Chênh phí nhạy với tuyến thẻ | ORD-01267 | FEE_OVERCHARGE, +33.128, 1 người | test_rules_fees_books |
+| E12 | Chênh phí nhạy với tuyến thẻ | ORD-01267 | FEE_OVERCHARGE, +33.128, 1 người, cần xem lại | test_rules_fees_books |
 | E13 | COD payout đúng ngày chốt | ORD-02181 | IN_TRANSIT, 0 | test_pipeline |
 | E14 | COD trên 1 triệu còn trong hạn | ORD-02190 | IN_TRANSIT, 0 | test_pipeline |
 | E15 | COD ân hạn qua cuối tuần | ORD-02197 | IN_TRANSIT, 0 | test_pipeline |
@@ -374,7 +434,7 @@ export AI_MODE=off
 | E23 | OMS báo paid nhưng không có giao dịch thật | ORD-00010 | FALSE_PAYMENT_SUCCESS, +139.000, 1 + 2 người | test_rules_payment |
 | E24 | Chargeback sau payout thành công (tentative) | ORD-01219 | CHARGEBACK, +339.000, 1 + 2 người | test_rules_bank_cash_mkt |
 | E25 | Bỏ khoảng trắng mã đơn khi nối | ORD-00072 | NONE, 0 | test_rules_payment |
-| E26 | Thiếu quỹ gán cho đơn tiền mặt lớn nhất ngày | ORD-00104 | CASH_DRAWER_SHORT, +50.000, 1 + 2 người | test_rules_bank_cash_mkt |
+| E26 | Thiếu quỹ gán cho đơn tiền mặt lớn nhất ngày (quy ước báo cáo của BTC) | ORD-00104 | CASH_DRAWER_SHORT, +50.000, 1 + 2 người | test_rules_bank_cash_mkt |
 | E27 | Payout bị trừ phạt dù giao đúng hẹn | ORD-00270 | PAYOUT_NETTING, +15.000, 1 người | test_rules_bank_cash_mkt |
 | E28 | MoMo ghi sổ phí cũ sau ngày đổi biểu | ORD-01247 | STALE_FEE_SCHEDULE, 0, 2 người | test_rules_fees_books |
 
@@ -382,22 +442,26 @@ export AI_MODE=off
 
 ### 7.5 AI
 
-Kiểm AI không cần khóa: `pytest tests/test_guardrails.py tests/test_ai_client.py tests/test_investigator.py
+**AI thêm được gì.** Engine quy tắc quyết định mã lỗi và mọi số tiền. Kiểm tra bằng code G1–G9 loại mọi câu trả lời AI làm đổi các số đó. Claude đọc bằng chứng đã che thông tin, giải thích ca bằng tiếng Việt dễ hiểu, viết câu hỏi cho người duyệt và soạn nội dung khiếu nại hoặc hoàn tiền. Trên 35 ca đã lưu, Claude chuyển 4 ca cho người xem. Engine đã gắn cờ sẵn 2 ca trong số đó (thẻ chưa rõ tuyến). Ở 2 ca còn lại (ORD-00408/00409 và ORD-02056/02057), Claude thấy tên người trả tiền (đã che) khớp với đơn mà hệ thống bán hàng của shop đã gắn, ghi rằng gói bằng chứng không có mã tham chiếu đơn của cổng thanh toán, và nhờ người duyệt kiểm tra. Engine đã dùng chính mã đó (`provider_order_ref`, nguồn được tin theo quy tắc của BTC), nhưng gói bằng chứng của đội bỏ sót trường này. Vì vậy đội coi 2 ca này là câu hỏi cẩn thận do gói bằng chứng thiếu dữ liệu, không phải lỗi tìm thấy ở engine. Bổ sung mã này, cùng mã đơn phía kênh của chính đơn đó (`channel_order_ref`, gói cũng đang thiếu), là việc sửa AI đầu tiên dự kiến cho Vòng 3. Claude cũng viết 24 câu hỏi cho người duyệt ở 14 ca. Mã lỗi và số tiền trùng engine 35/35 ca, 0 vi phạm guardrail. Mỗi ca chỉ có một mã ứng viên, nên đây là kiểm tra an toàn (AI không làm đổi kết quả engine), không phải thước đo độ chính xác.
+
+Câu trả lời AI được lưu cho 35 trong 579 ca đang mở (30 trong 359 ngoại lệ, 5 trong 220 ca tiền đang về), phủ đủ 21 mã lỗi và 24 shop. Các ca còn lại hiển thị kết quả của engine.
+
+**Kiểm không cần khóa:** `pytest tests/test_guardrails.py tests/test_ai_client.py tests/test_investigator.py
 tests/test_evidence.py tests/test_masking.py -q` (mock từ chối, hết giờ, `max_tokens`, JSON hỏng, rò PII,
 sai merchant, số tiền lệch, ngôn từ "đã thực hiện"). `tests/test_export_prompt_doc.py` kiểm SHA256 trong
 `docs/PROMPT_ENGINEERING.md` bằng file prompt thật. Bộ eval 14 ca (4 ca demo, 4 ca biên,
 2 ca cho mỗi mã TRANSFER_UNMATCHED, ORDER_MAPPING_ERROR, FALSE_PAYMENT_SUCCESS) chạy bằng
 `python -m mra.cli ai --cases eval --mode live`, rồi `python scripts/ai_eval.py` sinh `docs/ai_eval.md`
-(đồng thuận mã chính, số tiền khớp rule, vi phạm G4/G5/G9, chi phí). Kết quả với Claude Opus 5.5
-ngày 19/12/2026: 14/14 ca qua guardrail, khớp mã chính và số tiền 14/14, 0 vi phạm G4/G5/G9, 2 ca
+(mã chính và số tiền có trùng engine không, vi phạm G4/G5/G9, chi phí). Kết quả với Claude Opus 5.5
+ngày 19/12/2026: 14/14 ca qua guardrail, giữ nguyên mã chính và số tiền của engine, 0 vi phạm G4/G5/G9, 2 ca
 chuyển người xem, ~1,21 USD. Lượt chạy đầu chỉ 7/14 qua: G3 gộp nhầm số tài khoản với số tiền
 ("Nợ 112 922.807 đ") và prompt chưa cấm "thất thoát" trong câu phủ định, "khách đã chuyển",
 số tiền lấy từ `records`. Đã sửa regex G3 và prompt rồi chạy lại cùng 14 ca, nên 14/14 là trên
 chính bộ dùng để sửa prompt.
 
-**Kiểm độc lập (holdout):** máy tự chọn mỗi mã gốc một ca chưa từng dùng để sửa prompt (21 ca, 14 mã
+**Bộ holdout:** code tự chọn mỗi mã lỗi một ca chưa từng dùng để sửa prompt (21 ca, 14 mã
 không có trong bộ eval), chạy một lần với prompt đã khóa: `python -m mra.cli ai --cases holdout --mode live`
-rồi `python scripts/ai_eval.py --cases holdout`. Kết quả 21/21 khớp mã chính, 21/21 khớp số tiền, 0 vi
+rồi `python scripts/ai_eval.py --cases holdout`. Kết quả: giữ nguyên mã chính và số tiền của engine ở cả 21 ca, 0 vi
 phạm G1–G9, 2 ca chuyển người xem (thẻ chưa rõ tuyến, cặp đơn gắn nhầm), 1,84 USD. Chi tiết và giới
 hạn: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md), [`docs/ai_eval.md`](docs/ai_eval.md).
 
@@ -405,14 +469,15 @@ hạn: [`docs/ai_eval_holdout.md`](docs/ai_eval_holdout.md), [`docs/ai_eval.md`]
 (`evidence_requests`). Nếu cửa hàng có bản ghi mới ở lớp đó, hệ thống dựng gói lượt 2 chỉ từ dữ liệu
 của đúng cửa hàng và gọi thêm đúng một lần; không có bản ghi mới thì không gọi (không tốn thêm tiền).
 Trang chi tiết ghi rõ kết luận đến từ lượt 2. Trên bộ dữ liệu được cấp, gói lượt 1 đã có đủ bản ghi liên quan
-của mọi ca ngoại lệ nên lượt 2 không chạy lần nào; phần này mới được kiểm bằng test.
+của mọi ca ngoại lệ. Trong 35 ca đã lưu có 3 ca Claude xin thêm bằng chứng, app không tìm thấy bản ghi mới nên không
+gọi lần hai; lượt 2 mới chỉ được kiểm bằng test, chưa chạy trên ca thật.
 
 **AI tóm tắt cho chủ shop:** prompt riêng `owner_summary_v3.md` (phiên bản `owner-v3`), đầu vào chỉ là số tổng hợp đã
 tính của một cửa hàng. Trước khi lưu và trước khi hiện, `ai/owner_summary.py` kiểm S1 mọi số tiền phải
 có trong đầu vào và viết đầy đủ, S2 không nói như đã thực hiện, S3 không lộ thông tin cá nhân, S4 không gọi tiền đang
 về là mất, S5 mã đơn phải thuộc danh sách việc của shop, S6 không nêu số người duyệt (mỗi đề xuất có số
 riêng, app hiện ở từng đề xuất). Không qua thì không lưu; UI dùng mẫu soạn sẵn
-và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
+và ghi "Lộc soạn theo mẫu" (Lộc là chú mèo linh vật của app) chứ không gọi là AI.
 
 ## 8. Giả định và giới hạn
 
@@ -423,8 +488,9 @@ và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
 - **Ngày chốt cố định** hết ngày 02/12/2026; lịch sandbox T2–T6, nghỉ 02/09/2026.
 - **Quy tắc tạm** (ghi trong `docs/DECISIONS.md`, `docs/HANDOVER.md` §6):
   - gắn nhầm cặp đơn (ORDER_MAPPING_ERROR): một ca cho cả cặp, exposure ở đơn A (E17, E21, E22);
-  - hạn phản hồi chargeback 7 ngày là giả định, chưa có nguồn (E24);
-  - thẻ không rõ tuyến: FEE_OVERCHARGE theo tuyến nội địa, đánh dấu cần người xem;
+  - hạn phản hồi chargeback 7 ngày là giả định; hạn riêng của VPBank chưa được xác nhận (E24);
+  - thẻ không rõ tuyến: FEE_OVERCHARGE theo tuyến nội địa, net hợp đồng để trống như tập luyện tập, đánh dấu cần người
+    xem (4 đơn);
   - FALSE_PAYMENT_SUCCESS gồm cả 5 đơn chỉ có payment `failed`;
   - VAT tách làm tròn xuống cho khớp sổ của bộ dữ liệu.
 - **Doanh thu đã xác minh** chỉ gồm đơn khớp đầu-cuối (NONE), không gồm góp vốn, lãi tiền gửi, tiền
@@ -440,14 +506,22 @@ và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
 - **Đơn trả làm nhiều lần:** chưa hỗ trợ đầy đủ. Phí hợp đồng chỉ tính theo lần trả đầu, nên đơn được quyết toán làm
   hai phần trở lên có thể vẫn ở UNCLASSIFIED. Khi tổng vượt số phải trả thì mọi lần sau lần đầu đều bị coi là thu thừa.
   Gặp đơn như vậy cần kiểm tay. Bộ dữ liệu được cấp không có đơn nào trả thành công làm nhiều phần.
-- **Tín hiệu cho ngân hàng:** tính từ sao kê đã phân loại và ca của engine; tiền chủ nạp và
-  tiền không rõ nguồn chỉ là việc cần chủ shop giải thích, không phải kết luận. Chỉ chia sẻ khi có đồng ý.
+- **Tín hiệu cho ngân hàng:** tính từ sao kê đã phân loại và ca của engine. Thẻ này chỉ dành cho phía shop (chủ shop hoặc kế toán);
+  màn hình của RM ngân hàng không hiện thẻ. Tiền chủ nạp là
+  tín hiệu về nguồn tiền; đây không phải cảnh báo AML hay nghi ngờ. Tiền không rõ nguồn là việc cần chủ shop giải thích,
+  không phải kết luận. Gói mà ngân hàng nhận khi chủ shop đồng ý chỉ có số đơn đã xác minh và số tiền ròng đã xác minh
+  (tổng và theo tháng), kèm mã shop, ngày, mục đích, định nghĩa, mã đồng ý và mã audit. Gói không có tín hiệu nào ở thẻ này.
+- **Lỗi câu chữ đã biết trong ứng dụng:** thẻ ghi rằng ngân hàng thấy các tín hiệu này sau khi chủ shop đồng ý, trang Báo cáo gắn nhãn 'Cảnh báo AML' cho tiền chủ nạp, và lời khuyên của Lộc ở trang Tổng quan cũng dùng cụm từ này. Đây là phân loại, không phải cảnh báo AML. Cả ba câu này sẽ được sửa ở vòng sau, và trước mọi đợt thí điểm, vì ngân hàng không được để khách hàng biết về việc rà soát AML. Thẻ gợi ý về cổng thanh toán ở trang Kênh thanh toán cũng ghi phí của cả kênh WEB, không phải của riêng cổng (số liệu ở 7.3).
+- **Lỗi câu chữ đã biết của AI:** trong nội dung AI đã lưu cho ORD-00373, phần tóm tắt nói mọi việc đều chờ hai người duyệt. Số đúng là số ghi ở từng đề xuất: hoàn tiền 1, bút toán 2, đòi lại phí 1. Guardrail G6 kiểm trường số người duyệt và chỉ chặn số quá thấp, nên không bắt được câu này. Số người duyệt áp dụng luôn lấy từ quy tắc.
 - **AI:** `ai_cache/` có kết quả đã qua guardrail cho 14 ca eval (gồm 4 ca demo), 21 ca holdout và
   tóm tắt cho 3 cửa hàng demo. Ca khác ở
   `AI_MODE=cache` hiện "Chưa có phân tích AI" cùng bằng chứng và đề xuất của rule. Ở
   `AI_MODE=live`, app chỉ hiện ca đã chạy live trên máy đó, nên demo dùng `cache`. Đổi prompt hoặc
   schema thì cache cũ không còn khớp: chạy lại `python -m mra.cli ai --cases eval --mode live`.
-  Eval 35 ca vẫn là mẫu nhỏ (1–3 ca mỗi mã gốc), xem `docs/ai_eval.md` mục Kết luận và giới hạn.
+  Eval 35 ca vẫn là mẫu nhỏ (mỗi mã lỗi 1 đến 5 ca; 14 trong 21 mã chỉ có một ca), xem `docs/ai_eval.md` mục Kết luận và
+  giới hạn.
+- **Dữ liệu gửi cho nhà cung cấp AI:** ở chế độ live, AI nhận gói bằng chứng đã che thông tin của một shop, gửi tới nhà cung
+  cấp ngoài Việt Nam; MVP chỉ có dữ liệu mô phỏng (BRD §6.4).
 - **Gợi ý kênh:** luật minh bạch trong `src/mra/recommend/channels.py`; ngưỡng COD 20% là giả định
   của đội. Phí và thời gian tiền về của VPBank lấy từ nguồn công khai
   có ngày (`docs/business/vpbank_services.md`), không dùng phí của hợp đồng sandbox.
@@ -455,7 +529,9 @@ và ghi "Lộc soạn theo mẫu" chứ không gọi là AI.
   anthropic, PyYAML, python-dotenv, FastAPI, uvicorn; pytest, ruff, httpx khi phát triển); trong `app/welcome/assets/`: biểu
   tượng Lucide (ISC), phông Be Vietnam Pro (OFL), giấy phép kèm theo từng thư mục. Mô hình
   AI: Claude (`claude-opus-5-5`) qua Anthropic API. Biểu phí VPBank: nguồn công khai ghi ngày trong
-  `docs/business/vpbank_services.md`. Số tài chính: `docs/business/financial_model.md`.
+  `docs/business/vpbank_services.md`. Số tài chính: `docs/en/financial_model.xlsx`
+  (số liệu ở sheet `Results`, cách tính ở sheet `Notes`; bản tiếng Việt: `docs/business/financial_model.xlsx`).
+  Video: giọng đọc là giọng AI tiếng Anh (Kokoro 82M) tạo trên máy của đội; không dùng dịch vụ giọng đọc hay phụ đề trực tuyến. Hiệu ứng âm thanh lấy từ thư viện Creative Commons Zero (CC0). Nhạc: 'Fluxxwave' của Clovis Reyes, do trưởng nhóm chọn. Đội chưa mua bản quyền nên video chỉ dành cho ban giám khảo, không được công bố. Nhạc jazz nhỏ dưới phần demo do đội tự soạn và phát bằng nhạc cụ có sẵn của macOS. Phông chữ: Be Vietnam Pro (Open Font License).
 - **Giới hạn kỹ thuật:** một máy, SQLite, Streamlit. API HTTP (FastAPI) dùng header `X-Merchant-Id`
   làm phạm vi mô phỏng, chưa có xác thực thật: chỉ chạy trên máy. Dữ liệu
   2.400 đơn chạy dưới 1 giây trên macOS, 2,7–4,7 giây trên Windows; chưa thử với dữ liệu lớn.
@@ -469,3 +545,9 @@ git rev-parse "v1.0.0-round2^{commit}"
 ```
 
 Cùng hash này nằm trong `Vua Cỏ Lau_Source Code.txt` của bộ hồ sơ nộp.
+
+Cách hiểu video: Claude Opus 5.5 viết các nội dung AI trước khi quay và app đọc lại từ `ai_cache/`; không màn hình nào gọi Claude. "Rules and AI agree" (quy tắc và AI đồng ý) nghĩa là AI giữ nguyên mã của quy tắc; AI chỉ có một mã ứng viên, nên đây không phải kiểm chứng độc lập. "Misses none" (không bỏ sót đơn nào) nghĩa là cả 2.400 đơn đều có kết quả; engine quy tắc gắn cờ 4 ca cần người xem lại (thẻ chưa rõ tuyến). Đây không phải đúng 4 ca Claude chuyển cho người xem ở mục 7.5; chỉ 2 ca nằm ở cả hai danh sách.
+
+Ứng dụng trong video và trong ảnh chụp màn hình được ghi ở commit 1045c13. Các commit sau chỉ sửa tài liệu; lệnh `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` không in ra gì.
+
+File `reports/run_summary.json` trong repo được tạo ở commit 410e2ae ngày 13/12/2026 và giữ làm bản đối chiếu. Chạy `make pipeline` trên commit nộp cho cùng số ca và số tiền; chỉ `generated_at`, `commit` và thời gian chạy thay đổi.

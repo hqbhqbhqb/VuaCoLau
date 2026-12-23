@@ -2,30 +2,6 @@
 %% MVP phủ giai đoạn 3–7. Mỗi làn (subgraph) là một vai trò. AI và người duyệt nằm ở hai làn riêng.
 flowchart TB
 
-  subgraph ASIS["AS-IS · Đối soát thủ công"]
-    direction TB
-    subgraph A_SHOP["Làn: Chủ shop / thu ngân"]
-      A1["1. Bán và thu tiền<br/>POS, KiotViet, Sapo, sàn<br/>Tiền nằm ở TK ngân hàng, ví, số dư sàn, COD của hãng"]
-      A2["2. Chốt ngày<br/>Đếm tiền mặt, xem báo có ngân hàng"]
-      A8["8. Kê khai thuế<br/>Sổ lệch tiền thì doanh thu, VAT sai"]
-    end
-    subgraph A_KT["Làn: Kế toán"]
-      A3["3. Đối soát bằng Excel, hàng tuần hoặc tháng<br/>Ghép đơn, bảng kê payout, sao kê<br/>Payout gộp, mã tham chiếu khác nhau, biểu phí đổi"]
-      A4{"4. Thấy chênh lệch?"}
-      A4X["Không tách được<br/>tiền đang về và tiền mất"]
-      A5["5. Gọi, nhắn ngân hàng, cổng,<br/>sàn, hãng vận chuyển để tìm nguyên nhân"]
-      A6["6. Xử lý qua email, ticket, nhóm Zalo<br/>Claim, hoàn tiền, sửa hóa đơn<br/>Tự gom chứng từ cho từng claim"]
-      A7["7. Theo dõi ca mở<br/>Hay bỏ dở trước khi lấy lại tiền"]
-    end
-    subgraph A_DT["Làn: Đối tác (cổng, sàn, hãng, ngân hàng)"]
-      A9["Trả lời chậm, không có chi tiết theo đơn"]
-    end
-    A1 --> A2 --> A3 --> A4
-    A4 -- "Có" --> A5 --> A9 --> A6 --> A7 --> A8
-    A4 -- "Không rõ" --> A4X --> A8
-    A4 -- "Không" --> A8
-  end
-
   subgraph TOBE["TO-BE · Agent đối soát, người duyệt quyết"]
     direction TB
     subgraph T_SRC["Làn: Nguồn dữ liệu (MVP: file mô phỏng của BTC; kết nối thật = Giai đoạn 2, cần thỏa thuận + consent)"]
@@ -33,7 +9,7 @@ flowchart TB
       S1["Phần mềm bán hàng<br/>KiotViet, Sapo"]
       S2["API sàn<br/>đơn, settlement, phí, khấu trừ"]
       S3["File tải lên<br/>bảng kê COD, sao kê, settlement cổng"]
-      S4["Sao kê VPBank<br/>dữ liệu sẵn có của ngân hàng"]
+      S4["Sao kê ngân hàng<br/>file do shop tải lên; dữ liệu VPBank<br/>chỉ với tài khoản VPBank"]
       S0 --> S1 & S2 & S3 & S4
     end
     subgraph T_ENG["Làn: Engine tất định (không AI)"]
@@ -46,24 +22,27 @@ flowchart TB
       E6["Xếp hàng đợi: tiền của khách trước (P1)<br/>owner, tuổi nợ"]
       E7["Đề xuất: claim, hoàn tiền, bút toán<br/>số tiền + số người duyệt do code tính"]
       OK["NONE: doanh thu đã xác minh"]
+      CH["Gợi ý kênh cho từng shop (luật)<br/>giữ, đổi hoặc thêm kênh<br/>+ phương án VPBank gần nhất<br/>(riêng kênh sàn không có phương án VPBank)"]
     end
     subgraph T_AI["Làn: AI (Claude, chỉ đọc)"]
-      AI1["Gói bằng chứng đã che PII<br/>đúng merchant"]
-      AI2["Giải thích chuỗi bằng chứng<br/>xếp ứng viên, soạn nháp tiếng Việt<br/>nêu câu hỏi cho người duyệt"]
+      AI1["Gói bằng chứng đã che PII<br/>đúng merchant<br/>(MVP: có câu trả lời AI lưu sẵn cho 35 ca;<br/>ca khác đi tiếp với kết quả engine)"]
+      AI2["Giải thích chuỗi bằng chứng<br/>soạn nháp tiếng Việt<br/>nêu câu hỏi cho người duyệt"]
       AI3{"Guardrail G1–G9<br/>đạt?"}
       AI4["Nhãn: chưa có phân tích AI<br/>giữ kết luận và nháp của rule"]
     end
-    subgraph T_HUM["Làn: Người duyệt (có tên)"]
-      H1["Người duyệt 1<br/>thuộc đội owner của đề xuất"]
+    subgraph T_HUM["Làn: Con người (người duyệt 1, người duyệt 2)"]
+      H1["Người duyệt 1<br/>thuộc đội phụ trách đề xuất"]
       H2{"Trên 1.000.000 đ<br/>hoặc đổi sổ?"}
       H3["Người duyệt 2, khác người 1 và người sửa nháp<br/>chủ shop, kế toán trưởng, kế toán dịch vụ"]
       H4["Sẵn sàng thực hiện thủ công<br/>người duyệt tự gửi claim, hoàn, ghi sổ"]
       H5["Từ chối"]
+      H7["Chủ shop tự quyết về kênh<br/>app không thay đổi gì"]
+      H6["Theo dõi đến khi đóng<br/>có ngày kiểm lại; chỉ đóng khi<br/>engine không còn thấy lệch"]
     end
     subgraph T_AUD["Làn: Audit và ngân hàng"]
       AU["Audit log: người, vai trò, thời điểm,<br/>bản ghi nguồn, trước và sau"]
-      CS{"Chủ shop đã đồng ý<br/>chia sẻ doanh thu?"}
-      RM["RM chỉ xem doanh thu đã xác minh"]
+      CS{"Chủ shop đã đồng ý<br/>chia sẻ doanh thu đã xác minh?"}
+      RM["Chuyên viên quan hệ khách hàng VPBank (RM)<br/>chỉ xem doanh thu đã xác minh"]
       NO["Khóa, không chia sẻ"]
     end
 
@@ -73,19 +52,60 @@ flowchart TB
     E5 -- "Chưa, còn trong hạn" --> WAIT
     WAIT -. "đến ngày kiểm lại" .-> E3
     E5 -- "Rồi, hoặc lỗi không phụ thuộc hạn" --> E6 --> E7
-    E7 --> AI1 --> AI2 --> AI3
-    AI3 -- "Đạt, hoặc chỉ bất đồng với rule" --> H1
-    AI3 -- "Không, lỗi, hết giờ" --> AI4 --> H1
+    E7 -- "đọc" --> AI1 --> AI2 --> AI3
+    AI3 -- "đề xuất: đạt, hoặc chỉ<br/>bất đồng với rule" --> H1
+    AI3 -- "Không, lỗi, hết giờ" --> AI4 -- "đề xuất" --> H1
     E7 --> H1
     H1 -- "Duyệt" --> H2
-    H1 -- "Từ chối" --> H5
-    H2 -- "Có" --> H3 --> H4
+    H1 -- "Từ chối, kèm lý do" --> H5
+    H2 -- "Có" --> H3
+    H3 -- "Duyệt" --> H4
+    H3 -- "Từ chối, kèm lý do" --> H5
     H2 -- "Không" --> H4
     H4 --> AU
+    E3 -- "mọi đơn của shop" --> CH --> H7
+    H4 -- "thực hiện: làm tay,<br/>ngoài hệ thống" --> H6
+    H6 -. "đến ngày kiểm lại" .-> E3
     H5 --> AU
     OK --> CS
     CS -- "Có" --> RM --> AU
     CS -- "Chưa hoặc đã thu hồi" --> NO
   end
 
-  ASIS ~~~ TOBE
+  subgraph ASIS["AS-IS · Đối soát thủ công"]
+    direction TB
+    subgraph A_SHOP["Làn: Chủ shop / thu ngân"]
+      A1["1. Bán và thu tiền<br/>POS, KiotViet, Sapo, sàn<br/>Tiền nằm ở TK ngân hàng, ví, số dư sàn, COD của hãng"]
+      A2["2. Chốt ngày<br/>Đếm tiền mặt, xem báo có ngân hàng"]
+      A8["8. Kê khai thuế<br/>Sổ lệch tiền thì doanh thu, VAT sai"]
+    end
+    subgraph A_KT["Làn: Chủ shop hoặc kế toán thuê ngoài"]
+      A3["3. Đối soát bằng Excel, hàng tuần hoặc tháng<br/>Ghép đơn, bảng kê payout, sao kê<br/>Payout gộp, mã tham chiếu khác nhau, biểu phí đổi"]
+      A4{"4. Thấy chênh lệch?"}
+      A4X["Không tách được<br/>tiền đang về và tiền mất"]
+      A5["5. Gọi, nhắn ngân hàng, cổng,<br/>sàn, hãng vận chuyển để tìm nguyên nhân"]
+      A6["6. Xử lý qua email, ticket, nhóm Zalo<br/>Claim, hoàn tiền, sửa hóa đơn<br/>Tự gom chứng từ cho từng claim"]
+      A7["7. Theo dõi ca mở<br/>Hay bỏ dở trước khi lấy lại tiền"]
+    end
+    subgraph A_DT["Làn: Đối tác"]
+      A9["Trả lời chậm, không có chi tiết theo đơn"]
+    end
+    A1 --> A2 --> A3 --> A4
+    A4 -- "Có" --> A5 --> A9 --> A6 --> A7 --> A8
+    A4 -- "Không rõ" --> A4X --> A8
+    A4 -- "Không" --> A8
+  end
+
+  %% Màu: xanh dương = luật cố định, xanh ngọc = AI, vàng = con người, xanh lá = chờ, tím = audit và ngân hàng.
+  classDef engine fill:#E8F1FB,stroke:#5B7FA6,color:#163856
+  classDef ai fill:#DDF5F6,stroke:#086E81,color:#163856
+  classDef people fill:#FFF0D2,stroke:#C98A1B,color:#163856
+  classDef wait fill:#C6F3ED,stroke:#057669,color:#163856
+  classDef bank fill:#ECE8FF,stroke:#6951B7,color:#163856
+  classDef old fill:#F1F3F6,stroke:#8A94A3,color:#163856
+  class A1,A2,A3,A4,A4X,A5,A6,A7,A8,A9 old
+  class E1,E2,E3,E4,E5,E6,E7,OK,CH engine
+  class AI1,AI2,AI3,AI4 ai
+  class H1,H2,H3,H4,H5,H6,H7 people
+  class WAIT wait
+  class AU,CS,RM,NO bank

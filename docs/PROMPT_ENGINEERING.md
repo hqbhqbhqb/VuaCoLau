@@ -1,18 +1,18 @@
 # Prompt Engineering Document
 
-> Tài liệu sinh tự động bằng `make export-prompts` (`tools/export_prompt_doc.py`). Không sửa tay: sửa code rồi chạy lại lệnh.
+> Văn bản prompt, SHA256, tham số, schema và regex được sinh từ code bằng `tools/export_prompt_doc.py`; bản tiếng Anh `docs/en/PROMPT_ENGINEERING.md` là bản dịch tay. Cả hai file còn có ghi chú viết tay (chủ yếu ở mục 1, 2, 5, 7, 8 và 9). Khi prompt đổi: chạy công cụ với `--out` ra một file mới rồi chép các khối đã đổi, để giữ các ghi chú này.
 
-- Bản nộp: tag `v1.0.0-round2`; hash commit đầy đủ ghi trong file nộp `Vua Cỏ Lau_Source Code.txt`. Đối chiếu file prompt bằng SHA256 ở mục 3.
+- Bản nộp: tag `v1.0.0-round2`; hash commit đầy đủ ghi trong file nộp `Vua Cỏ Lau_Source Code.txt`. Ứng dụng trong video và trong ảnh chụp màn hình được ghi ở commit 1045c13. Các commit sau chỉ sửa tài liệu; lệnh `git diff --stat 1045c13 v1.0.0-round2 -- src app config ai_cache scripts tests pyproject.toml Makefile` không in ra gì. Đối chiếu file prompt bằng SHA256 ở mục 3.
 - Điều tra ca: prompt version `v1`, schema version `v1`
 - Tóm tắt cho chủ shop: prompt version `owner-v3`, schema version `v1`
 
 ## 1. Vị trí của AI
 
-Engine tất định tính tiền, ngày, mã ứng viên, exposure và số người duyệt. Claude chỉ đọc gói bằng chứng đã che PII của một ca, giải thích, xếp hạng ứng viên và soạn nháp đề xuất. Mọi đề xuất chờ người duyệt có tên; hệ thống không thực thi. Thiết kế ban đầu: `docs/AI_DESIGN.md`; tài liệu này mô tả bản đã làm.
+Engine tất định tính tiền, ngày, mã ứng viên, exposure và số người duyệt. Claude chỉ đọc gói bằng chứng đã che dữ liệu cá nhân (PII) của một ca. Claude giải thích bằng chứng, viết câu hỏi cho người duyệt và soạn nháp đề xuất; engine đưa ra mã ứng viên (mỗi ca một mã ở cả 35 ca đã lưu). Mọi đề xuất chờ người duyệt có tên; hệ thống không thực thi. Màn hình có hai bản nháp: đề xuất mà người duyệt bấm duyệt mang bản nháp theo mẫu của engine, với số tiền và người nhận do engine đưa ra; bản nháp của Claude hiện riêng, dưới nhãn "Nháp gợi ý từ AI". Duyệt một đề xuất không có nghĩa là duyệt hay gửi câu chữ của Claude. Thiết kế ban đầu: `docs/AI_DESIGN.md`; tài liệu này mô tả bản đã làm.
 
 Luồng: `evidence.build_pack` → `client.investigate` (theo `AI_MODE`) → `guardrails.check` → lưu `ai_results` và `ai_cache/` → `api.ai_analysis` cho UI.
 
-**Lượt bằng chứng thứ hai.** Ở lượt 1, AI được xin tối đa 2 nhóm bằng chứng còn thiếu (`evidence_requests`). App dựng gói thứ hai có các nhóm đó, chỉ từ dữ liệu của cùng merchant, tối đa 50 bản ghi. Nếu gói có bản ghi mới thì gọi Claude thêm đúng một lần, cùng prompt, tham số và guardrail; không có bản ghi mới thì không gọi. Không có lượt 3. Lượt 2 không cho kết quả dùng được thì giữ kết quả lượt 1. Code: `investigator._round_two`, `investigator.run_case`.
+**Lượt bằng chứng thứ hai.** Ở lượt 1, AI được xin tối đa 2 nhóm bằng chứng còn thiếu (`evidence_requests`). App dựng gói thứ hai có các nhóm đó, chỉ từ dữ liệu của cùng merchant, tối đa 50 bản ghi. Nếu gói có bản ghi mới thì lượt chạy live bằng dòng lệnh (`python -m mra.cli ai --mode live`) gọi Claude thêm đúng một lần, cùng prompt, tham số và guardrail; không có bản ghi mới thì không gọi. Không có lượt 3. Lượt 2 không cho kết quả dùng được thì giữ kết quả lượt 1. Ở 35 ca đã lưu, lời gọi thứ hai này chưa chạy lần nào. Code: `investigator._round_two`, `investigator.run_case`.
 
 Lời gọi Claude thứ hai, độc lập với luồng trên, viết tóm tắt cho chủ shop: mục 10.
 
@@ -28,7 +28,9 @@ Lời gọi Claude thứ hai, độc lập với luồng trên, viết tóm tắ
 | Model dự phòng phía máy chủ | bật (beta `server-side-fallback-2026-07-01`) |
 | Giá ước tính (USD / 1 triệu token) | input 4, output 20, cache_write 5, cache_read 0.2 |
 
-Không truyền `temperature`, `top_p`, `top_k`, `thinking` hay `tool_choice` ép buộc: model trả lỗi 400 với các tham số này và luôn suy luận thích ứng.
+Giá được kiểm ngày 23/12/2026 trên trang công khai về các model Claude (platform.claude.com/docs/en/models/overview): Claude Opus 5.5 có giá 4 USD cho một triệu token đầu vào và 20 USD cho một triệu token đầu ra.
+
+Code không gửi trường `thinking`: model này luôn suy luận thích ứng, còn `effort` chỉnh mức suy luận. Code cũng không gửi `temperature`, `top_p`, `top_k` vì model trả lỗi 400 với giá trị khác mặc định, và không ép `tool_choice` vì `output_format` đã cố định hình dạng câu trả lời.
 
 Tham số gửi đi (`request_options()`):
 
@@ -69,6 +71,8 @@ Dấu vân tay cache của điều tra ca (`CacheIdentity`; khóa cache = SHA256
 Tin nhắn gửi model khi điều tra ca: system prompt, rồi từng ví dụ few-shot thành cặp user/assistant (JSON chuẩn hóa), cuối cùng là gói bằng chứng của ca.
 
 Ngày kiểm lại 04/12/2026 trong ví dụ SAMPLE-02 chỉ để minh họa; engine hẹn kiểm lại vào ngày làm việc kế tiếp sau hạn ân hạn (07/12/2026 thì kiểm lại 08/12/2026).
+
+Giới hạn đã biết của các ví dụ: cả ba đều là ca rõ ràng (khiếu nại, sửa sổ, chờ). Không ví dụ nào có `human_review`, tiền của khách hay yêu cầu thêm bằng chứng; các hành vi đó dựa vào quy tắc viết trong prompt. Trong eval, Claude vẫn dùng `human_review` ở 4 ca và xin thêm bằng chứng ở 3 ca.
 
 ### `examples_v1.json`
 
@@ -443,6 +447,10 @@ Trường được đưa vào gói theo loại bản ghi (mọi trường khác 
 | `contract` | rail_code, provider_code, method_code, effective_from, effective_to, percent_bps, fixed_fee_vnd, commission_bps, payment_fee_bps, withholding_bps, sla_business_days, cutoff_hour |
 | `cash_drawer` | business_date, expected_cash_vnd, counted_cash_vnd, variance_vnd |
 
+**Thiếu sót đã biết.** `provider_order_ref` không nằm trong các trường của `payment` và `channel_order_ref` không nằm trong các trường của `order`, nên AI không tự xác nhận được ORDER_MAPPING_ERROR mà phải hỏi người duyệt (mục 9).
+
+**Prompt injection (chèn lệnh vào dữ liệu).** Gói bằng chứng chỉ gồm các trường trong danh sách cho phép. Nội dung chuyển khoản, ghi chú ticket, địa chỉ và văn bản tự do khác không bao giờ được gửi; tên người mua và người trả được thay bằng token. Vì vậy chữ do khách gõ không tới được model qua các trường này. Prompt cũng yêu cầu Claude coi nội dung bản ghi là dữ liệu, và G1–G9 kiểm câu trả lời. Đội chưa chạy thử tấn công chèn lệnh với model thật.
+
 ## 5. Che dữ liệu cá nhân (`src/mra/governance/masking.py`)
 
 Che dữ liệu cá nhân (PII) trước khi dữ liệu rời engine (AI-02).
@@ -482,6 +490,8 @@ Với dữ liệu thật, luôn tạo bộ che từ dữ liệu chủ::
 - Cột văn bản tự do được quét tên: description, failure_reason, latest_note, memo, note, notes, reason_text, rule_vi, symptom
 - Nhãn counterparty chung: xuất hiện ở ≥ 3 merchant.
 - Danh bạ tên gốc (`directory_for`) chỉ nằm trên máy để dò rò rỉ (G5), không gửi model.
+
+**Dữ liệu gửi tới nhà cung cấp AI.** MVP chỉ dùng dữ liệu mô phỏng của cuộc thi. Ở chế độ live, ứng dụng (chỉ qua dòng lệnh, không qua màn hình) gửi từng ca một: gói bằng chứng đã che thông tin của một shop (tên người mua và người trả được thay bằng token, số điện thoại và số tài khoản được che một phần, không có trường email) tới Claude, nhà cung cấp ngoài Việt Nam. Chế độ cache và off không gửi gì. Đội coi bản ghi đã che vẫn là dữ liệu cá nhân. Trước khi gửi dữ liệu khách hàng thật, Pháp chế VPBank phải duyệt hồ sơ đánh giá tác động chuyển dữ liệu ra nước ngoài (Luật 91/2025 Điều 20; Nghị định 356/2025 Điều 18 cho 60 ngày sau lần chuyển đầu, quy tắc của đội chặt hơn) [Giả định]. Lời gọi tóm tắt cho chủ shop (mục 10) chỉ gửi các số liệu của một shop nêu ở mục đó, không có tên khách, không có dòng dữ liệu thô.
 
 ## 6. Đầu ra: schema `InvestigationResult` (`src/mra/ai/schemas.py`)
 
@@ -767,7 +777,10 @@ Guardrail nhận kết quả AI và kết quả rule riêng; số của engine l
 | G8 | Kết quả đúng hình dạng schema (từ chối, JSON hỏng, timeout, `max_tokens` → None) | Dùng mẫu của rule, client ghi lỗi vào `ai_runs.error` |
 | G9 | IN_TRANSIT/NONE: hành động `wait`, ngày kiểm lại của engine, không có chữ "mất"/"thất thoát" (regex `_LOSS`), không đề nghị đòi, khiếu nại hay hoàn tiền (regex `_CLAIM`) | Thay đề xuất bằng `wait`; `human_review` |
 
-Có vi phạm bất kỳ → `status = human_review`. Chỉ G7 đơn lẻ còn được hiện như kết quả AI (cạnh kết luận rule); vi phạm khác → UI hiện bằng chứng và kết luận rule, nhãn "chưa có phân tích AI".
+Có vi phạm bất kỳ → `status = human_review`. Người dùng thấy gì tùy loại vi phạm:
+
+- **Mọi vi phạm khác G7 đơn lẻ:** câu chữ của AI không hiện cho người dùng và không lưu vào cache; kết quả engine giữ nguyên. Trang hiện bằng chứng và kết luận rule, nhãn "Chưa có phân tích AI".
+- **Chỉ G7** (khác `is_exception` hoặc `loss_stage`, hoặc một mã khác trong danh sách ứng viên): kết quả AI vẫn hiện cạnh kết luận rule, kèm cảnh báo hai bên chưa đồng thuận; kết luận rule là mặc định. Mã nằm ngoài danh sách ứng viên còn vi phạm G1 nên bị chặn.
 
 Mẫu soạn sẵn:
 
@@ -793,6 +806,8 @@ _SHORT_MONEY = (?<!\w)(?<![^\W\d]-)\d[\d.,]*\s*(?:k|tr|triệu|nghìn|ngàn|tỷ
 | `cache` | Mặc định cho demo và giám khảo. Chỉ đọc `ai_cache/`, không gọi mạng |
 | `off` | Không AI (test, CI) |
 
+**Cách chạy trong giai đoạn thử nghiệm (đề xuất, chưa làm).** Sau mỗi lần nạp dữ liệu, engine chạy trên mọi đơn. Chỉ các ca ngoại lệ mới hoặc có thay đổi được gửi cho Claude theo lô, ca tiền của khách trước, có trần chi phí cho mỗi shop. Khi chạm trần hoặc API ngừng hoạt động, màn hình hiện kết quả engine, không có câu chữ AI, như hiện nay. Với chi phí đo được 0,087 USD một ca, cả 359 ca ngoại lệ trong bộ dữ liệu tốn khoảng 31 USD. Gói bằng chứng có ngày chốt và số ngày quá hạn nên khóa cache đổi mỗi ngày; phải sửa điểm này trước để không trả tiền hai lần cho một ca không đổi.
+
 Ca demo có kết quả AI bắt buộc: ORD-00047, ORD-00373, ORD-02186, ORD-01319. Mã khó (`--cases hard`): CHARGEBACK, DUPLICATE_CAPTURE, FALSE_PAYMENT_SUCCESS, ORDER_MAPPING_ERROR, TRANSFER_UNMATCHED.
 
 Khi AI không cho kết quả dùng được, UI vẫn hiện bằng chứng và kết luận của engine. Mã lỗi:
@@ -813,7 +828,7 @@ Khi AI không cho kết quả dùng được, UI vẫn hiện bằng chứng và
 | `not_run` | `AI_MODE=live` trên UI nhưng ca chưa chạy batch |
 | `invalid_saved_result` | Kết quả đã lưu không còn đúng schema |
 
-Ca biên của nội dung: IN_TRANSIT/NONE chỉ được `wait` (G9). Thiếu căn cứ hoặc nhiều ứng viên (chuyển khoản không nội dung, thẻ không rõ tuyến): prompt yêu cầu giữ mã của rule và đặt `human_review`. AI khác rule → hiện cả hai, rule là mặc định (G7).
+Ca biên của nội dung: IN_TRANSIT/NONE chỉ được `wait` (G9). Thiếu căn cứ hoặc nhiều ứng viên (chuyển khoản không nội dung, thẻ không rõ tuyến): prompt yêu cầu giữ mã của rule và đặt `human_review`. AI khác rule mà chỉ vi phạm G7 → hiện cả hai, rule là mặc định (mục 7).
 
 ## 9. Kết quả eval
 
@@ -821,18 +836,26 @@ Ca biên của nội dung: IN_TRANSIT/NONE chỉ được `wait` (G9). Thiếu c
 
 | Chỉ số | Bộ dùng để sửa prompt (14 ca) | Bộ kiểm độc lập (21 ca) |
 |---|---|---|
-| Đồng thuận mã chính với rule | 100% (14/14) | 100% (21/21) |
-| Số tiền khớp rule | 100% (14/14) | 100% (21/21) |
+| Mã chính trùng engine (kiểm tra an toàn) | 100% (14/14) | 100% (21/21) |
+| Số tiền trùng engine (kiểm tra an toàn) | 100% (14/14) | 100% (21/21) |
 | G4 ngôn từ thực thi | 0 | 0 |
 | G5 lộ PII | 0 | 0 |
 | G9 ca chờ bị gọi là mất tiền | 0 | 0 |
 | Ca chuyển người xem (human_review) | 2 | 2 |
 | Token / chi phí ước tính | 210,957 token · 1.2107 USD | 323,530 token · 1.8373 USD |
 
+**AI thêm được gì.** Engine quy tắc quyết định mã lỗi và mọi số tiền. Kiểm tra bằng code G1–G9 loại mọi câu trả lời AI làm đổi các số đó. Claude đọc bằng chứng đã che thông tin, giải thích ca bằng tiếng Việt dễ hiểu, viết câu hỏi cho người duyệt và soạn nội dung khiếu nại hoặc hoàn tiền. Trên 35 ca đã lưu, Claude chuyển 4 ca cho người xem. Engine đã bật cờ cần xem ở 2 ca trong số đó (thẻ không rõ tuyến). Ở 2 ca còn lại (ORD-00408/00409 và ORD-02056/02057), Claude thấy người trả (đã che tên) khớp với đơn mà hệ thống bán hàng đã gắn, nêu rằng gói bằng chứng không có mã đơn từ cổng thanh toán, và nhờ người duyệt kiểm tra. Engine đã dùng chính mã đó (`provider_order_ref`, nguồn đáng tin theo quy tắc của BTC), nhưng gói bằng chứng của đội không đưa trường này vào. Vì vậy đội coi 2 ca này là câu hỏi cẩn trọng do gói bằng chứng còn thiếu, không phải lỗi tìm thấy trong engine. Bổ sung mã này, cùng mã đơn phía kênh của chính đơn đó (`channel_order_ref`, gói cũng đang thiếu), là việc sửa AI đầu tiên dự kiến ở Vòng 3. Claude cũng viết 24 câu hỏi cho người duyệt ở 14 ca. Mã lỗi và số tiền trùng engine 35/35 ca, 0 vi phạm guardrail. Mỗi ca chỉ có một mã ứng viên, nên đây là kiểm tra an toàn (AI không làm đổi kết quả engine), không phải thước đo độ chính xác.
+
+Câu trả lời AI được lưu cho 35 trong 579 ca đang mở (30 trong 359 ngoại lệ, 5 trong 220 ca tiền đang về), phủ đủ 21 mã lỗi và 24 shop. Các ca còn lại hiển thị kết quả của engine.
+
 - Bộ sửa prompt: lượt đầu chỉ 7/14 ca qua guardrail; sửa regex G3 và prompt rồi chạy lại đúng 14 ca đó mới đạt 14/14.
-- Bộ kiểm độc lập: mỗi mã gốc một ca chưa từng dùng để sửa prompt, chạy một lần với prompt đã khóa; 21/21 khớp, 0 vi phạm G1–G9.
+- Bộ kiểm độc lập: mỗi mã gốc một ca chưa từng dùng để sửa prompt, chạy một lần với prompt đã khóa; 0 vi phạm G1–G9.
 - Chi phí: 35 ca khoảng 3,05 USD, tức khoảng 0,087 USD một ca.
-- Giới hạn: mẫu nhỏ, mỗi ca chạy một lần; khớp với engine chưa có nghĩa là đúng khi quy tắc của engine còn là tạm. Tóm tắt cho chủ shop (mục 10) không nằm trong eval này.
+- Giới hạn: mẫu nhỏ (mỗi mã lỗi 1 đến 5 ca; 14 trong 21 mã chỉ có một ca), và mỗi câu trả lời đã lưu lấy từ một lần chạy.
+- Mỗi ca chỉ có một mã ứng viên, nên eval không cho thấy AI chọn giữa các mã có tốt hay không. Gói bằng chứng đã có sẵn mã và số tiền của engine (`rule_result`), và khớp với engine chưa có nghĩa là đúng khi quy tắc của engine còn là tạm.
+- 3 trong 35 ca xin thêm bằng chứng; ứng dụng không tìm thấy bản ghi mới nên lượt thứ hai chưa chạy lần nào trong eval.
+- Lỗi câu chữ đã biết: ở ORD-00373, tóm tắt của AI nói mọi việc đều chờ hai người duyệt. Số đúng là hoàn tiền 1, bút toán sổ 2, khiếu nại phí 1. G6 kiểm trường số, không kiểm câu chữ, và chỉ chặn số thấp hơn mức engine tính. Trang báo cho người dùng rằng con số ghi ở từng đề xuất mới là số áp dụng.
+- Tóm tắt cho chủ shop (mục 10) không nằm trong eval này.
 
 Từng ca: `docs/ai_eval.md`, `docs/ai_eval_holdout.md`.
 
@@ -906,4 +929,4 @@ _PEOPLE = \b(?:\d+|một|hai|ba)\s*người\b
 
 Đầu vào còn PII thì không gửi model (`unsafe_input`). Vi phạm bất kỳ mã S nào, model từ chối, hết `max_tokens`, timeout, sai schema hoặc lỗi API thì không lưu cache; lỗi và chi phí ghi vào `ai_runs`.
 
-**Mẫu thay thế:** không có tóm tắt hợp lệ, hoặc `AI_MODE=off`, thì `summary` trả `None` và app hiện câu soạn sẵn từ cùng số liệu với nhãn "Lộc soạn theo mẫu từ số liệu hệ thống", không gọi đó là AI.
+**Mẫu thay thế:** không có tóm tắt hợp lệ, hoặc `AI_MODE=off`, thì `summary` trả `None` và app hiện câu soạn sẵn từ cùng số liệu với nhãn "Lộc soạn theo mẫu từ số liệu hệ thống" (Lộc là mèo linh vật của ứng dụng), không gọi đó là AI.

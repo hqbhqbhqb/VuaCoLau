@@ -99,7 +99,7 @@ Giá trị lấy đúng từ `src/mra/config.py` (trừ khi ghi khác) tại th�
 | Tham số | Giá trị | Dùng để | Lý do / nguồn | Nhãn |
 |---|---|---|---|---|
 | `APPROVAL_THRESHOLD_VND` | 1.000.000 đ, so **lớn hơn hẳn** | Đề xuất có số tiền > 1.000.000 đ **hoặc** đổi sổ → 2 người duyệt; còn lại 1 người | Đề tr.4 §6.4. Đúng 1.000.000 đ vẫn 1 người. Chỉ áp khi có đề xuất: ca IN_TRANSIT trên 1 triệu vẫn chỉ chờ (oracle E08) | [Đề] |
-| Ai được duyệt | Người 1 thuộc đội owner; người 2 là chủ shop, kế toán trưởng hoặc kế toán dịch vụ; người sửa nháp không được duyệt; sửa nháp làm phiếu cũ hết hiệu lực | Chống một người tự đề xuất, tự duyệt | `docs/DECISIONS.md` ADR-008 | [Giả định] |
+| Ai được duyệt | Người 1 thuộc đội phụ trách; người 2 là chủ shop, kế toán trưởng hoặc kế toán dịch vụ; người sửa nháp không được duyệt; sửa nháp làm phiếu cũ hết hiệu lực | Chống một người tự đề xuất, tự duyệt | `docs/DECISIONS.md` ADR-008 | [Giả định] |
 | `PRIORITY_BY_LOSS_STAGE` | excess → P1 (**tiền của khách**); realized, at_risk → P2; unapplied, allocation → P3; accounting → P4; in_transit → P5; none → P6 | Thứ tự hàng đợi | Cột `loss_stage` của `root_causes.csv`. Tiền của khách (thu lặp, hủy chưa hoàn) xử lý trước vì shop đang giữ tiền không phải của mình | [Đề] |
 | `CODE_PRECEDENCE` | 22 mã theo thứ tự cố định, DUPLICATE_CAPTURE đứng đầu, NONE cuối | Phá hòa khi một đơn có nhiều tín hiệu | Thứ tự cố định nên chạy lại luôn ra cùng một mã chính | [Đề] |
 | Hàng đợi mặc định | bỏ IN_TRANSIT và NONE | Kế toán chỉ thấy ca cần làm; ca đang trên đường thì "chờ, không làm gì" | `docs/SCOPE_FREEZE.md` (mặc định khi chưa có phản hồi) | [Giả định] |
@@ -109,7 +109,10 @@ Giá trị lấy đúng từ `src/mra/config.py` (trừ khi ghi khác) tại th�
 | Tham số | Giá trị | Dùng để | Lý do / nguồn | Nhãn |
 |---|---|---|---|---|
 | `TRANSFER_MATCH_WINDOW_BD` | 3 ngày làm việc, tính từ ngày đặt đơn | Tìm báo có chưa đối ứng cho đơn chuyển khoản `pending`: cùng merchant, đúng số phải trả, ngày báo có trong cửa sổ. Đúng 1 ứng viên → đề xuất cấn công nợ; nhiều ứng viên → người chọn dòng sao kê | Team đề xuất, chưa có nguồn bên ngoài. Cửa sổ ngắn để giảm khớp nhầm khi nhiều đơn cùng số tiền | [Giả định] |
+| Dung sai số tiền | 0 đ: số tiền phải khớp tuyệt đối | So tiền dự kiến với tiền thực nhận; lệch 1 đ cũng tính là lệch. Không phải tham số trong `config.py`: các file `src/mra/evaluate/rules_*.py` so thẳng số tiền, không có khoảng cho phép | Phụ lục A quy định rõ từng loại phí và cách làm tròn, tiền là số nguyên đồng, nên khoản trả đúng sẽ khớp đến từng đồng; 50 đơn luyện tập đều khớp như vậy. Đặt dung sai sẽ che các khoản thu thừa nhỏ lặp lại nhiều lần. Lệch về thời gian đã có ân hạn xử lý. File thật của đối tác có thể làm tròn khác, nên khi chạy thử có thể cần dung sai riêng cho từng đối tác | [Giả định], đã thử trên [Dataset] |
 | `CHARGEBACK_FEE_VND` | 100.000 đ | Ghi nợ tranh chấp = tiền giao dịch thẻ + 100.000 | Mẫu SAMPLE-16 trong gói dữ liệu; 15 dòng ghi nợ không e2e đều khớp đúng 1 payment thẻ theo quy tắc này | [Dataset] |
+| `CHARGEBACK_WARN_DAYS` | 3 ngày lịch | Cảnh báo "sắp hết hạn" khi còn từ 3 ngày trở xuống | Gom hóa đơn, bằng chứng giao hàng, log giao dịch mất vài ngày; khoảng nửa cửa sổ 7 ngày | [Giả định] |
+| `FOLLOW_UP_BUSINESS_DAYS` | 7 ngày làm việc cho đòi tiền, thu thêm, hoàn tiền; 1 cho sửa sổ, kiểm tra, chờ | Ngày kiểm lại ca đã duyệt khi engine không hẹn ngày | 7 = SLA dài nhất của Phụ lục A (COD); 1 = việc nội bộ, cùng nhịp ân hạn | [Giả định] |
 | `CHARGEBACK_RESPONSE_DAYS` | 7 ngày lịch từ ngày bị ghi nợ | Ngày kiểm lại / hạn chuẩn bị hồ sơ phản hồi chargeback | Chọn mức thận trọng (`docs/DECISIONS.md` ADR-007). **Chưa có nguồn có ngày**; UI ghi nhãn giả định | [Giả định] |
 | Tuyến thẻ khi không khớp phí | CARD_DOM làm số tham chiếu, net để trống, `needs_review` | Không ép mã khi dữ liệu không ghi tuyến | `docs/DECISIONS.md` ADR-005 | [Giả định] |
 

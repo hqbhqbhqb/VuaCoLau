@@ -2,21 +2,7 @@
 
 Ghi theo PR đã merge vào `main`, nhóm theo ngày merge (giờ Việt Nam). Số `#n` là PR trên GitHub.
 
-## Chưa phát hành
-
-- DOC-01/BA-10/DOC-02/DOC-03/DEV-17/DOC-06: sequence diagram, business flow As-Is/To-Be, `docs/API.md`,
-  README §2–8 (cài đặt, chạy, Testing 4 tình huống, 2 merchant view, 28 ca biên), `make export-prompts`
-  sinh `docs/PROMPT_ENGINEERING.md`, CHANGELOG.
-- Sửa tóm tắt AI cho chủ shop: bản cũ ở MCH-011 ghi "mỗi đề xuất cần 2 người duyệt" trong khi đề xuất
-  hoàn tiền chỉ cần 1. Bỏ số người duyệt của cả ca khỏi đầu vào, prompt `owner-v2` cấm nêu số này
-  và viết ngày dạng 02/12/2026, thêm kiểm S6; tạo lại `ai_cache/owner_summary/` 3 shop demo.
-
-## v1.0.0-rc1 · 19/12/2026
-
-Đóng băng tính năng (DEV-16). Từ đây chỉ sửa lỗi P0. `make test` 550 passed, `make check-cache` 38 file 0 lỗi,
-QA-10 lượt đầu 15/16 tại `f4350d5`, mục 02 đạt khi kiểm lại tại `003adea` (#82), rà code 04 §8 đạt 12/12 (`docs/qa/DEV-20.md`).
-
-## 21–22/12/2026
+## v1.0.0-round2 · bản dự thi · thay đổi ngày 21–23/12/2026
 
 - Giao diện: #96 giao diện tối mới cho cả app · #99 trang chào ngắn hơn (bỏ nhãn demo, nút tạm dừng, danh sách bước,
   dòng phiên bản). Sửa bố cục trên điện thoại, ẩn menu trang mặc định của Streamlit; trang Chi tiết ca hiện phiếu
@@ -33,11 +19,21 @@ QA-10 lượt đầu 15/16 tại `f4350d5`, mục 02 đạt khi kiểm lại t�
 - Duyệt: từ chối một đề xuất phụ không làm ca rời khỏi theo dõi; ghi chú duyệt được che thông tin người mua trước khi
   lưu; không duyệt được cả hai phương án của ca thanh toán một phần (HTTP 422); quyết định trên đề xuất đã thay đổi
   hoặc hai quyết định cùng lúc thì chỉ một được nhận (HTTP 409).
+- #100 gồm các mục Tóm tắt AI, Guardrail, Luật và Duyệt ở trên; `make test` 602 passed.
+- 23/12: chỉ sửa tài liệu (README, BRD, Use Cases, API, Prompt Engineering, sơ đồ, mô hình tài chính); code không đổi so với `1045c13`.
 
 ## 20/12/2026
 
 - #89 sửa chữ hiển thị: thẻ "MerchantQR – QR theo từng đơn" trên màn Kênh thanh toán hiện ghi chú nội bộ
   của đội (câu hỏi Q13); bỏ ghi chú, nghĩa câu giữ nguyên (`src/mra/recommend/vpbank_catalog.yaml`).
+- #87 BA xác nhận nghiệp vụ ca biên E17, E21, E22, E24, E26 · #88 HANDOVER theo rc1, thêm ADR-005…008 · #90 tóm tắt AI
+  cho chủ shop không nêu số người duyệt (`owner-v2`, kiểm S6; nay thay bằng `owner-v3`) · #91–#95 bản tiếng Anh của tài liệu nộp,
+  tách riêng Use Cases & User Stories.
+
+## v1.0.0-rc1 · 19/12/2026
+
+Đóng băng tính năng (DEV-16). Từ đây không thêm tính năng, chỉ sửa lỗi, giao diện và tài liệu. `make test` 550 passed, `make check-cache` 38 file 0 lỗi,
+QA-10 lượt đầu 15/16 tại `f4350d5`, mục 02 đạt khi kiểm lại tại `003adea` (#82), rà code 04 §8 đạt 12/12 (`docs/qa/DEV-20.md`).
 
 ## 19/12/2026
 
@@ -59,15 +55,16 @@ QA-10 lượt đầu 15/16 tại `f4350d5`, mục 02 đạt khi kiểm lại t�
   chuyển" ở mọi trường, số tiền lấy từ `records`.
 - #70 trạng thái đề xuất bằng tiếng Việt ("Chờ duyệt"), ẩn nút Deploy của Streamlit · #71 BRD §7.1 điền số
   đồng thuận AI · #72 kịch bản video có khung AI của 4 ca demo.
-- #64 UI-06 hoàn thiện Nhật ký và trang Quyền chia sẻ · #65 README lệnh eval AI, tài nguyên bên thứ ba ·
-  #66 kịch bản video cảnh đồng ý theo giao diện mới.
+- #81 tài liệu cập nhật theo EXT-01…07 và eval độc lập.
 
 ## 18/12/2026
 
+- #64 UI-06 hoàn thiện Nhật ký và trang Quyền chia sẻ · #65 README lệnh eval AI, tài nguyên bên thứ ba ·
+  #66 kịch bản video cảnh đồng ý theo giao diện mới.
 - #54 UI-06 trang Nhật ký audit (lọc theo ca/người/việc) + trang Đồng ý chia sẻ (nút chia sẻ khóa khi
   chưa đồng ý); DEV-14 bắt buộc ghi lý do khi từ chối · #55 REC-01 gợi ý kênh từ số liệu của cửa hàng
   + thẻ VPBank.
-- #56 BA-09 BRD · #57 tài liệu kỹ thuật · #58 AI-07 bộ eval 14 ca + `scripts/ai_eval.py` · #59 VID-01
+- #56 BA-09 BRD · #57 tài liệu kỹ thuật (sequence diagram, business flow, `docs/API.md`, README §2–8, `make export-prompts`) · #58 AI-07 bộ eval 14 ca + `scripts/ai_eval.py` · #59 VID-01
   kịch bản video · #60 sửa review: kênh POS so với SoftPOS, đếm khớp mã AI, vai trò nhật ký chia sẻ ·
   #61 BA-08 mô hình tài chính (CapEx/OpEx/FTE/NPV/ROI 3 kịch bản) · #62 đếm khớp mã AI khi chỉ mã phụ
   sai · #63 DEV-20 biên bản rà code trước tag.
