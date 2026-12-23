@@ -15,6 +15,8 @@ test("đếm riêng đề xuất và ca, không cộng tiền hoặc gom phiếu
   const visible = selectCases(queue,filters({search:" ord-01 "}));
   assert.deepEqual(visible,[row]);
   assert.deepEqual(visible[0].actions,[first,second]);
+  const pair = {...row,order_ids:["ORD-01","ORD-09"]};
+  assert.deepEqual(selectCases([pair],filters({search:"ord-09"})),[pair]);
 });
 
 test("lọc từng đề xuất, giữ thứ tự ca và kiểm tra quyền thực tế",()=>{

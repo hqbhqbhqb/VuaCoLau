@@ -50,7 +50,7 @@ if event:
             "pages/3_Chi_tiet_ca.py",
             query_params={"merchant": merchant, "order": target, "source": source},
         )
-    if event["action"] == "decision" and view.get("case"):
+    if event["action"] == "decision":
         notice = decide(scope, event, st.session_state)
         if notice:
             st.session_state["detail_notice"] = notice

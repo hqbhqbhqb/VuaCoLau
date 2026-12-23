@@ -15,6 +15,7 @@ scope = require_scope(approval=True)
 merchant = scope.merchant_id
 queue = api.exception_queue(merchant, include_in_transit=True)
 deadlines = {r["case_id"]: r["chargeback_deadline"] for r in queue}
+orders = {r["case_id"]: r["order_ids"] for r in queue}  # một ca có thể gồm hai đơn
 
 
 def case_header(row: dict) -> dict:
@@ -22,7 +23,7 @@ def case_header(row: dict) -> dict:
     deadline = row.get("chargeback_deadline") or deadlines.get(row["case_id"])
     return {
         "case_id": row["case_id"],
-        "order_ids": [row["order_id"]],
+        "order_ids": orders.get(row["case_id"], [row["order_id"]]),
         "order_id": row["order_id"],
         "primary_code": row["primary_code"],
         "primary_name": row["primary_name"],

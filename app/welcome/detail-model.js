@@ -7,7 +7,9 @@ const status = {
   success:"Thành công",pending:"Đang chờ",failed:"Thất bại",cancelled:"Đã hủy",
   in_transit:"Đang giao",collected_by_carrier:"Hãng vận chuyển đã thu",held:"Đang bị giữ",partial:"Thu một phần",
   delivered:"Đã giao",refunded:"Đã hoàn",returned:"Đã trả hàng",completed:"Hoàn tất",
-  sale:"Thu tiền",fee:"Phí",refund:"Hoàn tiền",commission:"Hoa hồng"
+  sale:"Thu tiền",fee:"Phí",refund:"Hoàn tiền",commission:"Hoa hồng",
+  payment_fee:"Phí thanh toán",shipping_fee:"Phí vận chuyển",platform_subsidy:"Sàn trợ giá",
+  withholding:"Khấu trừ thuế",penalty:"Tiền phạt",adjustment:"Điều chỉnh"
 };
 const label = code => status[code] || code;
 const sum = lines => money(lines.reduce((total,r)=>total+r.amount_vnd,0));

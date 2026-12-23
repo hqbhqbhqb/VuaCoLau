@@ -7,6 +7,7 @@ tên người duyệt mô phỏng lấy từ config/users.yaml.
 from __future__ import annotations
 
 import py_compile
+import sqlite3
 from datetime import datetime
 from types import SimpleNamespace
 from typing import get_args
@@ -277,9 +278,15 @@ def test_case_page_says_the_system_approver_count_applies(rapi, monkeypatch, com
 
 
 @pytest.mark.data
-def test_case_page_shows_a_concurrent_change_instead_of_crashing(rapi, monkeypatch, component):
+@pytest.mark.parametrize(("exc", "text"), [
+    (RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi duyệt"), "vừa thay đổi"),
+    (sqlite3.OperationalError("database is locked"), "Chưa lưu được quyết định"),
+])
+def test_case_page_shows_a_failed_vote_instead_of_crashing(
+    rapi, monkeypatch, component, exc, text
+):
     def changed(*_, **__):
-        raise RuntimeError("Đề xuất vừa thay đổi, hãy mở lại ca trước khi duyệt")
+        raise exc
 
     monkeypatch.setattr(api, "approve", changed)
     at = _case_page("MCH-011", "ORD-00373", "approver", "payment_ops")
@@ -289,7 +296,7 @@ def test_case_page_shows_a_concurrent_change_instead_of_crashing(rapi, monkeypat
                        name=action["names"][0], proposal=action["action_id"]))
     at.run()
     assert not at.exception
-    assert props["notice"]["error"] and "vừa thay đổi" in props["notice"]["text"]
+    assert props["notice"]["error"] and text in props["notice"]["text"]
 
 
 @pytest.mark.data

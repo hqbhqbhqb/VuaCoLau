@@ -21,7 +21,7 @@ export function counts(queue) {
 
 export function selectCases(queue, {tab,step,search}) {
   const query = search.trim().toUpperCase();
-  const rows = queue.filter(r => r.state === tab && r.order_id.includes(query));
+  const rows = queue.filter(r => r.state === tab && (r.order_ids ?? [r.order_id]).some(id => id.includes(query)));
   if (tab !== "pending" || step === "all") return rows;
   const matches = a => step === "mine" ? a.eligible : step === "second" ? a.done > 0 : a.done === 0;
   return rows.map(r => ({...r,actions:r.actions.filter(matches)})).filter(r => r.actions.length);

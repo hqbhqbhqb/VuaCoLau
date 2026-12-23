@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from secrets import token_urlsafe
 
 from case_tips import case_tip
@@ -161,6 +162,8 @@ def decide(scope: Scope, event: dict, state) -> dict | None:
         if name not in previous["names"]:
             raise ValueError("Người được chọn không có quyền duyệt bước này.")
         api.approve(action_id, name, scope.merchant_id, decision=op, comment=note.strip())
-    except (ValueError, RuntimeError) as exc:
+    except (ValueError, RuntimeError, api.ScopeError) as exc:
         return {"error": True, "text": str(exc)}
+    except sqlite3.Error:
+        return {"error": True, "text": "Chưa lưu được quyết định. Hãy xem lại đề xuất rồi thử lại."}
     return {"error": False, "text": event_label(op) + " · " + previous["label"]}
