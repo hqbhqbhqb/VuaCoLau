@@ -184,7 +184,7 @@ AI lỗi hoặc bị chặn → hiện kết quả engine kèm ghi chú "Chưa c
 | BR-08 | Audit nối phát hiện, hành động với bản ghi nguồn và người duyệt | Must | P5 | Đã có: màn Chi tiết ca + màn Nhật ký hoạt động `6_Audit.py` (#54) |
 | BR-09 | Ghi đồng ý của chủ shop trước khi dùng doanh thu đã xác minh | Must | P6 | Đã có: API, màn RM, màn Quyền chia sẻ `7_Dong_y.py` cho chủ shop (#54) |
 | BR-10 | Che PII trong prompt, log, cache, video; cô lập theo merchant | Must | P6 | Đã có |
-| BR-11 | Gợi ý kênh: thêm, giữ hoặc đổi, kèm lý do lấy từ chính đơn của shop và phương án VPBank trên mọi thẻ trừ kênh sàn. Ứng dụng không bao giờ đề xuất bỏ kênh | Must | P7 | Đã có: đề xuất tính từ số liệu của shop (#55) |
+| BR-11 | Gợi ý kênh: thêm, giữ hoặc đổi, kèm lý do lấy từ chính đơn của shop và so sánh với dịch vụ VPBank trên mọi thẻ; với kênh sàn là cho khách mua lại ngoài sàn. Ứng dụng không bao giờ đề xuất bỏ kênh | Must | P7 | Đã có: đề xuất tính từ số liệu của shop (#55) |
 | BR-12 | AI giải thích, soạn nháp có guardrail; mẫu dự phòng khi AI lỗi | Must | P5 | Đã có |
 | BR-13 | KPI theo merchant × kênh: tỷ lệ khớp, khấu trừ, phí hiệu dụng, tốc độ về tiền, chênh lệch chưa xử lý, exposure, tuổi nợ; tách tiền không phải doanh thu | Must | P1, P7 | Đã có |
 | BR-14 | Phân loại dòng sao kê không phải doanh thu; đánh dấu tiền chủ nạp là tín hiệu về nguồn tiền; đây không phải cảnh báo AML hay nghi ngờ [Đề tr.11] | Should | P6 | Đã có |

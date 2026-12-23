@@ -211,7 +211,7 @@ docs/                  API.md, PROMPT_ENGINEERING.md (prompt từ code + ghi ch�
 
 ### 7.1 Cách chạy và kết quả đo
 
-Đo ngày 22/12/2026 trên code dự thi, macOS, Python 3.11, đủ dữ liệu (`data/raw/` + `data/work/`), `AI_MODE=off`.
+Đo ngày 23/12/2026 trên code dự thi, macOS, Python 3.11, đủ dữ liệu (`data/raw/` + `data/work/`), `AI_MODE=off`.
 Lần chạy đủ trước đó từ clone sạch tại tag `v1.0.0-rc1` (`85583fb`, 19/12/2026) mất 290 giây từ clone đến hết
 bảng (biên bản: [`docs/qa/QA-11.md`](docs/qa/QA-11.md)).
 
@@ -243,10 +243,10 @@ Code đổi từ `v1.0.0-rc1`:
 
 | Lệnh | Kết quả |
 |---|---|
-| `make test` | `602 passed` (khoảng 2–3 phút) |
-| `make oracle` | `109 passed, 493 deselected` |
-| `make test-unit` | `309 passed, 293 deselected` (phần CI chạy, không cần dữ liệu) |
-| `node --test tests/*.mjs` | `pass 19, fail 0` (logic giao diện JS) |
+| `make test` | `810 passed` (khoảng 2–3 phút) |
+| `make oracle` | `109 passed, 701 deselected` |
+| `make test-unit` | `479 passed, 331 deselected` (phần CI chạy, không cần dữ liệu) |
+| `node --test tests/*.mjs` | `pass 31, fail 0` (logic giao diện JS) |
 | `make lint` | `All checks passed!` |
 | `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` (35 ca + 3 bản tóm tắt chủ shop) |
 | `python -m mra.cli forecast --check-practice` | `practice match: 50/50` |
@@ -565,6 +565,6 @@ Cùng hash này nằm trong `Vua Cỏ Lau_Source Code.txt` của bộ hồ sơ n
 
 Cách hiểu video: Claude Opus 5.5 viết các nội dung AI trước khi quay và app đọc lại từ `ai_cache/`; không màn hình nào gọi Claude. "Rules and AI agree" (quy tắc và AI đồng ý) nghĩa là AI giữ nguyên mã của quy tắc; AI chỉ có một mã ứng viên, nên đây không phải kiểm chứng độc lập. "Misses none" (không bỏ sót đơn nào) nghĩa là cả 2.400 đơn đều có kết quả; engine quy tắc gắn cờ 4 ca cần người xem lại (thẻ chưa rõ tuyến). Đây không phải đúng 4 ca Claude chuyển cho người xem ở mục 7.5; chỉ 2 ca nằm ở cả hai danh sách.
 
-Video quay ở commit 1045c13. Sau đó trang Chi tiết ca và trang Phê duyệt có bố cục mới, trang Kênh thanh toán so sánh mọi kênh với VPBank, app có thêm menu trên điện thoại và các lỗi tìm thấy khi rà soát đã được sửa; bốn tình huống, số tiền và các bước duyệt của chúng không đổi. Xem các thay đổi bằng lệnh `git diff --stat 1045c13 v1.0.0-round2`. Ảnh chụp trong Wireframe là giao diện của bản nộp. Lời đọc nói "the exact build we submitted" (đúng bản đã nộp); câu này chỉ commit 1045c13, tag nộp mới hơn.
+Video quay ở commit 1045c13. Sau đó trang Chi tiết ca và trang Phê duyệt có bố cục mới, trang Kênh thanh toán so sánh mọi kênh với VPBank, app có thêm menu trên điện thoại và các lỗi tìm thấy khi rà soát đã được sửa; bốn tình huống, số tiền và các bước duyệt của chúng không đổi. Xem các thay đổi bằng lệnh `git diff --stat 1045c13 v1.0.0-round2`. Ảnh chụp trong Wireframe là giao diện của bản nộp.
 
 File `reports/run_summary.json` trong repo được tạo ở commit 410e2ae ngày 13/12/2026 và giữ làm bản đối chiếu. Chạy `make pipeline` trên commit nộp cho cùng số ca và số tiền; chỉ `generated_at`, `commit` và thời gian chạy thay đổi.

@@ -184,7 +184,7 @@ AI error or blocked → the engine's result is shown with the note "Chưa có ph
 | BR-08 | Audit links findings and actions to source records and approvers | Must | P5 | Done: "Chi tiết ca" (Case detail) screen + "Nhật ký hoạt động" (Activity log) screen `6_Audit.py` (#54) |
 | BR-09 | Record the shop owner's consent before verified revenue is used | Must | P6 | Done: API, RM screen, "Quyền chia sẻ" (Sharing permissions) screen `7_Dong_y.py` for the shop owner (#54) |
 | BR-10 | Mask PII in prompts, logs, cache, video; isolate by merchant | Must | P6 | Done |
-| BR-11 | Channel suggestions: add, keep or switch, with the reason from the shop's own orders and a VPBank option on every card except marketplaces. The app never proposes to drop a channel | Must | P7 | Done: proposals computed from the shop's own figures (#55) |
+| BR-11 | Channel suggestions: add, keep or switch, with the reason from the shop's own orders and a VPBank comparison on every card; on marketplace cards it is for repeat buyers who order outside the marketplace. The app never proposes to drop a channel | Must | P7 | Done: proposals computed from the shop's own figures (#55) |
 | BR-12 | AI explains and drafts under guardrails; fallback templates when AI fails | Must | P5 | Done |
 | BR-13 | KPIs by merchant × channel: match rate, deductions, effective fee, payout speed, unresolved difference, exposure, aging; separate non-revenue money | Must | P1, P7 | Done |
 | BR-14 | Classify non-revenue statement lines; mark owner top-ups as a source-of-funds signal; this is not an AML alert or a suspicion [Case p.11] | Should | P6 | Done |

@@ -24,7 +24,7 @@ Quy ước chung:
 | `merchant_overview(merchant_id)` | merchant | 4 ô tiền: đang về, có rủi ro, tiền của khách, sổ cần sửa; `matched_count`, `unclassified_count`, `top_actions` (3 ca đầu hàng đợi) | `ScopeError` |
 | `merchant_kpis(merchant_id)` | merchant | `overall`, `by_channel`, `bank`: tỷ lệ khớp (đơn khớp đủ ÷ đơn có ngày tiền về dự kiến không muộn hơn ngày chốt; đơn còn trong thời gian ân hạn tính là chưa khớp), phí hiệu dụng, khấu trừ, tốc độ settlement, exposure mở, tuổi nợ | `ScopeError` |
 | `exception_queue(merchant_id, include_in_transit=False, **filters)` | lọc `code`, `owner_team`, `priority`, `aging_bucket` (1 giá trị hoặc danh sách) | Ca ngoại lệ theo thứ tự P1 trước, \|exposure\| lớn trước; IN_TRANSIT ẩn mặc định, NONE không bao giờ có | `ScopeError`; bộ lọc lạ → `ValueError` |
-| `channel_recommendations(merchant_id)` | merchant | Đề xuất kênh `keep`/`switch`/`add` (bỏ kênh do chủ shop quyết; chưa quy tắc nào đề xuất bỏ kênh), `reason_vi` dẫn số đếm của shop, `option_rank`, `vpbank_option` (dịch vụ, so sánh, điều kiện, nguồn phí có ngày) hoặc `None` cho kênh sàn | `ScopeError` |
+| `channel_recommendations(merchant_id)` | merchant | Đề xuất kênh `keep`/`switch`/`add` (bỏ kênh do chủ shop quyết; chưa quy tắc nào đề xuất bỏ kênh), `reason_vi` dẫn số đếm của shop, `option_rank`, `vpbank_option` (dịch vụ, so sánh, điều kiện, nguồn phí có ngày); với kênh sàn là MerchantQR cho khách mua lại ngoài sàn | `ScopeError` |
 | `bank_signals(merchant_id)` | merchant | 5 tín hiệu ngân hàng quan tâm: tỷ lệ hoàn tiền, tiền bị trừ vì tranh chấp thẻ, thanh toán không khớp đơn, tiền chủ shop tự nạp (`owner_topups`: tín hiệu nguồn tiền; không phải cảnh báo AML), tiền không rõ nguồn; mỗi tín hiệu có `source`, `records`, `amount_vnd`; `consent_active`. Gói chia sẻ (§4) không chứa tín hiệu nào trong 5 tín hiệu này | `ScopeError` |
 | `owner_summary(merchant_id)` | merchant | Tóm tắt AI cho chủ shop `{title_vi, summary_vi, first_step_vi}` từ cache đã qua kiểm S1–S6, hoặc `None` (UI dùng mẫu soạn sẵn và ghi rõ là mẫu) | `ScopeError` |
 | `bank_lines(merchant_id, kinds=None)` | loại dòng sao kê | Dòng sao kê đã phân loại (`payout`, `owner_capital`, `interest`…), cờ `revenue`, `aml_flag` (tiền chủ shop nạp, đánh dấu là tín hiệu nguồn tiền; không phải cảnh báo AML); không có nội dung, số tài khoản | `ScopeError` |
@@ -93,7 +93,7 @@ chỉ từ chối được.
 
 | Lỗi | Khi nào | Hành vi |
 |---|---|---|
-| `ScopeError` (`PermissionError`) | Sai merchant, mã không tồn tại | UI báo "không thuộc merchant đang chọn", không hiện gì của shop khác |
+| `ScopeError` (`PermissionError`) | Sai merchant, mã không tồn tại | Trang Chi tiết ca báo "Không tìm thấy đơn trong phạm vi cửa hàng và vai trò hiện tại.", không hiện gì của shop khác |
 | `ApprovalError` (`ValueError`) | Sai luật duyệt | Báo lý do, không ghi phiếu |
 | `RuntimeError` | Đề xuất đã đổi từ lúc được đọc | Không ghi gì, yêu cầu mở lại ca |
 | `ConsentError` (`PermissionError`) | Chưa có đồng ý | Khóa nút chia sẻ |
@@ -104,7 +104,7 @@ chỉ từ chối được.
 ## 6. HTTP (FastAPI)
 
 `make api` chạy `uvicorn mra.server:app` ở `127.0.0.1:8000`; tài liệu tương tác ở `/docs`, schema
-xuất sẵn ở [`docs/openapi.json`](openapi.json) (`make openapi`). Mỗi route gọi đúng một hàm ở trên.
+xuất sẵn ở [`docs/openapi.json`](openapi.json) (`make openapi`). Mỗi route gọi một hàm ở trên; riêng route duyệt gọi `pending_actions` trước để đồng bộ đề xuất engine đã đổi hoặc rút.
 
 | Route | Hàm |
 |---|---|
@@ -134,7 +134,7 @@ X-Merchant-Id: MCH-011
 }
 ```
 
-**Ví dụ: duyệt một đề xuất (rút gọn).** Chạy `make pipeline` trước, hoặc mở ca một lần (`GET /orders/ORD-00047/case`). Bước này lưu đề xuất; chưa lưu thì lời gọi trả 403. Duyệt lại chính đề xuất đó trả 422.
+**Ví dụ: duyệt một đề xuất (rút gọn).** Không cần gọi gì trước: route tự đồng bộ đề xuất của shop từ engine rồi mới ghi phiếu. Duyệt lại chính đề xuất đó trả 422.
 
 ```
 POST /actions/CASE-ORD-00047-A1/approve

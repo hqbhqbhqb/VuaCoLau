@@ -214,7 +214,7 @@ docs/                  API.md, PROMPT_ENGINEERING.md (prompts from code + notes)
 
 ### 7.1 How to run and measured results
 
-Measured on 22/12/2026 on the submission code, on macOS, Python 3.11, with full data (`data/raw/` + `data/work/`),
+Measured on 23/12/2026 on the submission code, on macOS, Python 3.11, with full data (`data/raw/` + `data/work/`),
 `AI_MODE=off`. An earlier full run from a clean clone at tag `v1.0.0-rc1` (`85583fb`, 19/12/2026) took 290 seconds from
 clone to the end of the table (record: [`docs/qa/QA-11.md`](docs/qa/QA-11.md) (Vietnamese)).
 
@@ -249,10 +249,10 @@ Code changes since `v1.0.0-rc1`:
 
 | Command | Result |
 |---|---|
-| `make test` | `602 passed` (about 2–3 minutes) |
-| `make oracle` | `109 passed, 493 deselected` |
-| `make test-unit` | `309 passed, 293 deselected` (the part CI runs, no data needed) |
-| `node --test tests/*.mjs` | `pass 19, fail 0` (JS UI logic) |
+| `make test` | `810 passed` (about 2–3 minutes) |
+| `make oracle` | `109 passed, 701 deselected` |
+| `make test-unit` | `479 passed, 331 deselected` (the part CI runs, no data needed) |
+| `node --test tests/*.mjs` | `pass 31, fail 0` (JS UI logic) |
 | `make lint` | `All checks passed!` |
 | `make check-cache` | `Kiểm tra 38 file cache, lỗi 0.` (Checked 38 cache files, 0 errors.) (35 cases + 3 shop owner summaries) |
 | `python -m mra.cli forecast --check-practice` | `practice match: 50/50` |
@@ -573,6 +573,6 @@ The same hash is in `Vua Cỏ Lau_Source Code.txt` in the submission package.
 
 How to read the video: Claude Opus 5.5 wrote the AI texts before the recording and the app reads them from `ai_cache/`; no screen calls Claude. "Rules and AI agree" means the AI kept the rule's code; it had one candidate code, so this is not an independent check. "Misses none" means every one of the 2,400 orders got a result; the rules engine flags 4 cases for human review (card with unclear route). These are not the same 4 cases that Claude sent to a person in 7.5; 2 are in both lists.
 
-The video was recorded on commit 1045c13. After it, the case page and the approvals page got a new layout, the channels page compares every channel with VPBank, a phone menu was added and review findings were fixed; the four situations, their amounts and their approval steps are the same. The changes can be seen with `git diff --stat 1045c13 v1.0.0-round2`. The screenshots in the Wireframe show the submitted layout. The voice says "the exact build we submitted"; it means commit 1045c13, and the submitted tag is newer.
+The video was recorded on commit 1045c13. After it, the case page and the approvals page got a new layout, the channels page compares every channel with VPBank, a phone menu was added and review findings were fixed; the four situations, their amounts and their approval steps are the same. The changes can be seen with `git diff --stat 1045c13 v1.0.0-round2`. The screenshots in the Wireframe show the submitted layout.
 
 The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change.

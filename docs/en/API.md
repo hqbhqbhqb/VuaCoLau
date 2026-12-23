@@ -24,7 +24,7 @@ General conventions:
 | `merchant_overview(merchant_id)` | merchant | 4 money tiles: Money in transit, Money at risk, Customer money, Books to fix; `matched_count`, `unclassified_count`, `top_actions` (first 3 cases in the queue) | `ScopeError` |
 | `merchant_kpis(merchant_id)` | merchant | `overall`, `by_channel`, `bank`: match rate (fully matched orders ÷ orders with a payout date on or before the cut-off; orders still inside grace count as not yet matched), effective fee, deductions, settlement speed, open exposure, debt aging | `ScopeError` |
 | `exception_queue(merchant_id, include_in_transit=False, **filters)` | filters `code`, `owner_team`, `priority`, `aging_bucket` (1 value or a list) | Exception cases ordered P1 first, largest \|exposure\| first; IN_TRANSIT hidden by default, NONE never included | `ScopeError`; unknown filter → `ValueError` |
-| `channel_recommendations(merchant_id)` | merchant | Channel proposals `keep`/`switch`/`add` (dropping a channel is left to the owner; no current rule proposes it), `reason_vi` citing the shop's counts, `option_rank`, `vpbank_option` (service, comparison, conditions, dated fee source) or `None` for marketplace channels | `ScopeError` |
+| `channel_recommendations(merchant_id)` | merchant | Channel proposals `keep`/`switch`/`add` (dropping a channel is left to the owner; no current rule proposes it), `reason_vi` citing the shop's counts, `option_rank`, `vpbank_option` (service, comparison, conditions, dated fee source); for marketplace channels it is MerchantQR for repeat buyers who order outside the marketplace | `ScopeError` |
 | `bank_signals(merchant_id)` | merchant | 5 signals the bank cares about: refund rate, money deducted for card disputes, payments not matching an order, money the shop owner tops up themselves (`owner_topups`: a source-of-funds signal; not an AML alert), money of unknown origin; each signal has `source`, `records`, `amount_vnd`; `consent_active`. None of the five signals is in the consent package (§4) | `ScopeError` |
 | `owner_summary(merchant_id)` | merchant | AI summary for the shop owner `{title_vi, summary_vi, first_step_vi}` from a cache that passed checks S1–S6, or `None` (the UI uses a pre-written template and labels it clearly as a template) | `ScopeError` |
 | `bank_lines(merchant_id, kinds=None)` | statement line type | Classified statement lines (`payout`, `owner_capital`, `interest`…), `revenue` flag, `aml_flag` (owner top-up marked as a source-of-funds signal; not an AML alert); no memo text, no account numbers | `ScopeError` |
@@ -94,7 +94,7 @@ the other can only be rejected.
 
 | Error | When | Behaviour |
 |---|---|---|
-| `ScopeError` (`PermissionError`) | Wrong merchant, ID does not exist | UI shows "không thuộc merchant đang chọn" (does not belong to the selected merchant), shows nothing from other shops |
+| `ScopeError` (`PermissionError`) | Wrong merchant, ID does not exist | The case page shows "Không tìm thấy đơn trong phạm vi cửa hàng và vai trò hiện tại." (No order found within the current shop and role), shows nothing from other shops |
 | `ApprovalError` (`ValueError`) | Approval rule broken | Shows the reason, no approval slip recorded |
 | `RuntimeError` | The proposal changed after it was read | Nothing recorded; the user is asked to reopen the case |
 | `ConsentError` (`PermissionError`) | No consent yet | Share button locked |
@@ -105,7 +105,7 @@ the other can only be rejected.
 ## 6. HTTP (FastAPI)
 
 `make api` runs `uvicorn mra.server:app` on `127.0.0.1:8000`; interactive docs at `/docs`, pre-exported schema
-at [`docs/openapi.json`](../openapi.json) (`make openapi`). Each route calls exactly one function above.
+at [`docs/openapi.json`](../openapi.json) (`make openapi`). Each route calls one function above; the approve route first calls `pending_actions`, so a proposal the engine has changed or withdrawn is handled before the vote.
 
 | Route | Function |
 |---|---|
@@ -135,7 +135,7 @@ X-Merchant-Id: MCH-011
 }
 ```
 
-**Example: approve a proposal (shortened).** Run `make pipeline` first, or open the case once (`GET /orders/ORD-00047/case`). This stores the proposal; before that the call returns 403. Approving the same proposal again returns 422.
+**Example: approve a proposal (shortened).** No earlier call is needed: the route first refreshes the shop's proposals from the engine, then records the vote. Approving the same proposal again returns 422.
 
 ```
 POST /actions/CASE-ORD-00047-A1/approve
