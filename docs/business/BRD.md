@@ -209,7 +209,7 @@ AI lỗi hoặc bị chặn → hiện kết quả engine kèm ghi chú "Chưa c
 | NFR-06 · Tiền nguyên | Mọi số tiền là `int` VND; làm tròn phí nửa lên; từ chối số thực |
 | NFR-07 · Tái lập | Đổi thứ tự dòng không đổi kết quả. Quy tắc không dựa vào nội dung mô tả, mã định danh hay thứ tự dòng [Đề tr.7] |
 | NFR-08 · Hiệu năng | 2.400 đơn dưới 60 giây (đo được: 0,85 giây trên macOS tại `v1.0.0-rc1`, `docs/qa/QA-11.md`; 2,7–4,7 giây trên Windows ở lượt chạy trước đó, `docs/qa/QA-10.md`) |
-| NFR-09 · Phiên bản | `run_summary.json` ghi commit hash. Video quay ở commit 1045c13. Sau đó trang Chi tiết ca và trang Phê duyệt có bố cục mới, trang Kênh thanh toán so sánh mọi kênh với VPBank, app có thêm menu trên điện thoại và các lỗi tìm thấy khi rà soát đã được sửa; bốn tình huống, số tiền và các bước duyệt của chúng không đổi. Xem các thay đổi bằng lệnh `git diff --stat 1045c13 v1.0.0-round2`. Ảnh chụp trong Wireframe là giao diện của bản nộp. File `reports/run_summary.json` trong repo được tạo ở commit 410e2ae ngày 13/12/2026 và giữ làm bản đối chiếu. Chạy `make pipeline` trên commit nộp cho cùng số ca và số tiền; chỉ `generated_at`, `commit` và thời gian chạy thay đổi. |
+| NFR-09 · Phiên bản | `run_summary.json` ghi commit hash. Video quay ở commit fa40307; các commit sau chỉ sửa bố cục trên điện thoại, vài lỗi nhỏ và tài liệu. Ảnh chụp trong Wireframe là giao diện của bản nộp. File `reports/run_summary.json` trong repo được tạo ở commit 410e2ae ngày 13/12/2026 và giữ làm bản đối chiếu. Chạy `make pipeline` trên commit nộp cho cùng số ca và số tiền; chỉ `generated_at`, `commit` và thời gian chạy thay đổi. |
 | NFR-10 · Dữ liệu mật | Không commit `data/`, `*.sqlite`, `*.zip`, `.env`, `reports/*.csv` |
 
 ---

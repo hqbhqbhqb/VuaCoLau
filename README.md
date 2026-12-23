@@ -25,7 +25,7 @@ make pipeline   # 2,400 orders, UNCLASSIFIED 0
 make run        # http://localhost:8501, no API key needed
 ```
 
-Short on time? Read 7.2 (four situations), 7.3 (two merchant views) and 8 (limitations). The video shows commit 1045c13; some screens changed after it (see section 9).
+Short on time? Read 7.2 (four situations), 7.3 (two merchant views) and 8 (limitations). The video shows commit fa40307; later commits only change the phone layout, small fixes and documents (see section 9).
 
 ## 1. Introduction
 
@@ -571,8 +571,8 @@ git rev-parse "v1.0.0-round2^{commit}"
 
 The same hash is in `Vua Cỏ Lau_Source Code.txt` in the submission package.
 
-How to read the video: Claude Opus 5.5 wrote the AI texts before the recording and the app reads them from `ai_cache/`; no screen calls Claude. "Rules and AI agree" means the AI kept the rule's code; it had one candidate code, so this is not an independent check. "Misses none" means every one of the 2,400 orders got a result; the rules engine flags 4 cases for human review (card with unclear route). These are not the same 4 cases that Claude sent to a person in 7.5; 2 are in both lists.
+How to read the video: Claude Opus 5.5 wrote the AI texts before the recording and the app reads them from `ai_cache/`; no screen calls Claude. "Rules and AI agree" means the AI kept the rule's code; it had one candidate code, so this is not an independent check. Every one of the 2,400 orders got a result; the rules engine flags 4 cases for human review (card with unclear route). These are not the same 4 cases that Claude sent to a person in 7.5; 2 are in both lists.
 
-The video was recorded on commit 1045c13. After it, the case page and the approvals page got a new layout, the channels page compares every channel with VPBank, a phone menu was added and review findings were fixed; the four situations, their amounts and their approval steps are the same. The changes can be seen with `git diff --stat 1045c13 v1.0.0-round2`. The screenshots in the Wireframe show the submitted layout.
+The video was recorded on commit fa40307; later commits only change the phone layout, small fixes and documents. The screenshots in the Wireframe show the submitted layout.
 
 The committed `reports/run_summary.json` was generated at commit 410e2ae on 13/12/2026 and kept as the reference. Running `make pipeline` on the submitted commit gives the same counts and amounts; only `generated_at`, `commit` and the run time change.
