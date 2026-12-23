@@ -72,7 +72,7 @@ def reset() -> None:
     st.query_params.clear()
 
 
-def require_scope(*, overview: bool = False) -> Scope:
+def require_scope(*, overview: bool = False, approval: bool = False) -> Scope:
     """Đặt trước mọi truy vấn trên trang nghiệp vụ. RM chỉ vào phần tổng hợp ở Home."""
     scope = st.session_state.get("scope")
     if not isinstance(scope, Scope) or scope.role == "bank_rm":
@@ -86,6 +86,8 @@ def require_scope(*, overview: bool = False) -> Scope:
         if scope.role not in ("owner", "accountant"):
             st.switch_page("pages/5_Phe_duyet.py")
             st.stop()
+        return scope
+    if approval:  # Phê duyệt và Chi tiết ca tự hiển thị thông tin phiên.
         return scope
     if scope.role in ("owner", "accountant"):
         st.page_link("pages/1_Tong_quan.py", label="Về tổng quan")
